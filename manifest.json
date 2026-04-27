@@ -1,0 +1,28 @@
+﻿{
+  "manifest_version": 3,
+  "name": "BEN10 AI Tool Integration Platform",
+  "version": "1.0",
+  "description": "Chrome Extension with AI Pipeline for DOM Parsing and OpenAI integration.",
+  "permissions": [
+    "activeTab",
+    "storage",
+    "scripting"
+  ],
+  "host_permissions": [
+    "https://github.com/*",
+    "https://linkedin.com/*",
+    "https://leetcode.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://github.com/*", "https://linkedin.com/*", "https://leetcode.com/*"],
+      "js": ["content.js"]
+    }
+  ],
+  "action": {
+    "default_popup": "popup.html"
+  }
+}
