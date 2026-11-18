@@ -1,150 +1,520 @@
 <!doctype html>
 <html lang="hi">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#02070c">
 <title>SHANI</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='%2302070c' stroke='%235ff6ff' stroke-width='2'/%3E%3Cpath d='M16 9l6 10.4H10z' fill='none' stroke='%23e9feff' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Michroma&family=Share+Tech+Mono&display=swap" rel="stylesheet">
 <style>
-:root{--c:#3ff;--bg:#02080c}
-*{box-sizing:border-box}
-body{margin:0;min-height:100vh;background:radial-gradient(circle at 50% 35%,#062a33,var(--bg) 70%);color:var(--c);
- font:15px/1.5 "Segoe UI",system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;padding:16px}
-h1{letter-spacing:.6em;font-weight:300;margin:8px 0 0;text-shadow:0 0 12px var(--c)}
-#status,#mode{opacity:.7;letter-spacing:.2em;font-size:12px;text-transform:uppercase}
-#mode{opacity:.5;font-size:10px}
-.reactor{position:relative;width:220px;height:220px;margin:24px 0;cursor:pointer;border:0;background:none;padding:0}
-.ring{position:absolute;inset:0;border-radius:50%;border:2px solid var(--c);box-shadow:0 0 18px var(--c),inset 0 0 18px var(--c)}
-.r2{inset:22px;border-style:dashed;animation:spin 12s linear infinite}
-.r3{inset:48px;border-width:6px;border-color:var(--c) transparent;animation:spin 4s linear infinite reverse}
-.core{position:absolute;inset:82px;border-radius:50%;background:var(--c);box-shadow:0 0 40px 10px var(--c);transition:.3s}
-body.listening .core{inset:70px;animation:pulse 1s ease-in-out infinite}
-body.thinking .r3{animation-duration:.8s}
-@keyframes spin{to{transform:rotate(360deg)}}
-@keyframes pulse{50%{opacity:.5}}
-#log{width:min(720px,100%);flex:1;overflow:auto;max-height:40vh}
-.m{padding:8px 12px;margin:6px 0;border-left:2px solid var(--c);background:#0ff1}
-.m.me{border-color:#fc3;color:#fc3;background:#fc31}
-form{display:flex;flex-wrap:wrap;gap:8px;width:min(720px,100%);margin-top:8px}
-input,button.b{background:#0ff1;border:1px solid var(--c);color:var(--c);padding:10px;border-radius:6px;font:inherit}
-input{flex:1;min-width:0}
-#screen{width:min(1000px,100%);margin-top:12px;border:1px solid var(--c);display:none}
-@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+:root{
+  --bg:#02070c; --c:#5ff6ff; --c-mid:rgba(95,246,255,.5); --c-dim:rgba(95,246,255,.24); --c-faint:rgba(95,246,255,.09);
+  --amber:#ffb547; --red:#ff5c6c; --green:#5dffa8; --text:#c8fbff; --muted:#5c8fa3;
+  --display:"Michroma","Eurostile","Segoe UI",sans-serif; --mono:"Share Tech Mono",ui-monospace,Consolas,monospace;
+  --glow:0 0 12px rgba(95,246,255,.55);
+}
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+html,body{min-height:100%}
+body{--accent:var(--c);background:var(--bg);color:var(--text);font:14px/1.5 var(--mono);overflow-x:hidden;-webkit-tap-highlight-color:transparent}
+body[data-state=listening]{--accent:#b8fdff}
+body[data-state=thinking]{--accent:var(--amber)}
+/* the room: a cold glow behind the reactor, a hex lattice, scanlines and one slow scan band */
+body::before{content:"";position:fixed;inset:0;z-index:-3;
+  background:radial-gradient(ellipse 60% 55% at 50% 40%,rgba(0,140,170,.24),transparent 70%),
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='48.5'%3E%3Cpath d='M14 0L28 8.08V24.25L14 32.33L0 24.25V8.08Z M14 32.33V48.5' fill='none' stroke='%235ff6ff' stroke-opacity='0.07'/%3E%3C/svg%3E")}
+body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.2) 0 1px,transparent 1px 3px)}
+.scan{position:fixed;inset:0 0 auto;height:18vh;z-index:-2;pointer-events:none;
+  background:linear-gradient(transparent,rgba(95,246,255,.05),transparent);animation:scan 9s linear infinite}
+@keyframes scan{from{transform:translateY(-20vh)}to{transform:translateY(110vh)}}
+
+.hud{min-height:100dvh;display:grid;gap:14px;padding:18px clamp(14px,2.5vw,32px) 14px;
+  grid-template-columns:minmax(220px,1fr) minmax(300px,540px) minmax(220px,1fr);grid-template-rows:auto 1fr auto auto;
+  grid-template-areas:"top top top" "sys core link" "log log log" "cmd cmd cmd"}
+
+/* top bar */
+.top{grid-area:top;display:flex;justify-content:space-between;align-items:center;gap:12px;padding-bottom:10px;
+  border-bottom:1px solid var(--c-faint);animation:fade .8s .1s both}
+.logo{font:18px var(--display);letter-spacing:.5em;color:var(--c);text-shadow:var(--glow)}
+.sub{display:block;font-size:10px;letter-spacing:.3em;color:var(--muted);margin-top:4px}
+.chips{display:flex;align-items:center;gap:8px}
+.chip{font-size:10px;letter-spacing:.25em;padding:5px 10px;border:1px solid currentColor;color:var(--muted);white-space:nowrap}
+.ok{color:var(--c)} .warn{color:var(--amber)} .bad{color:var(--red)}
+.icon{background:none;border:1px solid var(--c-dim);color:var(--c);width:34px;height:34px;cursor:pointer;font:16px var(--mono)}
+.icon:focus-visible,.reactor:focus-visible{outline:2px solid var(--c);outline-offset:4px}
+
+/* panels with bracketed corners */
+.panel{position:relative;padding:14px 16px;border:1px solid var(--c-faint);
+  background:linear-gradient(180deg,rgba(6,40,56,.4),rgba(2,12,18,.55));backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.panel::before{content:"";position:absolute;inset:-1px;pointer-events:none;--b:var(--c-mid);background:
+  linear-gradient(var(--b),var(--b)) top left/14px 2px,linear-gradient(var(--b),var(--b)) top left/2px 14px,
+  linear-gradient(var(--b),var(--b)) top right/14px 2px,linear-gradient(var(--b),var(--b)) top right/2px 14px,
+  linear-gradient(var(--b),var(--b)) bottom left/14px 2px,linear-gradient(var(--b),var(--b)) bottom left/2px 14px,
+  linear-gradient(var(--b),var(--b)) bottom right/14px 2px,linear-gradient(var(--b),var(--b)) bottom right/2px 14px;
+  background-repeat:no-repeat}
+.panel h2{font:10px/1 var(--display);letter-spacing:.32em;color:var(--muted);margin-bottom:14px;display:flex;justify-content:space-between;align-items:center}
+.panel h2 i{font-style:normal;color:var(--c-mid)}
+
+.side{display:flex;flex-direction:column;gap:14px}
+.side.left{grid-area:sys;justify-content:center}
+.side.right{grid-area:link;justify-content:space-between}
+.side.left .panel{animation:inL .8s 1.1s both}
+.side.right .panel{animation:inR .8s 1.25s both}
+@keyframes inL{from{opacity:0;transform:translateX(-30px)}}
+@keyframes inR{from{opacity:0;transform:translateX(30px)}}
+@keyframes fade{from{opacity:0}}
+
+/* telemetry */
+.metric{display:grid;grid-template-columns:auto 1fr;align-items:baseline;gap:4px 10px;margin-bottom:14px}
+.metric span{font-size:11px;letter-spacing:.2em;color:var(--muted)}
+.metric b{font-weight:400;font-size:20px;color:var(--c);text-align:right;text-shadow:var(--glow)}
+.bar{grid-column:1/-1;height:6px;background:repeating-linear-gradient(90deg,var(--c-faint) 0 7px,transparent 7px 9px)}
+.bar i{display:block;height:100%;width:0;transition:width .8s cubic-bezier(.2,.8,.2,1);
+  background:repeating-linear-gradient(90deg,var(--c) 0 7px,transparent 7px 9px);filter:drop-shadow(0 0 4px var(--c))}
+.bar i.warn{background:repeating-linear-gradient(90deg,var(--amber) 0 7px,transparent 7px 9px);filter:drop-shadow(0 0 4px var(--amber))}
+.spark{grid-column:1/-1;width:100%;height:22px}
+.spark polyline{fill:none;stroke:var(--c-mid);stroke-width:1;vector-effect:non-scaling-stroke}
+.clock{font:28px var(--display);color:var(--c);text-shadow:var(--glow);letter-spacing:.06em}
+.date{font-size:11px;letter-spacing:.25em;color:var(--muted);margin-bottom:14px}
+dl{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;font-size:12px}
+dt{color:var(--muted);letter-spacing:.2em;font-size:10px;padding-top:2px}
+dd{text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ticker{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:4px 10px}
+.ticker span{font-size:11px;letter-spacing:.2em;color:var(--muted)}
+.ticker b{font-weight:400;font-size:22px;color:var(--c);text-shadow:var(--glow);text-align:right}
+.ticker em{grid-column:1/-1;font-style:normal;text-align:right;font-size:13px;letter-spacing:.1em}
+.up{color:var(--green)} .down{color:var(--red)}
+
+/* the reactor */
+.core{grid-area:core;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
+.reactor{position:relative;width:min(100%,500px,46vh);aspect-ratio:1;border:0;border-radius:50%;background:none;padding:0;cursor:pointer}
+.reactor svg{display:block;width:100%;height:100%;overflow:visible}
+.in{transform-box:fill-box;transform-origin:center;animation:in .9s cubic-bezier(.2,.8,.2,1) both}
+.d1{animation-delay:.05s}.d2{animation-delay:.2s}.d3{animation-delay:.35s}.d4{animation-delay:.5s}
+.d5{animation-delay:.65s}.d6{animation-delay:.8s}.d7{animation-delay:.95s}
+@keyframes in{from{opacity:0;transform:scale(.7) rotate(-25deg)}}
+.rim{fill:none;stroke:var(--c-dim);stroke-width:1;stroke-dasharray:1182;animation:draw 1.6s ease-out both}
+@keyframes draw{from{stroke-dashoffset:1182}}
+#ticks line{stroke:var(--c-mid);stroke-width:1}
+#ticks line.major{stroke:var(--c);stroke-width:1.8}
+.seg{fill:none;stroke:var(--c-mid);stroke-width:2.5;stroke-dasharray:46 12 8 12}
+.arcs{fill:none;stroke:var(--accent);stroke-width:7;stroke-dasharray:210 70 90 60 320 167;opacity:.85;transition:stroke .6s}
+.dots{fill:none;stroke:var(--c);stroke-width:2.4;stroke-linecap:round;stroke-dasharray:0 8}
+#wave line{stroke:var(--accent);stroke-width:2;stroke-linecap:round;transition:stroke .6s}
+.orbit{fill:#fff;filter:drop-shadow(0 0 6px var(--c))}
+.halo{fill:none;stroke:var(--accent);stroke-width:1.2;opacity:.65;transition:stroke .6s}
+.tri{fill:none;stroke:#e9feff;stroke-width:2.2;stroke-linejoin:round}
+.readout{text-align:center}
+.readout b{display:block;font:12px var(--display);letter-spacing:.6em;color:var(--c);text-shadow:var(--glow)}
+.readout span{font-size:12px;letter-spacing:.35em;color:var(--muted);transition:color .4s}
+body[data-state=thinking] .readout span{color:var(--amber)}
+body[data-state=listening] .readout span,body[data-state=speaking] .readout span{color:var(--c)}
+.hint{font-size:11px;letter-spacing:.15em;color:var(--muted)}
+
+/* comms log + command line */
+.log{grid-area:log;animation:fade .8s 1.4s both}
+.lines{max-height:17vh;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--c-dim) transparent}
+.msg{padding:4px 0;border-bottom:1px dashed rgba(95,246,255,.06)}
+.msg b{font-weight:400;font-size:11px;letter-spacing:.2em;margin-right:10px}
+.msg.you b{color:var(--amber)} .msg.you span{color:#ffe2b5}
+.msg.shani b{color:var(--c)}
+.msg.sys,.msg.sys b{color:var(--muted)}
+.cmd{grid-area:cmd;display:flex;gap:8px;align-items:stretch;animation:fade .8s 1.5s both}
+.prompt{display:grid;place-items:center;width:24px;color:var(--c);font-size:22px;text-shadow:var(--glow)}
+input{background:rgba(95,246,255,.05);border:1px solid var(--c-dim);color:var(--text);font:15px var(--mono);padding:10px 12px;outline:none;border-radius:0}
+input::placeholder{color:var(--muted)}
+input:focus{border-color:var(--c);box-shadow:0 0 0 1px var(--c),0 0 18px rgba(95,246,255,.25)}
+.cmd input{flex:1;min-width:0}
+.btn{font:11px var(--display);letter-spacing:.22em;color:var(--bg);background:var(--c);border:0;padding:0 18px;min-height:42px;cursor:pointer;
+  clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px)}
+.btn.ghost{background:rgba(95,246,255,.12);color:var(--c)}
+.btn.danger{background:rgba(255,92,108,.14);color:var(--red)}
+.btn:hover{filter:brightness(1.25)}
+.btn:focus-visible{outline:none;box-shadow:inset 0 0 0 2px #fff}
+
+/* overlays: the secure-link form and the remote view */
+.overlay{position:fixed;inset:0;z-index:10;display:grid;place-items:center;padding:16px;background:rgba(1,6,10,.74);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+.overlay .panel{width:min(520px,100%);animation:fade .3s both}
+#screenBox .panel{width:min(1100px,100%)}
+#screen{display:block;width:100%;min-height:120px;border:1px solid var(--c-dim)}
+.setup p{color:var(--muted);font-size:13px}
+.setup label{display:block;font-size:11px;letter-spacing:.2em;color:var(--muted);margin-top:14px}
+.setup input{display:block;width:100%;margin-top:6px}
+.row{display:flex;gap:8px;margin-top:18px}
+.sr-only{position:fixed;top:0;left:0;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* phone: reactor on top, telemetry as compact tiles, command line pinned to the bottom */
+@media (max-width:760px){
+  .hud{grid-template-columns:1fr;grid-template-rows:none;grid-template-areas:"top" "core" "sys" "link" "log" "cmd";
+    padding-bottom:calc(10px + env(safe-area-inset-bottom))}
+  .sub{display:none}
+  .reactor{width:min(62vw,260px)}
+  .panel.sys{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+  .panel.sys h2{grid-column:1/-1;margin-bottom:0}
+  .metric{display:block;margin:0}
+  .metric b{display:block;text-align:left;font-size:16px}
+  .metric.uptime,.spark{display:none}
+  .side.right{flex-direction:row}
+  .side.right .panel{flex:1;min-width:0}
+  .clock{font-size:16px}
+  .ticker{grid-template-columns:1fr}
+  .ticker span{white-space:nowrap}
+  .ticker b,.ticker em{font-size:16px;text-align:left}
+  .link dl{display:none}
+  .lines{max-height:30vh}
+  .msg{scroll-margin-bottom:120px}   /* clear of the pinned command line */
+  .cmd{position:sticky;bottom:0;flex-wrap:wrap;padding-top:10px;background:linear-gradient(transparent,var(--bg) 25%)}
+  .cmd input{flex-basis:calc(100% - 32px)}
+  .cmd .btn{flex:1;padding:0 8px}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<h1>SHANI</h1>
-<div id="status">tap reactor to start</div>
-<div id="mode"></div>
-<button class="reactor" id="reactor" aria-label="Start listening">
- <div class="ring"></div><div class="ring r2"></div><div class="ring r3"></div><div class="core"></div>
-</button>
-<div id="log" aria-live="polite"></div>
-<form id="f">
- <input id="t" placeholder="Ya yaha type karo..." autocomplete="off" aria-label="Command">
- <button class="b">Send</button>
- <button class="b" type="button" id="stop">Stop</button>
- <button class="b" type="button" id="scr">Screen</button>
-</form>
-<img id="screen" alt="Laptop screen">
+<div class="scan" aria-hidden="true"></div>
+<div class="hud">
+  <header class="top">
+    <div><span class="logo">S·H·A·N·I</span><span class="sub">PERSONAL INTELLIGENCE // BEN10</span></div>
+    <div class="chips"><span id="link" class="chip">LINK —</span><button id="cfg" class="icon" aria-label="Link settings">⚙</button></div>
+  </header>
+
+  <aside class="side left">
+    <section class="panel sys" aria-label="System">
+      <h2>SYSTEM <i>01</i></h2>
+      <div class="metric"><span>CPU</span><b id="cpu">—</b><div class="bar"><i id="cpuBar"></i></div>
+        <svg class="spark" viewBox="0 0 100 22" preserveAspectRatio="none" aria-hidden="true"><polyline id="cpuLine"/></svg></div>
+      <div class="metric"><span>RAM</span><b id="ram">—</b><div class="bar"><i id="ramBar"></i></div></div>
+      <div class="metric"><span>POWER</span><b id="bat">—</b><div class="bar"><i id="batBar"></i></div></div>
+      <div class="metric"><span>DISK</span><b id="disk">—</b><div class="bar"><i id="diskBar"></i></div></div>
+      <div class="metric uptime"><span>UPTIME</span><b id="up">—</b></div>
+    </section>
+  </aside>
+
+  <main class="core">
+    <button id="reactor" class="reactor" aria-label="Start listening">
+      <svg viewBox="0 0 400 400" aria-hidden="true">
+        <defs>
+          <radialGradient id="coreFill"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="#b9fdff"/>
+            <stop offset=".7" stop-color="#5ff6ff" stop-opacity=".55"/><stop offset="1" stop-color="#5ff6ff" stop-opacity="0"/></radialGradient>
+          <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3" result="b"/>
+            <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        </defs>
+        <g class="in d1"><g data-spin="4" id="ticks"><circle class="rim" cx="200" cy="200" r="188"/></g></g>
+        <g class="in d2"><g data-spin="-9"><circle class="seg" cx="200" cy="200" r="165"/></g></g>
+        <g class="in d3"><g data-spin="15"><circle class="arcs" cx="200" cy="200" r="146"/></g></g>
+        <g class="in d4"><g data-spin="-26"><circle class="dots" cx="200" cy="200" r="128"/></g></g>
+        <g class="in d5" id="wave"></g>
+        <g class="in d6"><g data-spin="48"><circle class="orbit" cx="200" cy="12" r="3.5"/></g></g>
+        <g class="in d7" filter="url(#glow)">
+          <circle class="halo" cx="200" cy="200" r="80"/>
+          <circle id="core" cx="200" cy="200" r="56" fill="url(#coreFill)"/>
+          <polygon class="tri" points="200,158 236.4,221 163.6,221"/>
+        </g>
+      </svg>
+    </button>
+    <div class="readout"><b>SHANI</b><span id="state">STANDBY</span></div>
+    <p id="hint" class="hint">reactor dabao, phir "Shani …" bolo</p>
+  </main>
+
+  <aside class="side right">
+    <section class="panel link" aria-label="Link">
+      <h2>LINK <i>02</i></h2>
+      <div class="clock" id="clock">--:--:--</div>
+      <div class="date" id="date"></div>
+      <dl><dt>CHANNEL</dt><dd id="mode">—</dd><dt>HOST</dt><dd id="host">—</dd></dl>
+    </section>
+    <section class="panel market" aria-label="Market">
+      <h2>MARKET <i>03</i></h2>
+      <div class="ticker"><span>NIFTY 50</span><b id="nifty">—</b><em id="niftyChg"></em></div>
+    </section>
+  </aside>
+
+  <section class="panel log" aria-label="Conversation">
+    <h2>COMMS <i>04</i></h2>
+    <div id="log" class="lines"></div>
+  </section>
+
+  <form id="cmd" class="cmd">
+    <label for="t" class="prompt" aria-hidden="true">›</label>
+    <input id="t" autocomplete="off" placeholder="command likho… ya reactor dabao" aria-label="Command">
+    <button class="btn">SEND</button>
+    <button class="btn danger" type="button" id="stop">STOP</button>
+    <button class="btn ghost" type="button" id="scr">SCREEN</button>
+  </form>
+</div>
+<div id="live" class="sr-only" aria-live="polite"></div>
+
+<div id="setup" class="overlay" hidden>
+  <form id="setupForm" class="panel setup">
+    <h2>SECURE LINK <i>00</i></h2>
+    <p id="setupMsg"></p>
+    <label id="addrRow">LAPTOP ADDRESS<input id="addr" placeholder="https://shailesh.….ts.net" autocomplete="off" inputmode="url"></label>
+    <label>TOKEN<input id="tok" type="password" autocomplete="off" placeholder="SHANI_TOKEN"></label>
+    <div class="row"><button class="btn">CONNECT</button><button type="button" class="btn ghost" id="setupClose">LATER</button></div>
+  </form>
+</div>
+<div id="screenBox" class="overlay" hidden>
+  <section class="panel">
+    <h2>REMOTE VIEW <button id="scrClose" class="icon" aria-label="Close remote view">✕</button></h2>
+    <img id="screen" alt="Laptop screen">
+  </section>
+</div>
+
 <script>
-const $ = id => document.getElementById(id);
-// The phone app (Capacitor) loads this page from inside the APK, so it asks once where the laptop is.
+const $ = s => document.querySelector(s);
+const SVG = "http://www.w3.org/2000/svg";
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+// The phone app (Capacitor) loads this page from inside the APK, so it is told once where the laptop is.
 const Cap = window.capacitorExports;
 const native = !!Cap?.Capacitor?.isNativePlatform();
-const API = native ? (localStorage.getItem("shaniUrl") || prompt("Laptop ka Shani address (jaise http://192.168.1.5:8010):") || "").trim().replace(/\/$/, "") : "";
-if (native) localStorage.setItem("shaniUrl", API);
-let token = localStorage.getItem("shaniToken") || prompt("Shani token:");
-localStorage.setItem("shaniToken", token);
+const TTS = native && Cap.registerPlugin("TextToSpeech"), SPEECH = native && Cap.registerPlugin("SpeechRecognition");
+const store = {
+  get(k){ try { return localStorage.getItem(k) } catch { return null } },
+  set(k, v){ try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k) } catch {} },
+};
+let API = native ? store.get("shaniUrl") || "" : "";
+let token = store.get("shaniToken") || "";
 const WAKE = /\b(shani|shanni|shaani|शनि|ben ?10|बेन ?10)\b/i;
 const STOP = /^\s*((shani|शनि)[\s,]*)?(stop|ruk ja|ruko|chup|bas)\s*$/i;  // only when that is all that was said
-const TTS = native && Cap.registerPlugin("TextToSpeech"), SPEECH = native && Cap.registerPlugin("SpeechRecognition");
 
-function say(text){
-  if (native) return TTS.speak({ text, lang: "hi-IN" }).catch(() => TTS.speak({ text }));
+// One word of state drives the reactor, the readout and which voice input is accepted.
+const LABEL = { idle: "STANDBY", armed: "AWAITING ‘SHANI’", listening: "LISTENING", thinking: "PROCESSING", speaking: "RESPONDING" };
+let state = "idle", wake = false, kick = 0;
+function setState(s){
+  state = s; document.body.dataset.state = s; $("#state").textContent = LABEL[s];
+  $("#reactor").setAttribute("aria-label", native ? "Speak a command" : wake ? "Stop listening" : "Start listening");
+}
+const rest = () => wake ? "armed" : "idle";
+
+function log(who, text, typed){
+  const row = document.createElement("p"), tag = document.createElement("b"), body = document.createElement("span");
+  row.className = "msg " + who; tag.textContent = { you: "YOU", shani: "SHANI", sys: "SYS" }[who];
+  row.append(tag, body);
+  const box = $("#log"); box.append(row);
+  if (who !== "you") $("#live").textContent = text;   // screen readers get the whole line at once
+  const end = () => { box.scrollTop = box.scrollHeight; row.scrollIntoView({ block: "nearest" }) };   // phone: page follows too
+  if (!typed || reduce){ body.textContent = text; return end(); }
+  const step = Math.max(1, Math.ceil(text.length / 140));   // long replies still finish in ~2.5 s
+  let i = 0;
+  (function type(){ i += step; body.textContent = text.slice(0, i); end(); if (i < text.length) setTimeout(type, 18); })();
+}
+
+async function call(path, opts = {}){
+  const headers = { "X-Token": token };
+  if (opts.body) headers["Content-Type"] = "application/json";
+  const r = await fetch(API + path, { ...opts, headers });
+  if (r.status === 401){ token = ""; store.set("shaniToken"); setup("Token galat hai — dobara daalo."); throw Error("token"); }
+  return r;
+}
+
+function speak(text){
+  setState("speaking");
+  const done = () => { if (state === "speaking") setState(rest()) };
+  if (native){ TTS.speak({ text, lang: "hi-IN" }).catch(() => TTS.speak({ text })).finally(done); return; }
   speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(text);
   u.lang = "hi-IN";
   const v = speechSynthesis.getVoices().find(v => /hi-IN|en-IN/.test(v.lang));
   if (v) u.voice = v;
+  u.onboundary = () => { kick = 1 };   // every spoken word kicks the waveform
+  u.onend = u.onerror = done;
   speechSynthesis.speak(u);
 }
-function hush(){ native ? TTS.stop() : speechSynthesis.cancel(); }
-function add(text, me){
-  const d = document.createElement("div");
-  d.className = "m" + (me ? " me" : ""); d.textContent = text;
-  $("log").append(d); d.scrollIntoView();
-}
-function api(path, body){
-  return fetch(API + path, { method: "POST", headers: { "Content-Type": "application/json", "X-Token": token },
-                             body: JSON.stringify(body || {}) });
-}
-function idle(){
-  document.body.className = listening ? "listening" : "";
-  $("status").textContent = listening ? "sun raha hoon — 'Shani' bolo" : "idle";
-}
+function hush(){ native ? TTS.stop().catch(() => {}) : speechSynthesis.cancel() }
+
 async function ask(text){
-  add(text, true); document.body.className = "thinking"; $("status").textContent = "soch raha hoon...";
+  log("you", text); setState("thinking");
   try{
-    const r = await api("/ask", { text, new: /naya (kaam|session)|new chat/i.test(text) });
-    if (r.status === 401){ localStorage.removeItem("shaniToken"); throw Error("Token galat hai, dobara kholo"); }
-    const { reply, mode } = await r.json(); add(reply); say(reply);
-    $("mode").textContent = mode === "full" ? "full access" : "limited — Tailscale se full access milega";
+    const r = await call("/ask", { method: "POST", body: JSON.stringify({ text, new: /naya (kaam|session)|new chat/i.test(text) }) });
+    const { reply, mode } = await r.json();
+    showMode(mode); log("shani", reply, true); speak(reply);
   }catch(e){
-    add("Error: " + e.message);
-    if (native && e instanceof TypeError && confirm("Laptop se connect nahi hua. Address badlein?")){
-      localStorage.removeItem("shaniUrl"); location.reload();
-    }
+    if (e.message !== "token") log("sys", e instanceof TypeError ? "Laptop se link nahi hua — ⚙ me address check karo." : "Error: " + e.message);
+    setState(rest());
   }
-  idle();
 }
-function stop(){ hush(); api("/stop").catch(() => {}); add("Stop."); }
-// "stop" alone stops everything; otherwise a line with the wake word (or anything said after a tap in the app) is a command.
-function heard(said, tapped){
+function stop(){ hush(); call("/stop", { method: "POST" }).catch(() => {}); log("sys", "STOP — sab rok diya."); setState(rest()) }
+// "stop" alone stops everything; otherwise a line with the wake word (or anything said after a tap) is a command.
+function heard(said, direct){
   if (STOP.test(said)) return stop();
-  if (tapped || WAKE.test(said)){ const cmd = said.replace(WAKE, "").replace(/^[\s,]+/, ""); cmd ? ask(cmd) : say("Haan boliye"); }
+  if (state === "thinking" || state === "speaking") return;   // never take Shani's own voice as a command
+  if (!direct && !WAKE.test(said)) return;
+  const cmd = said.replace(WAKE, "").replace(/^[\s,]+/, "");
+  cmd ? ask(cmd) : speak("Haan boliye");
 }
 
-// Browser: speech recognition runs all the time and acts on lines with the wake word.
+// Browser: recognition runs all the time once armed and acts on lines with the wake word.
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-let rec, listening = false;
+let rec;
 if (!native && SR){
   rec = new SR(); rec.lang = "hi-IN"; rec.continuous = true; rec.interimResults = false;
-  rec.onresult = e => heard(e.results[e.results.length-1][0].transcript.trim());
-  rec.onend = () => listening && rec.start(); // keep listening forever
+  rec.onresult = e => heard(e.results[e.results.length - 1][0].transcript.trim());
+  rec.onend = () => { if (wake) try { rec.start() } catch {} };
 }
-// Phone app: tap the reactor, say one line (Android's own speech recognizer).
+// Phone app: tap the reactor and say one line (Android's own recognizer).
 async function listenOnce(){
+  if (state === "thinking") return;
   try{
-    await SPEECH.requestPermissions();
-    document.body.className = "listening"; $("status").textContent = "boliye...";
+    await SPEECH.requestPermissions(); hush(); setState("listening");
     const said = (await SPEECH.start({ language: "hi-IN", maxResults: 1, popup: false, partialResults: false })).matches?.[0];
-    idle();
+    setState(rest());
     if (said) heard(said, true);
-  }catch(e){ idle(); add("Suna nahi: " + (e.message || e)); }
+  }catch(e){ setState(rest()); log("sys", "Suna nahi: " + (e.message || e)) }
 }
-$("reactor").onclick = () => {
+$("#reactor").onclick = () => {
   if (native) return listenOnce();
-  if (!rec) return add("Is browser me voice nahi hai — Chrome use karo.");
-  listening = !listening;
-  listening ? rec.start() : rec.stop();
-  idle();
+  if (!rec) return log("sys", "Is browser me voice nahi hai — Chrome use karo.");
+  wake = !wake;
+  try { wake ? rec.start() : rec.stop() } catch {}
+  if (state === "idle" || state === "armed") setState(rest());
+  $("#hint").textContent = wake ? "sun raha hoon — \"Shani …\" bolo" : "reactor dabao, phir \"Shani …\" bolo";
 };
-$("f").onsubmit = e => { e.preventDefault(); const v = $("t").value.trim(); if (v){ $("t").value = ""; heard(v, true); } };
-$("stop").onclick = stop;
+$("#cmd").onsubmit = e => {
+  e.preventDefault();
+  const v = $("#t").value.trim();
+  if (!v) return;
+  if (state === "thinking" && !STOP.test(v)) return log("sys", "Ek kaam chal raha hai — STOP dabao ya thoda ruko.");
+  $("#t").value = "";
+  if (state === "speaking"){ hush(); setState(rest()) }
+  heard(v, true);
+};
+$("#stop").onclick = stop;
 
-// Live laptop screen: the next screenshot is fetched only after the last one arrived; one loop at a time.
+// ── telemetry ──
+const cpuHist = [];
+function bar(id, v, warn){ const el = $(id); el.style.width = Math.max(0, Math.min(100, v)) + "%"; el.classList.toggle("warn", !!warn) }
+function renderStats(s){
+  $("#cpu").textContent = Math.round(s.cpu) + "%"; bar("#cpuBar", s.cpu, s.cpu > 85);
+  if (!cpuHist.length) cpuHist.push(...Array(29).fill(s.cpu));   // a full line from the first reading
+  cpuHist.push(s.cpu); if (cpuHist.length > 30) cpuHist.shift();
+  $("#cpuLine").setAttribute("points", cpuHist.map((v, i) => `${(i * 100 / 29).toFixed(1)},${(21 - v / 100 * 20).toFixed(1)}`).join(" "));
+  $("#ram").textContent = Math.round(s.ram) + "%"; bar("#ramBar", s.ram, s.ram > 85);
+  const low = s.battery != null && s.battery < 20 && !s.plugged;
+  $("#bat").textContent = s.battery == null ? "AC" : s.battery + "%" + (s.plugged ? " ↯" : "");
+  bar("#batBar", s.battery ?? 100, low);
+  $("#disk").textContent = s.disk_free_gb + " GB"; bar("#diskBar", 100 - s.disk_free_gb / s.disk_total_gb * 100);
+  $("#up").textContent = s.uptime_h + " H";
+  if (s.nifty){
+    const up = s.nifty.change_pct >= 0, chg = $("#niftyChg");
+    $("#nifty").textContent = s.nifty.price.toLocaleString("en-IN", { maximumFractionDigits: 2 });
+    chg.textContent = (up ? "▲ " : "▼ ") + Math.abs(s.nifty.change_pct).toFixed(2) + "%"; chg.className = up ? "up" : "down";
+  }
+  showMode(s.mode);
+}
+let modeShown = false;
+function showMode(mode){
+  if (!mode) return;
+  const full = mode === "full";
+  $("#mode").textContent = full ? "SECURE · FULL" : "OPEN · LIMITED"; $("#mode").className = full ? "ok" : "warn";
+  $("#link").textContent = full ? "LINK SECURE" : "LINK LIMITED"; $("#link").className = "chip " + (full ? "ok" : "warn");
+  if (!modeShown){
+    modeShown = true;
+    log("sys", full ? "Channel secure — laptop ka poora control." : "Open network — sirf Shani ke tools. Tailscale se full access milega.", true);
+  }
+}
+async function poll(){
+  clearTimeout(poll.t);
+  if (token && !document.hidden){
+    try { renderStats(await (await call("/stats")).json()) }
+    catch(e){ if (e.message !== "token"){ $("#link").textContent = "LINK LOST"; $("#link").className = "chip bad" } }
+  }
+  poll.t = setTimeout(poll, 4000);
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden) poll() });
+function tickClock(){
+  const d = new Date();
+  $("#clock").textContent = d.toLocaleTimeString("en-GB");
+  $("#date").textContent = d.toLocaleDateString("en-GB", { weekday: "short", day: "2-digit", month: "short", year: "numeric" }).toUpperCase();
+}
+setInterval(tickClock, 1000); tickClock();
+function hostOf(){ try { return new URL(API || location.href).host || "—" } catch { return "—" } }
+
+// ── secure link: token (and, in the app, the laptop's address) without browser dialogs ──
+function setup(msg){
+  $("#setupMsg").textContent = msg || (native ? "Laptop ka address aur Shani token daalo." : "Shani token daalo (laptop pe SHANI_TOKEN me hai).");
+  $("#addrRow").hidden = !native; $("#addr").value = API; $("#tok").value = "";
+  $("#setup").hidden = false; (native && !API ? $("#addr") : $("#tok")).focus();
+}
+$("#setupForm").onsubmit = e => {
+  e.preventDefault();
+  if (native){ API = $("#addr").value.trim().replace(/\/+$/, ""); if (API && !/^https?:\/\//.test(API)) API = "http://" + API }
+  const t = $("#tok").value.trim();
+  if (t) token = t;
+  if (!token || (native && !API)) return setup(native ? "Address aur token dono chahiye." : "Token chahiye.");
+  store.set("shaniUrl", API); store.set("shaniToken", token);
+  $("#setup").hidden = true; $("#host").textContent = hostOf(); poll();
+};
+$("#setupClose").onclick = () => { $("#setup").hidden = true };
+$("#cfg").onclick = () => setup();
+
+// ── remote view: the next screenshot is fetched only after the last one arrived; one loop at a time ──
 let screenRun = 0;
-$("scr").onclick = () => {
-  const img = $("screen"), on = img.style.display !== "block", run = ++screenRun;
-  img.style.display = on ? "block" : "none";
+function screen(on){
+  const img = $("#screen"), run = ++screenRun;
+  $("#screenBox").hidden = !on;
+  if (!on) return;
   (async function tick(){
-    if (run !== screenRun || img.style.display !== "block") return;
-    try{
-      const r = await fetch(API + "/screen", { headers: { "X-Token": token } });
-      if (r.ok){ URL.revokeObjectURL(img.src); img.src = URL.createObjectURL(await r.blob()); }
-    }catch{}
+    if (run !== screenRun) return;
+    try { const r = await call("/screen"); if (r.ok){ URL.revokeObjectURL(img.src); img.src = URL.createObjectURL(await r.blob()) } } catch {}
     setTimeout(tick, 1500);
   })();
-};
+}
+$("#scr").onclick = () => screen($("#screenBox").hidden);
+$("#scrClose").onclick = () => screen(false);
+
+// ── the reactor: tick marks, 72 waveform bars, rings that ease into each state's pace ──
+const ticks = $("#ticks");
+for (let i = 0; i < 120; i++){
+  const a = i * Math.PI / 60, r1 = i % 10 ? 181 : 170, l = document.createElementNS(SVG, "line");
+  l.setAttribute("x1", 200 + r1 * Math.sin(a)); l.setAttribute("y1", 200 - r1 * Math.cos(a));
+  l.setAttribute("x2", 200 + 188 * Math.sin(a)); l.setAttribute("y2", 200 - 188 * Math.cos(a));
+  if (!(i % 10)) l.setAttribute("class", "major");
+  ticks.append(l);
+}
+const BARS = 72, bars = [];
+for (let i = 0; i < BARS; i++){
+  const a = i / BARS * Math.PI * 2, l = document.createElementNS(SVG, "line"), x = Math.sin(a), y = -Math.cos(a);
+  l.setAttribute("x1", (200 + x * 102).toFixed(1)); l.setAttribute("y1", (200 + y * 102).toFixed(1));
+  $("#wave").append(l); bars.push({ l, x, y, v: 0 });
+}
+const rings = [...document.querySelectorAll("[data-spin]")].map(g => ({ g, w: +g.dataset.spin, a: 0 }));
+const SPEED = { idle: 1, armed: 1.5, listening: 2.4, thinking: 7, speaking: 2.2 };
+const core = $("#core");
+let speed = 0, last = performance.now();
+function frame(now){
+  const dt = Math.min(.05, (now - last) / 1000), t = now / 1000;
+  last = now;
+  speed += ((reduce ? 0 : SPEED[state]) - speed) * Math.min(1, dt * 2.5);
+  for (const r of rings){ r.a = (r.a + r.w * speed * dt) % 360; r.g.setAttribute("transform", `rotate(${r.a.toFixed(2)} 200 200)`) }
+  kick *= Math.pow(.03, dt);
+  let energy = 0;
+  for (let i = 0; i < BARS; i++){
+    const b = bars[i];
+    const target = reduce ? .08
+      : state === "listening" ? .3 + Math.random() * .7
+      : state === "armed" ? .1 + .08 * Math.sin(t * 3 + i * .9) + Math.random() * .06
+      : state === "thinking" ? .25 + .3 * Math.max(0, Math.sin(t * 5 - i * .26))
+      : state === "speaking" ? .12 + (native ? .55 : .25 + kick * .75) * Math.random()
+      : .05 + .03 * Math.sin(t * 1.4 + i * .5);
+    b.v += (target - b.v) * Math.min(1, dt * 14);
+    energy += b.v;
+    b.l.setAttribute("x2", (200 + b.x * (102 + b.v * 32)).toFixed(1));
+    b.l.setAttribute("y2", (200 + b.y * (102 + b.v * 32)).toFixed(1));
+  }
+  core.setAttribute("r", (54 + energy / BARS * 16).toFixed(1));
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+// ── boot ──
+setState("idle");
+if (native) $("#hint").textContent = "reactor dabao aur bolo";
+$("#host").textContent = hostOf();
+log("sys", "SHANI CORE ONLINE · links: Radar · Shiori · Vettly · Market", true);
+if (!token || (native && !API)) setup(); else poll();
 </script>
 </body>
 </html>

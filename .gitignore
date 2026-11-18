@@ -6,3 +6,4 @@ shani/shani.apk
 shani/app/node_modules/
 shani/app/www/
 __pycache__/
+.playwright-mcp/
