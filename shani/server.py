@@ -1,7 +1,7 @@
 """Shani brain: voice HUD + Claude Code as the brain + laptop screen for phone.
 Run:  python shani/server.py   (needs SHANI_TOKEN env var)
 """
-import io, os, secrets, shutil, subprocess, datetime, pathlib
+import io, json, os, secrets, shutil, subprocess, sys, datetime, pathlib
 from fastapi import FastAPI, HTTPException, Header
 from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel
@@ -11,11 +11,14 @@ HERE = pathlib.Path(__file__).parent
 WORKDIR = os.environ.get("SHANI_WORKDIR", r"C:\Users\DELL\project")  # sees all projects
 TOKEN = os.environ.get("SHANI_TOKEN") or exit("Set SHANI_TOKEN first")
 LOG = HERE / "audit.log"
+MCP = HERE / "mcp.json"  # written here so it always points at this Python and this folder
+MCP.write_text(json.dumps({"mcpServers": {"links": {"command": sys.executable, "args": [str(HERE / "links.py")]}}}))
 
 SYSTEM = (
     "Tum Shani ho (Ben10), Shailesh ke personal JARVIS. Hinglish me chhota, bolne layak jawab do "
     "(markdown/code blocks nahi, kyunki jawab bola jayega). Paisa lagana, delete, email/message bhejna "
-    "jaise irreversible kaam KABHI bina explicit 'haan confirm' ke mat karna - pehle pooch lo."
+    "jaise irreversible kaam KABHI bina explicit 'haan confirm' ke mat karna - pehle pooch lo. "
+    "Radar (jobs), Shiori (diary, tasks) aur Vettly (interview prep, lessons) ke liye links tools use karo."
 )
 
 app = FastAPI()
@@ -42,6 +45,7 @@ def ask(q: Ask, x_token: str = Header(None)):
     cmd = [shutil.which("claude"), "-p", "--append-system-prompt", SYSTEM]
     if not q.new:
         cmd.append("-c")  # remembers the conversation
+    cmd += ["--mcp-config", str(MCP), "--allowedTools", "mcp__links"]  # Radar/Shiori/Vettly, last: it is variadic
     # Tool permissions come from your normal Claude Code settings; unapproved tools just get denied.
     # User text goes via stdin, never the command line (claude is a .cmd -> cmd.exe would parse it).
     try:
