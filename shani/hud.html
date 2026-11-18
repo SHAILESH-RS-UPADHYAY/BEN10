@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SHANI</title>
+<style>
+:root{--c:#3ff;--bg:#02080c}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(circle at 50% 35%,#062a33,var(--bg) 70%);color:var(--c);
+ font:15px/1.5 "Segoe UI",system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;padding:16px}
+h1{letter-spacing:.6em;font-weight:300;margin:8px 0 0;text-shadow:0 0 12px var(--c)}
+#status{opacity:.7;letter-spacing:.2em;font-size:12px;text-transform:uppercase}
+.reactor{position:relative;width:220px;height:220px;margin:24px 0;cursor:pointer;border:0;background:none;padding:0}
+.ring{position:absolute;inset:0;border-radius:50%;border:2px solid var(--c);box-shadow:0 0 18px var(--c),inset 0 0 18px var(--c)}
+.r2{inset:22px;border-style:dashed;animation:spin 12s linear infinite}
+.r3{inset:48px;border-width:6px;border-color:var(--c) transparent;animation:spin 4s linear infinite reverse}
+.core{position:absolute;inset:82px;border-radius:50%;background:var(--c);box-shadow:0 0 40px 10px var(--c);transition:.3s}
+body.listening .core{inset:70px;animation:pulse 1s ease-in-out infinite}
+body.thinking .r3{animation-duration:.8s}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes pulse{50%{opacity:.5}}
+#log{width:min(720px,100%);flex:1;overflow:auto;max-height:40vh}
+.m{padding:8px 12px;margin:6px 0;border-left:2px solid var(--c);background:#0ff1}
+.m.me{border-color:#fc3;color:#fc3;background:#fc31}
+form{display:flex;gap:8px;width:min(720px,100%);margin-top:8px}
+input,button.b{background:#0ff1;border:1px solid var(--c);color:var(--c);padding:10px;border-radius:6px;font:inherit}
+input{flex:1}
+#screen{width:min(1000px,100%);margin-top:12px;border:1px solid var(--c);display:none}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<h1>SHANI</h1>
+<div id="status">tap reactor to start</div>
+<button class="reactor" id="reactor" aria-label="Start listening">
+ <div class="ring"></div><div class="ring r2"></div><div class="ring r3"></div><div class="core"></div>
+</button>
+<div id="log" aria-live="polite"></div>
+<form id="f">
+ <input id="t" placeholder="Ya yaha type karo..." autocomplete="off">
+ <button class="b">Send</button>
+ <button class="b" type="button" id="scr">Screen</button>
+</form>
+<img id="screen" alt="Laptop screen">
+<script>
+const $ = id => document.getElementById(id);
+let token = localStorage.getItem("shaniToken") || prompt("Shani token:");
+localStorage.setItem("shaniToken", token);
+const WAKE = /\b(shani|shanni|shaani|शनि|ben ?10|बेन ?10)\b/i;
+
+function say(text){
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = "hi-IN";
+  const v = speechSynthesis.getVoices().find(v => /hi-IN|en-IN/.test(v.lang));
+  if (v) u.voice = v;
+  speechSynthesis.speak(u);
+}
+function add(text, me){
+  const d = document.createElement("div");
+  d.className = "m" + (me ? " me" : ""); d.textContent = text;
+  $("log").append(d); d.scrollIntoView();
+}
+async function ask(text){
+  add(text, true); document.body.className = "thinking"; $("status").textContent = "soch raha hoon...";
+  try{
+    const r = await fetch("/ask", {method:"POST", headers:{"Content-Type":"application/json","X-Token":token},
+      body: JSON.stringify({text, new: /naya (kaam|session)|new chat/i.test(text)})});
+    if (r.status === 401){ localStorage.removeItem("shaniToken"); throw Error("Token galat hai, reload karo"); }
+    const {reply} = await r.json(); add(reply); say(reply);
+  }catch(e){ add("Error: " + e.message); }
+  document.body.className = listening ? "listening" : ""; $("status").textContent = listening ? "sun raha hoon — 'Shani' bolo" : "idle";
+}
+
+// Wake word: browser speech recognition runs continuously, acts only on lines containing "Shani".
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec, listening = false;
+if (SR){
+  rec = new SR(); rec.lang = "hi-IN"; rec.continuous = true; rec.interimResults = false;
+  rec.onresult = e => {
+    const said = e.results[e.results.length-1][0].transcript.trim();
+    if (/\b(shani )?(stop|ruk ja|chup)\b/i.test(said)) { speechSynthesis.cancel(); return; }
+    if (WAKE.test(said)) { const cmd = said.replace(WAKE, "").trim(); cmd ? ask(cmd) : say("Haan boliye"); }
+  };
+  rec.onend = () => listening && rec.start(); // keep listening forever
+}
+$("reactor").onclick = () => {
+  if (!rec) return add("Is browser me voice nahi hai — Chrome use karo.");
+  listening = !listening;
+  listening ? rec.start() : rec.stop();
+  document.body.className = listening ? "listening" : "";
+  $("status").textContent = listening ? "sun raha hoon — 'Shani' bolo" : "idle";
+};
+$("f").onsubmit = e => { e.preventDefault(); const v = $("t").value.trim(); if (v){ $("t").value = ""; ask(v); } };
+
+// Live laptop screen (for phone): refresh a screenshot every 1.5s while open.
+let timer;
+$("scr").onclick = () => {
+  const img = $("screen"), on = img.style.display !== "block";
+  img.style.display = on ? "block" : "none";
+  clearInterval(timer);
+  if (on) timer = setInterval(() => img.src = "/screen?token=" + encodeURIComponent(token) + "&t=" + Date.now(), 1500);
+};
+</script>
+</body>
+</html>
