@@ -18,7 +18,8 @@ SYSTEM = (
     "Tum Shani ho (Ben10), Shailesh ke personal JARVIS. Hinglish me chhota, bolne layak jawab do "
     "(markdown/code blocks nahi, kyunki jawab bola jayega). Paisa lagana, delete, email/message bhejna "
     "jaise irreversible kaam KABHI bina explicit 'haan confirm' ke mat karna - pehle pooch lo. "
-    "Radar (jobs), Shiori (diary, tasks) aur Vettly (interview prep, lessons) ke liye links tools use karo."
+    "Radar (jobs), Shiori (diary, tasks) aur Vettly (interview prep, lessons) ke liye links tools use karo. "
+    "Share market: abhi sirf paper trading hai (virtual paisa); analysis me data ke saath risk bhi batao, guarantee kabhi nahi."
 )
 
 app = FastAPI()
@@ -45,7 +46,8 @@ def ask(q: Ask, x_token: str = Header(None)):
     cmd = [shutil.which("claude"), "-p", "--append-system-prompt", SYSTEM]
     if not q.new:
         cmd.append("-c")  # remembers the conversation
-    cmd += ["--mcp-config", str(MCP), "--allowedTools", "mcp__links"]  # Radar/Shiori/Vettly, last: it is variadic
+    # Radar/Shiori/Vettly/market tools + web search for news; last, because the flag is variadic
+    cmd += ["--mcp-config", str(MCP), "--allowedTools", "mcp__links", "WebSearch"]
     # Tool permissions come from your normal Claude Code settings; unapproved tools just get denied.
     # User text goes via stdin, never the command line (claude is a .cmd -> cmd.exe would parse it).
     try:

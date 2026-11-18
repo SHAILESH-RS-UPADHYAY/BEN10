@@ -17,7 +17,8 @@ JOB = "title,employer,location,apply_url,companies(name)"
 
 mcp = MCPServer("links", instructions=(
     "Radar = jobs matched to Shailesh's resume. Shiori = his daily diary (learned, money, people, companies, tasks). "
-    "Vettly = interview prep; its built-in lessons are in vettly/web/bento-fields.js."))
+    "Vettly = interview prep; its built-in lessons are in vettly/web/bento-fields.js. "
+    "Share market: market_quote for analysis, paper_* for virtual-money trading (no real broker is connected)."))
 
 
 def env(project):
@@ -222,6 +223,119 @@ def vettly_prep_for_job(job_id: str) -> str:
 def vettly_topics() -> list[dict]:
     """Shailesh's own Brain Bento topics in Vettly with their lessons (title, hook, body, q, a): read them aloud to teach."""
     return ok(vettly("GET", "/api/bento/topics"))["topics"]
+
+
+# ── Share market: real NSE/BSE prices (Yahoo), PAPER trading only. No broker is connected: no real order can exist. ──
+
+PAPER = pathlib.Path(__file__).with_name("paper.json")  # the virtual portfolio (gitignored)
+START_CASH = 100_000
+IST = datetime.timezone(datetime.timedelta(hours=5, minutes=30))
+
+
+def ticker(s):
+    s = s.strip().upper()
+    return s if s.startswith("^") or "." in s else s + ".NS"
+
+
+def chart(sym):
+    r = ok(httpx.get(f"https://query1.finance.yahoo.com/v8/finance/chart/{sym}", params={"range": "1y", "interval": "1d"},
+                     headers={"User-Agent": "Mozilla/5.0"}, timeout=20))
+    res = r["chart"]["result"][0]
+    return res["meta"], res["indicators"]["quote"][0]
+
+
+def sma(xs, n):
+    return round(sum(xs[-n:]) / n, 2) if len(xs) >= n else None
+
+
+def rsi(xs, n=14):  # Wilder's smoothing, like every charting site
+    if len(xs) <= n:
+        return None
+    d = [b - a for a, b in zip(xs, xs[1:])]
+    up, dn = sum(max(x, 0) for x in d[:n]) / n, sum(max(-x, 0) for x in d[:n]) / n
+    for x in d[n:]:
+        up, dn = (up * (n - 1) + max(x, 0)) / n, (dn * (n - 1) + max(-x, 0)) / n
+    return 100.0 if dn == 0 else round(100 - 100 / (1 + up / dn), 1)
+
+
+def ret(xs, days):
+    return round((xs[-1] / xs[-1 - days] - 1) * 100, 1) if len(xs) > days else None
+
+
+def market_open(t=None):  # ponytail: NSE hours only, exchange holidays not known
+    t = t or datetime.datetime.now(IST)
+    return t.weekday() < 5 and datetime.time(9, 15) <= t.time() <= datetime.time(15, 30)
+
+
+@mcp.tool()
+def market_quote(symbols: list[str]) -> list[dict]:
+    """NSE/BSE prices with simple indicators, for analysis. symbols: NSE codes like RELIANCE, TCS, HDFCBANK
+    (add .BO for BSE) or indices ^NSEI (Nifty 50), ^NSEBANK (Bank Nifty), ^BSESN (Sensex). Up to 20; may be delayed."""
+    out = []
+    for sym in map(ticker, symbols[:20]):
+        try:
+            m, q = chart(sym)
+        except Exception as e:
+            out.append({"symbol": sym, "error": str(e)[:150]})
+            continue
+        c = [x for x in q["close"] if x is not None]
+        out.append({"symbol": sym, "price": m["regularMarketPrice"],
+                    "day_change_pct": round(m.get("regularMarketChangePercent") or 0, 2),
+                    "high_52w": round(max(x for x in q["high"] if x), 2), "low_52w": round(min(x for x in q["low"] if x), 2),
+                    "sma20": sma(c, 20), "sma50": sma(c, 50), "sma200": sma(c, 200), "rsi14": rsi(c),
+                    "return_pct": {"1m": ret(c, 21), "3m": ret(c, 63), "6m": ret(c, 126), "1y": ret(c, len(c) - 1)}})
+    return out
+
+
+def paper():
+    return json.loads(PAPER.read_text()) if PAPER.exists() else \
+        {"start": START_CASH, "cash": START_CASH, "holdings": {}, "trades": []}
+
+
+def fill(book, sym, qty, px):
+    """One paper trade at px (qty > 0 buys, < 0 sells). Pure: returns the new book, or raises if it can't happen."""
+    # ponytail: no brokerage/STT/slippage; take ~0.1% a side off if paper P&L must match real trading
+    h = dict(book["holdings"].get(sym, {"qty": 0, "avg": 0.0}))
+    if qty == 0:
+        raise ValueError("qty 0 hai")
+    if qty > 0 and qty * px > book["cash"]:
+        raise ValueError(f"Itna paisa nahi: sirf ₹{book['cash']:,.0f} bacha hai")
+    if qty < 0 and -qty > h["qty"]:
+        raise ValueError(f"Sirf {h['qty']} share hain {sym} ke")
+    if qty > 0:
+        h["avg"] = (h["qty"] * h["avg"] + qty * px) / (h["qty"] + qty)
+    h["qty"] += qty
+    holdings = {**book["holdings"], sym: h}
+    if not h["qty"]:
+        del holdings[sym]
+    return {**book, "cash": book["cash"] - qty * px, "holdings": holdings,
+            "trades": [*book["trades"], {"at": now(), "symbol": sym, "qty": qty, "price": px}]}
+
+
+@mcp.tool()
+def paper_trade(symbol: str, qty: int) -> str:
+    """PAPER trade with virtual money: no real broker is connected, so no real order is ever placed.
+    qty > 0 buys, qty < 0 sells, at the current market price."""
+    sym = ticker(symbol)
+    px = chart(sym)[0]["regularMarketPrice"]
+    book = fill(paper(), sym, qty, px)
+    PAPER.write_text(json.dumps(book, indent=1))
+    closed = "" if market_open() else " (market band hai, last price pe)"
+    return f"Paper {'buy' if qty > 0 else 'sell'}: {abs(qty)} {sym} @ ₹{px:,.2f}{closed}. Cash bacha ₹{book['cash']:,.0f}."
+
+
+@mcp.tool()
+def paper_portfolio() -> dict:
+    """The paper portfolio at current prices: each holding's P&L, cash, and total P&L since the start."""
+    book, rows, value = paper(), [], 0.0
+    for sym, h in book["holdings"].items():
+        px = chart(sym)[0]["regularMarketPrice"]
+        value += px * h["qty"]
+        rows.append({"symbol": sym, "qty": h["qty"], "avg": round(h["avg"], 2), "price": px,
+                     "pnl": round((px - h["avg"]) * h["qty"], 2), "pnl_pct": round((px / h["avg"] - 1) * 100, 2)})
+    total = book["cash"] + value
+    return {"holdings": rows, "cash": round(book["cash"], 2), "total_value": round(total, 2),
+            "total_pnl": round(total - book["start"], 2), "trades": len(book["trades"])}
 
 
 if __name__ == "__main__":
