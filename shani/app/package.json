@@ -1,0 +1,17 @@
+{
+  "name": "shani-app",
+  "private": true,
+  "description": "Shani on the phone: the same HUD (../hud.html) in a Capacitor shell with native speech in and out",
+  "scripts": {
+    "sync": "node -e \"const fs=require('fs');fs.mkdirSync('www',{recursive:true});fs.copyFileSync('node_modules/@capacitor/core/dist/capacitor.js','www/capacitor.js');fs.writeFileSync('www/index.html',fs.readFileSync('../hud.html','utf8').replace('<script>','<script src=capacitor.js></script><script>'))\" && cap sync android"
+  },
+  "dependencies": {
+    "@capacitor-community/speech-recognition": "^7.0.1",
+    "@capacitor-community/text-to-speech": "^8.0.2",
+    "@capacitor/android": "^8.6.2",
+    "@capacitor/core": "^8.6.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.6.2"
+  }
+}

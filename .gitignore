@@ -2,4 +2,7 @@ shani/audit.log
 shani/mcp.json
 shani/.shiori-session.json
 shani/paper.json
+shani/shani.apk
+shani/app/node_modules/
+shani/app/www/
 __pycache__/

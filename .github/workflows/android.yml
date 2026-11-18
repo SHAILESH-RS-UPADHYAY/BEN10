@@ -1,0 +1,36 @@
+name: Android
+
+# Builds Shani's APK on GitHub's Ubuntu runner, which ships the Android SDK and JDK 21 (Shiori's recipe),
+# so the laptop needs no Android Studio. Fetch it with:  gh run download -n shani-apk -D shani
+on:
+  push:
+    paths: [shani/hud.html, 'shani/app/**', .github/workflows/android.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    name: Debug APK
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: shani/app
+    steps:
+      - uses: actions/checkout@v7
+      # the runner ships JDK 21; point Gradle at it (job-level env cannot read the env context)
+      - run: echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: shani/app/package-lock.json
+      - run: npm ci
+      - run: npm run sync
+      - run: chmod +x android/gradlew && cd android && ./gradlew assembleDebug
+      - uses: actions/upload-artifact@v7
+        with:
+          name: shani-apk
+          path: shani/app/android/app/build/outputs/apk/debug/*.apk
+          retention-days: 14

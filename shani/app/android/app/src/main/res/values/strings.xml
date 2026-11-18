@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Shani</string>
+    <string name="title_activity_main">Shani</string>
+    <string name="package_name">com.shailesh.shani</string>
+    <string name="custom_url_scheme">com.shailesh.shani</string>
+</resources>

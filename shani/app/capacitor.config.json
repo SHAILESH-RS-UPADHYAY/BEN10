@@ -1,0 +1,8 @@
+{
+  "appId": "com.shailesh.shani",
+  "appName": "Shani",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": true
+  }
+}
