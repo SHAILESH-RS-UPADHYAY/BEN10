@@ -26,8 +26,8 @@ header b{display:block;font:16px Michroma,sans-serif;letter-spacing:.5em;color:v
 #tname{font:11px Michroma,sans-serif;letter-spacing:.3em;color:var(--a)}
 #clock{font:14px Michroma,sans-serif;color:var(--c)}
 footer{position:fixed;left:34px;right:34px;bottom:24px;z-index:3;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}
-nav{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
-nav button{font:10px Michroma,sans-serif;letter-spacing:.1em;color:var(--c);background:rgba(0,0,0,.55);border:1px solid var(--c);padding:6px 9px;cursor:pointer;opacity:.75}
+nav{display:flex;gap:4px;flex-wrap:wrap;justify-content:center}
+nav button{font:9px Michroma,sans-serif;letter-spacing:.06em;color:var(--c);background:rgba(0,0,0,.55);border:1px solid var(--c);padding:5px 6px;cursor:pointer;opacity:.75}
 nav button[aria-current=true]{background:var(--c);color:#000;opacity:1}
 #auto[aria-pressed=true]{border-style:dashed;opacity:1}
 nav button:focus-visible{outline:2px solid #fff;outline-offset:2px}
@@ -526,6 +526,603 @@ T.push({
     text("SUIT STATUS · ALL SYSTEMS NOMINAL", cx, cy + R * 1.62, rgba(gold, .9), "center", "12px Michroma, sans-serif");
   }
 });
+
+// ════════ IRON series: red + gold armour around a cyan reactor (the language of 09 CRIMSON CORE) ════════
+// Element vocabulary comes from public write-ups on film HUD design (curved layers, eye-tracked reticles,
+// neutral → combat mode, workshop schematics, suit diagnostics). Every drawing below is original.
+const GOLD = "242,194,96", RED = "255,59,48", WARM = "255,230,210";
+const IRON_UI = ["#f2c260", "#ff3b30"], IRON_BG = ["#080303", "rgba(170,20,20,.25)"];
+const GG = sprite(GOLD), GRD = sprite(RED);
+const ease = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+const bez = (a, b, c, d, u) => { const v = 1 - u; return { x: v * v * v * a.x + 3 * v * v * u * b.x + 3 * v * u * u * c.x + u * u * u * d.x, y: v * v * v * a.y + 3 * v * v * u * b.y + 3 * v * u * u * c.y + u * u * u * d.y } };
+const cross = (a, b) => ({ x: a.y * b.z - a.z * b.y, y: a.z * b.x - a.x * b.z, z: a.x * b.y - a.y * b.x });
+const dot3 = (a, b) => a.x * b.x + a.y * b.y + a.z * b.z;
+const unit = p => { const l = Math.hypot(p.x, p.y, p.z) || 1; return { x: p.x / l, y: p.y / l, z: p.z / l } };
+const blink = (t, hz = 2) => Math.sin(t * hz * TAU) > 0;
+const goldText = (s, x, y, al = "left", size = 11) => text(s, x, y, rgba(GOLD, .92), al, size + "px Michroma, sans-serif");
+const warmText = (s, x, y, al = "left", size = 11) => text(s, x, y, rgba(WARM, .85), al, size + "px 'Space Mono', monospace");
+const fib = n => { const ga = Math.PI * (3 - Math.sqrt(5)); return Array.from({ length: n }, (_, i) => { const y = 1 - i / (n - 1) * 2, r = Math.sqrt(1 - y * y); return { x: Math.cos(ga * i) * r, y, z: Math.sin(ga * i) * r } }) };
+function addHex(p, x, y, r){ for (let i = 0; i <= 6; i++){ const a = Math.PI / 6 + i * Math.PI / 3; i ? p.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r) : p.moveTo(x + Math.cos(a) * r, y + Math.sin(a) * r) } }
+function hexPath(x, y, r){ g.beginPath(); addHex(g, x, y, r) }
+// many hexagons, few strokes: one Path2D per (colour, depth band)
+function hexBuckets(){ const m = new Map(); return { add(key, x, y, r){ if (!m.has(key)) m.set(key, new Path2D()); addHex(m.get(key), x, y, r) }, each(f){ m.forEach((p, k) => f(k, p)) } } }
+function armour(o, t){   // gold hex plating, drawn once per screen size, with a sheen sliding over it
+  if (!o.plateC || o.pw !== W || o.ph !== H){
+    const c = document.createElement("canvas"); c.width = cv.width; c.height = cv.height;
+    const x = c.getContext("2d"), r = 22, w = Math.sqrt(3) * r;
+    x.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0); x.strokeStyle = rgba(GOLD, .06); x.lineWidth = 1;
+    for (let row = 0, y = 0; y < H + r; row++, y += r * 1.5) for (let X = (row % 2) * w / 2; X < W + w; X += w){
+      x.beginPath();
+      for (let i = 0; i <= 6; i++){ const a = Math.PI / 6 + i * Math.PI / 3; i ? x.lineTo(X + Math.cos(a) * r, y + Math.sin(a) * r) : x.moveTo(X + Math.cos(a) * r, y + Math.sin(a) * r) }
+      x.stroke();
+    }
+    o.plateC = c; o.pw = W; o.ph = H;
+  }
+  g.drawImage(o.plateC, 0, 0, W, H);
+  const sx = ((t * .08) % 1.6 - .3) * W, sh = g.createLinearGradient(sx - 200, 0, sx + 200, H * .4);
+  sh.addColorStop(0, rgba(GOLD, 0)); sh.addColorStop(.5, rgba(GOLD, .05)); sh.addColorStop(1, rgba(GOLD, 0));
+  g.fillStyle = sh; g.fillRect(0, 0, W, H);
+}
+function ironCall(p, side, lx, label, val, hot = false, ey = p.y - 18){   // gold callout: red anchor, elbow, label and value
+  const al = side > 0 ? "left" : "right", col = hot ? RED : GOLD;
+  g.strokeStyle = rgba(col, .7); g.lineWidth = 1; g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(p.x + side * 26, ey); g.lineTo(lx, ey); g.stroke();
+  g.fillStyle = "#ff3b30"; g.beginPath(); g.arc(p.x, p.y, 3, 0, TAU); g.fill();
+  text(label, lx + side * 8, ey - 8, rgba(col, .95), al, "11px Michroma, sans-serif");
+  if (val) text(val, lx + side * 8, ey + 9, rgba(WARM, .9), al, "12px 'Space Mono', monospace");
+}
+function ironReactor(x, y, R, t){   // a cyan-white core in a gold housing
+  g.globalCompositeOperation = "lighter"; glow(GC, x, y, R * 1.5 * (1 + .05 * Math.sin(t * 4))); glow(GC, x, y, R * .8);
+  g.globalCompositeOperation = "source-over";
+  g.strokeStyle = rgba(GOLD, .95); g.lineWidth = Math.max(1.5, R * .08); g.beginPath(); g.arc(x, y, R, 0, TAU); g.stroke();
+  for (let i = 0; i < 10; i++){ const a = i / 10 * TAU + t * .3; line({ x: x + Math.cos(a) * R * .7, y: y + Math.sin(a) * R * .7 }, { x: x + Math.cos(a) * R, y: y + Math.sin(a) * R }, rgba(GOLD, .8), Math.max(1, R * .05)) }
+  g.fillStyle = "#eaffff"; g.beginPath(); g.arc(x, y, R * .33, 0, TAU); g.fill();
+}
+function ironBars(x, y, title, items, t){   // segmented bars, gold turning red near the top
+  goldText(title, x, y);
+  items.forEach(([n, v], i) => {
+    const yy = y + 30 + i * 34, val = Math.max(0, Math.min(1, v + .04 * Math.sin(t * 1.3 + i)));
+    warmText(n, x, yy, "left", 10);
+    for (let s = 0; s < 20; s++){ g.fillStyle = s / 20 < val ? (s > 15 ? "#ff3b30" : "#f2c260") : rgba(GOLD, .12); g.fillRect(x + s * 8, yy + 10, 6, 8) }
+  });
+}
+function ironGauge(x, y, r, v, label){   // 270° arc gauge
+  v = Math.max(0, Math.min(1, v));
+  g.lineWidth = 6; g.strokeStyle = rgba(GOLD, .15); g.beginPath(); g.arc(x, y, r, Math.PI * .75, Math.PI * 2.25); g.stroke();
+  g.strokeStyle = v > .9 ? "#ff3b30" : "#f2c260"; g.beginPath(); g.arc(x, y, r, Math.PI * .75, Math.PI * (.75 + 1.5 * v)); g.stroke();
+  text((v * 100).toFixed(0) + "%", x, y, "#ffe6d2", "center", Math.round(r * .34) + "px Michroma, sans-serif");
+  goldText(label, x, y + r + 18, "center", 10);
+}
+function iron(name, desc, draw, init){
+  return { name, desc, ui: IRON_UI, bg: IRON_BG, init(){ this.plateC = null; this.buf = null; if (init) init.call(this) }, frame(t, dt){ armour(this, t); draw.call(this, t, dt) } };
+}
+function humanoid(){   // a generic armoured figure, front view, in units of its own height
+  const limb = (x1, y1, x2, y2, w1, w2) => { const dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy), nx = -dy / L, ny = dx / L; return [[x1 + nx * w1, y1 + ny * w1], [x2 + nx * w2, y2 + ny * w2], [x2 - nx * w2, y2 - ny * w2], [x1 - nx * w1, y1 - ny * w1]] };
+  const oval = (x, y, rx2, ry2) => Array.from({ length: 16 }, (_, i) => [x + Math.cos(i / 16 * TAU) * rx2, y + Math.sin(i / 16 * TAU) * ry2]);
+  return [
+    ["HELMET", oval(0, -.88, .075, .095)], ["CHEST", [[-.17, -.74], [.17, -.74], [.13, -.4], [-.13, -.4]]], ["ABDOMEN", [[-.12, -.39], [.12, -.39], [.1, -.22], [-.1, -.22]]],
+    ["L SHOULDER", oval(-.215, -.7, .06, .055)], ["R SHOULDER", oval(.215, -.7, .06, .055)],
+    ["L ARM", limb(-.23, -.63, -.27, -.18, .04, .035)], ["R ARM", limb(.23, -.63, .27, -.18, .04, .035)],
+    ["L HAND", oval(-.28, -.13, .035, .04)], ["R HAND", oval(.28, -.13, .035, .04)],
+    ["PELVIS", [[-.12, -.21], [.12, -.21], [.08, -.11], [-.08, -.11]]],
+    ["L LEG", limb(-.07, -.1, -.1, .5, .055, .04)], ["R LEG", limb(.07, -.1, .1, .5, .055, .04)],
+    ["L BOOT", [[-.15, .51], [-.05, .51], [-.04, .57], [-.17, .57]]], ["R BOOT", [[.05, .51], [.15, .51], [.17, .57], [.04, .57]]]
+  ].map(([name, poly]) => ({ name, poly, cx: poly.reduce((s, p) => s + p[0], 0) / poly.length, cy: poly.reduce((s, p) => s + p[1], 0) / poly.length }));
+}
+
+T.push(iron("HELMET HUD",
+  "Helmet ke andar ka view: HUD ek gol parde pe tika hai. Beech me reticle, upar sunehra compass, side me speed aur altitude, aur beech-beech me combat mode me targets pe lock.",
+  function(t, dt){
+    const { cx, cy, m } = view(), battle = Math.sin(t * .35) > .55, acc = battle ? RED : GOLD;
+    const vg = g.createRadialGradient(cx, cy, m * .35, cx, cy, Math.max(W, H) * .75);
+    vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, "rgba(0,0,0,.85)"); g.fillStyle = vg; g.fillRect(0, 0, W, H);
+    g.strokeStyle = rgba(acc, .35); g.lineWidth = 1.5;
+    g.beginPath(); g.ellipse(cx, cy + m * .9, W * .62, m * .55, 0, Math.PI * 1.15, Math.PI * 1.85); g.stroke();
+    g.beginPath(); g.ellipse(cx, cy - m * .95, W * .62, m * .55, 0, Math.PI * .15, Math.PI * .85); g.stroke();
+    const hd = ((t * 8 + 30 * Math.sin(t * .15)) % 360 + 360) % 360, tw = Math.min(W * .5, 640), ty = cy - m * .34;   // the compass bends with the visor
+    for (let d = Math.ceil((hd - 50) / 5) * 5; d <= hd + 50; d += 5){
+      const u = (d - hd) / 50, x = cx + u * tw / 2, y = ty + u * u * 22, mm = (d % 360 + 360) % 360;
+      line({ x, y }, { x, y: y - (mm % 15 ? 6 : 13) }, rgba(GOLD, .85 * (1 - Math.abs(u) * .6)), 1.2);
+      if (mm % 45 === 0) text(["N", "NE", "E", "SE", "S", "SW", "W", "NW"][mm / 45], x, y + 13, rgba(GOLD, .95), "center", "12px Michroma, sans-serif");
+    }
+    g.fillStyle = "#ff3b30"; g.beginPath(); g.moveTo(cx, ty - 16); g.lineTo(cx - 6, ty - 26); g.lineTo(cx + 6, ty - 26); g.closePath(); g.fill();
+    warmText(String(Math.round(hd) % 360).padStart(3, "0") + "°", cx, ty - 38, "center", 12);
+    const roll = .1 * Math.sin(t * .4), pv = 8 * Math.sin(t * .27);
+    g.save(); g.translate(cx, cy); g.rotate(roll); g.beginPath(); g.rect(-280, -150, 560, 300); g.clip();
+    for (let p = -40; p <= 40; p += 10){
+      const y = (pv - p) * 9, w = p ? 160 : 260;
+      g.setLineDash(p < 0 ? [6, 5] : []);
+      line({ x: -w, y }, { x: -110, y }, rgba(GOLD, p ? .45 : .85), 1); line({ x: 110, y }, { x: w, y }, rgba(GOLD, p ? .45 : .85), 1);
+    }
+    g.setLineDash([]); g.restore();
+    const ex = cx + Math.sin(t * .7) * 30, ey = cy + Math.cos(t * .5) * 18;   // the reticle follows the eyes
+    g.strokeStyle = rgba(acc, .95); g.lineWidth = 1.6;
+    for (let i = 0; i < 4; i++){ const a = t * .9 + i * TAU / 4; g.beginPath(); g.arc(ex, ey, 54, a, a + .9); g.stroke() }
+    g.beginPath(); g.arc(ex, ey, 4, 0, TAU); g.stroke();
+    const tape = (x, val, step, label) => {
+      g.save(); g.beginPath(); g.rect(x - 40, cy - 120, 80, 240); g.clip();
+      for (let v = Math.ceil((val - 8 * step) / step) * step; v <= val + 8 * step; v += step){ const y = cy - (v - val) / step * 15, big = v % (step * 5) === 0; line({ x: x - (big ? 14 : 6), y }, { x: x + (big ? 14 : 6), y }, rgba(GOLD, .55), 1) }
+      g.restore();
+      g.fillStyle = "rgba(8,3,3,.9)"; g.fillRect(x - 38, cy - 13, 76, 26); g.strokeStyle = rgba(acc, .95); g.lineWidth = 1; g.strokeRect(x - 38, cy - 13, 76, 26);
+      text(String(Math.round(val)), x, cy, "#ffe6d2", "center", "13px Michroma, sans-serif"); goldText(label, x, cy - 136, "center", 10);
+    };
+    const side = Math.min(W * .34, 420);
+    tape(cx - side, 610 + 80 * Math.sin(t * .5), 10, "SPEED KT"); tape(cx + side, 9200 + 700 * Math.sin(t * .3), 100, "ALT FT");
+    for (const o of this.tg){ o.x += o.vx * dt; o.y += o.vy * dt; if (o.x < .2 || o.x > .8) o.vx *= -1; if (o.y < .28 || o.y > .62) o.vy *= -1 }
+    const lk = Math.floor(t / 2.5) % this.tg.length, lt = (t % 2.5) / 2.5;
+    this.tg.forEach((o, i) => {
+      const x = o.x * W, y = o.y * H;
+      if (battle && i === lk){ const s = 16 + 34 * Math.max(0, 1 - lt / .35); g.strokeStyle = rgba(RED, 1); g.lineWidth = 1.6; corners(x, y, s); text(lt > .35 ? "LOCK · " + o.id : "ACQUIRING", x + s + 8, y - s, rgba(RED, 1), "left", "10px 'Space Mono', monospace") }
+      else { g.strokeStyle = rgba(GOLD, .55); g.lineWidth = 1; g.beginPath(); g.moveTo(x, y - 7); g.lineTo(x + 7, y); g.lineTo(x, y + 7); g.lineTo(x - 7, y); g.closePath(); g.stroke() }
+    });
+    ironReactor(70, H - 200, 16, t); warmText("CORE 98%", 96, H - 200);
+    text(battle ? "COMBAT MODE" : "CRUISE · ALL CLEAR", cx, cy + m * .33, battle ? (blink(t, 2) ? "#ff3b30" : "rgba(255,59,48,.4)") : rgba(GOLD, .9), "center", "13px Michroma, sans-serif");
+  },
+  function(){ this.tg = Array.from({ length: 4 }, (_, i) => ({ x: .25 + .5 * Math.random(), y: .3 + .3 * Math.random(), vx: (Math.random() - .5) * .04, vy: (Math.random() - .5) * .03, id: "T-0" + (i + 1) })) }));
+
+T.push(iron("SUIT DIAGNOSTICS",
+  "Armour ka wireframe: scan line upar se neeche chalti hai, har hissa scan hote hi chamakta hai, aur kharab hisse laal me blink karte hain.",
+  function(t){
+    const { cx, cy, m } = view(), s = m * .5, ox = cx - m * .08, oy = cy + s * .18, P = (x, y) => ({ x: ox + x * s, y: oy + y * s });
+    const scanY = -.97 + ((t * .25) % 1) * 1.6, n = this.parts.length, k = Math.floor(t / 6), hurt = [k % n, (k * 5 + 3) % n];
+    this.parts.forEach((pt, i) => {
+      const bad = hurt.includes(i), lit = Math.abs(pt.cy - scanY) < .06, col = bad ? RED : GOLD;
+      g.beginPath(); pt.poly.forEach((q, j) => { const p = P(q[0], q[1]); j ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y) }); g.closePath();
+      g.fillStyle = rgba(col, bad ? .2 : lit ? .22 : .06); g.fill();
+      g.strokeStyle = rgba(col, bad ? (blink(t, 2) ? .95 : .35) : lit ? 1 : .55); g.lineWidth = lit ? 2 : 1.2; g.stroke();
+    });
+    const sy = oy + scanY * s;
+    line({ x: ox - s * .42, y: sy }, { x: ox + s * .42, y: sy }, rgba(GOLD, .85), 1.5);
+    g.globalCompositeOperation = "lighter"; glow(GG, ox - s * .42, sy, 6); glow(GG, ox + s * .42, sy, 6); g.globalCompositeOperation = "source-over";
+    const ch = P(0, -.6); ironReactor(ch.x, ch.y, s * .04, t);
+    hurt.forEach((i, j) => { const pt = this.parts[i]; ironCall(P(pt.cx, pt.cy), -1, ox - s * .75, pt.name, "DAMAGE " + (18 + (i * 37) % 40) + "%", true, oy - s * .5 + j * 90) });
+    ironBars(cx + m * .32, cy - m * .3, "ARMOR INTEGRITY", [["HELMET", .96], ["TORSO", .88], ["ARMS", .74], ["LEGS", .91], ["BOOTS", .83]], t);
+    ironGauge(cx + m * .45, cy + m * .22, 44, .9 + .05 * Math.sin(t * .5), "PILOT SAFETY");
+    goldText("DIAGNOSTIC SWEEP " + (((t * .25) % 1) * 100).toFixed(0) + "%", ox, oy + s * .7, "center", 11);
+  },
+  function(){ this.parts = humanoid() }));
+
+T.push(iron("PULSE EMITTER",
+  "Energy emitter: chaaron taraf se sunehre-laal kan andar khinchte hain, charge bharta hai, aur 100% pe dhamaka hokar shockwave nikalti hai.",
+  function(t, dt){
+    const { cx, cy, m } = view(), R = m * .17, ph = (t % 5) / 5, charge = Math.min(1, ph / .85), fire = ph > .85 ? (ph - .85) / .15 : 0, k = R * 1.9;
+    g.globalCompositeOperation = "lighter";
+    for (const p of this.ps){
+      p.r -= dt * (.12 + charge * .8) * p.v; p.a += dt * .8 * (1.2 - p.r);
+      if (p.r < .1) Object.assign(p, { r: 1.2 + Math.random() * .5, a: Math.random() * TAU });
+      line({ x: cx + Math.cos(p.a) * p.r * k, y: cy + Math.sin(p.a) * p.r * k }, { x: cx + Math.cos(p.a) * (p.r + .06) * k, y: cy + Math.sin(p.a) * (p.r + .06) * k }, rgba(p.gold ? GOLD : RED, .2 + .55 * charge), 1.3);
+    }
+    for (let i = 0; i < 4; i++){ const a0 = t * (i % 2 ? -1 : 1) * (.6 + 2 * charge) + i; g.strokeStyle = rgba(i % 2 ? RED : GOLD, .35 + .5 * charge); g.lineWidth = 2.5; g.beginPath(); g.arc(cx, cy, R * (.5 + i * .17), a0, a0 + TAU * (.25 + .65 * charge)); g.stroke() }
+    glow(GC, cx, cy, R * (.45 + .55 * charge) * (1 + .06 * Math.sin(t * 30 * charge)));
+    if (fire){
+      g.strokeStyle = rgba(GOLD, 1 - fire); g.lineWidth = 4; g.beginPath(); g.arc(cx, cy, R * (.6 + fire * 3.2), 0, TAU); g.stroke();
+      g.strokeStyle = rgba(RED, (1 - fire) * .7); g.beginPath(); g.arc(cx, cy, R * (.4 + fire * 2.2), 0, TAU); g.stroke(); glow(GC, cx, cy, R * 1.8 * (1 - fire));
+    }
+    g.globalCompositeOperation = "source-over";
+    ironGauge(cx + R * 3.1, cy, 50, charge, "CHARGE");
+    ironBars(cx - R * 3.1 - 160, cy - 90, "EMITTER", [["COIL A", .78 + .2 * charge], ["COIL B", .74 + .2 * charge], ["CAPACITOR", charge], ["HEAT", .3 + .6 * charge]], t);
+    text(fire ? "DISCHARGE" : charge >= 1 ? "READY" : "CHARGING " + (charge * 100).toFixed(0) + "%", cx, cy + R * 2.4, fire ? "#ff3b30" : rgba(GOLD, .95), "center", "13px Michroma, sans-serif");
+  },
+  function(){ this.ps = Array.from({ length: 280 }, () => ({ r: .1 + Math.random() * 1.6, a: Math.random() * TAU, v: .6 + Math.random() * .8, gold: Math.random() < .6 })) }));
+
+T.push(iron("ARC FORGE",
+  "Workshop hologram: reactor ke hisse alag-alag disha se udkar ek jagah jud-te hain, kuch der chalte hain, phir dobara khul jaate hain.",
+  function(t){
+    const { cx, cy, m } = view(), R = m * .26, ph = t % 10, e = ph < 3 ? 1 - ease(ph / 3) : ph < 7 ? 0 : ease((ph - 7) / 3), ay = t * .3, ax = 1;
+    const P3 = (x, y, z) => proj(rx(ry({ x, y, z }, ay), ax), cx, cy);
+    const ring = (r, z, n = 72) => Array.from({ length: n + 1 }, (_, i) => P3(Math.cos(i / n * TAU) * r * R, Math.sin(i / n * TAU) * r * R, z));
+    const zs = [-1.3, -.45, .45, 1.3].map(k => k * e * R), span = 1.7 * R * Math.max(e, .15);
+    g.setLineDash([4, 6]); line(P3(0, 0, -span), P3(0, 0, span), rgba(GOLD, .4)); g.setLineDash([]);
+    polyline(ring(1, zs[3]), rgba(GOLD, .9), 2); polyline(ring(.92, zs[3]), rgba(GOLD, .5), 1);
+    for (let i = 0; i < 10; i++){
+      const a = i / 10 * TAU;
+      polyline([[.66, -.12], [.82, -.12], [.82, .12], [.66, .12], [.66, -.12]].map(([r, da]) => P3(Math.cos(a + da) * r * R, Math.sin(a + da) * r * R, zs[2])), rgba(GOLD, .8), 1.4);
+    }
+    polyline(ring(.52, zs[1]), rgba(RED, .9), 2.5);
+    const core = P3(0, 0, zs[0]);
+    g.globalCompositeOperation = "lighter"; glow(GC, core.x, core.y, R * (e < .02 ? .7 : .4)); g.globalCompositeOperation = "source-over";
+    polyline(ring(.3, zs[0], 48), "rgba(234,255,255,.9)", 2);
+    [[1, zs[3], "HOUSING", "Ø 124 mm · TITANIUM"], [.74, zs[2], "COIL ARRAY", "10 × COPPER COIL"], [.52, zs[1], "CONTAINMENT RING", "FIELD 4.2 T"], [.3, zs[0], "CORE CELL", e < .02 ? "ONLINE" : "STANDBY"]]
+      .forEach(([r, z, l, v], i) => { const side = i % 2 ? -1 : 1; ironCall(P3(r * R, 0, z), side, cx + side * R * 2.1, l, v, false, cy - R * 1.1 + i * R * .7) });
+    goldText(e < .02 ? "ASSEMBLED · CORE STABLE" : "ASSEMBLY " + ((1 - e) * 100).toFixed(0) + "%", cx, cy + R * 1.6, "center", 12);
+  }));
+
+T.push(iron("FLIGHT PATH",
+  "Udaan ka raasta: sunehre wireframe pahaadon ke upar laal flight ribbon, waypoints, aur suit ka chamakta nishaan aage badhta hua.",
+  function(t){
+    const { cx, cy, m } = view(), S = m / 15, N = 9, cam = .5 + .12 * Math.sin(t * .1), tilt = .62, scroll = t * .7, base = Math.floor(scroll), fz = scroll - base;
+    const hgt = (x, z) => S * (.9 * Math.sin(x * .55 + z * .35) + .6 * Math.cos(x * .3 - z * .5) + .35 * Math.sin(x * 1.1 + z * .9));
+    const P3 = (x, y, z) => proj(rx(ry({ x: x * S, y, z: z * S }, cam), tilt), cx, cy + m * .12);
+    for (let i = -N; i <= N; i++) polyline(Array.from({ length: 2 * N + 1 }, (_, j) => P3(j - N, -hgt(j - N, i + base), i - fz)), rgba(GOLD, .08 + .25 * (1 - (i + N) / (2 * N))), 1);
+    for (let j = -N; j <= N; j++) polyline(Array.from({ length: 2 * N + 1 }, (_, k) => P3(j, -hgt(j, k - N + base), k - N - fz)), rgba(GOLD, .1), 1);
+    const px = z => 3 * Math.sin(z * .22), alt = z => -(hgt(px(z), z) + S * 1.8);
+    polyline(Array.from({ length: 2 * N * 4 + 1 }, (_, k) => { const zz = -N + k / 4; return P3(px(zz + scroll), alt(zz + scroll), zz) }), rgba(RED, .9), 2.5);
+    for (let w = Math.ceil(scroll - N); w <= scroll + N; w++){
+      if (((w % 4) + 4) % 4) continue;
+      const p = P3(px(w), alt(w), w - scroll);
+      g.fillStyle = "#f2c260"; g.beginPath(); g.moveTo(p.x, p.y - 7); g.lineTo(p.x + 6, p.y); g.lineTo(p.x, p.y + 7); g.lineTo(p.x - 6, p.y); g.closePath(); g.fill();
+      warmText("WP " + String(((w / 4) % 100 + 100) % 100).padStart(2, "0"), p.x + 10, p.y - 10, "left", 10);
+    }
+    const me = -N * .55, sp = P3(px(me + scroll), alt(me + scroll), me);
+    g.globalCompositeOperation = "lighter"; glow(GC, sp.x, sp.y, 16); g.globalCompositeOperation = "source-over";
+    ironCall(sp, 1, sp.x + 140, "SUIT", "ALT " + Math.round(-alt(me + scroll) / S * 120) + " m · M 0.94");
+    ironGauge(W - 130, cy - m * .25, 42, .72 + .1 * Math.sin(t), "THRUST");
+    const left = 180 - Math.floor(t % 180);
+    goldText("ETA " + String(Math.floor(left / 60)).padStart(2, "0") + ":" + String(left % 60).padStart(2, "0"), W - 130, cy - m * .25 + 80, "center", 11);
+  }));
+
+T.push(iron("THREAT DOME",
+  "3D radar gumbad: laal sweep ghoomti hai, khatre ki cheezein unki oonchai ke saath dikhti hain, aur sabse paas wale pe lock lagta hai.",
+  function(t, dt){
+    const { cx, cy, m } = view(), R = m * .34, ay = t * .1, ax = .5, ox = cx - m * .12, oy = cy + R * .3;
+    const P3 = (x, y, z) => proj(rx(ry({ x, y, z }, ay), ax), ox, oy);
+    for (let la = 0; la < 90; la += 18){ const r = Math.cos(la * Math.PI / 180) * R, y = -Math.sin(la * Math.PI / 180) * R; polyline(Array.from({ length: 73 }, (_, i) => P3(Math.cos(i / 72 * TAU) * r, y, Math.sin(i / 72 * TAU) * r)), rgba(GOLD, la ? .16 : .45), la ? 1 : 1.5) }
+    for (let lo = 0; lo < 180; lo += 22.5){ const a = lo * Math.PI / 180; polyline(Array.from({ length: 31 }, (_, i) => { const b = i / 30 * Math.PI; return P3(Math.cos(b) * R * Math.cos(a), -Math.sin(b) * R, Math.cos(b) * R * Math.sin(a)) }), rgba(GOLD, .12), 1) }
+    for (const k of [.33, .66]) polyline(Array.from({ length: 73 }, (_, i) => P3(Math.cos(i / 72 * TAU) * R * k, 0, Math.sin(i / 72 * TAU) * R * k)), rgba(GOLD, .25), 1);
+    const sw = t * 1.2, o = P3(0, 0, 0);
+    for (let s = 0; s < 10; s++){ const a1 = sw - s * .06, a2 = a1 - .06, p1 = P3(Math.cos(a1) * R, 0, Math.sin(a1) * R), p2 = P3(Math.cos(a2) * R, 0, Math.sin(a2) * R); g.fillStyle = rgba(RED, .22 * (1 - s / 10)); g.beginPath(); g.moveTo(o.x, o.y); g.lineTo(p1.x, p1.y); g.lineTo(p2.x, p2.y); g.closePath(); g.fill() }
+    for (const h of this.th) h.a += h.w * dt;
+    const list = this.th.map(h => { const gx = Math.cos(h.a) * h.d * R, gz = Math.sin(h.a) * h.d * R; return { h, base: P3(gx, 0, gz), top: P3(gx, -h.h * R, gz), hot: ((sw - h.a) % TAU + TAU) % TAU < .5 } }).sort((p, q) => p.h.d - q.h.d);
+    list.forEach(({ h, base, top, hot }, i) => {
+      line(base, top, rgba(RED, .5), 1); g.fillStyle = rgba(RED, .5); g.beginPath(); g.arc(base.x, base.y, 2.5, 0, TAU); g.fill();
+      g.fillStyle = hot || i === 0 ? "#ff3b30" : rgba(RED, .6); g.beginPath(); g.moveTo(top.x, top.y - 7); g.lineTo(top.x + 6, top.y + 4); g.lineTo(top.x - 6, top.y + 4); g.closePath(); g.fill();
+      if (hot){ g.globalCompositeOperation = "lighter"; glow(GRD, top.x, top.y, 14); g.globalCompositeOperation = "source-over" }
+      warmText(h.id, top.x + 9, top.y - 6, "left", 9);
+    });
+    const tgt = list[0], apex = P3(0, -R, 0);
+    g.setLineDash([5, 5]); line(apex, tgt.top, rgba(RED, .8), 1.2); g.setLineDash([]);
+    g.strokeStyle = rgba(RED, 1); g.lineWidth = 1.5; corners(tgt.top.x, tgt.top.y, 14);
+    const lx = W - 300, ly = cy - m * .32;
+    goldText("THREAT PRIORITY", lx, ly);
+    list.slice(0, 6).forEach(({ h }, i) => { const y = ly + 28 + i * 28; warmText(h.id + "  " + (h.d * 4.2).toFixed(1) + " km  " + String(Math.round(((h.a * 57.3) % 360 + 360) % 360)).padStart(3, "0") + "°", lx, y); g.fillStyle = i === 0 ? "#ff3b30" : rgba(GOLD, .6); g.fillRect(lx, y + 9, 160 * (1 - h.d), 3) });
+  },
+  function(){ this.th = Array.from({ length: 8 }, (_, i) => ({ a: Math.random() * TAU, d: .25 + Math.random() * .7, h: .05 + Math.random() * .55, w: (Math.random() - .5) * .3, id: "TH-" + String(i + 1).padStart(2, "0") })) }));
+
+T.push(iron("MISSILE SWARM",
+  "Micro-salvo: ek-ek karke 8 missile sunehri lakeeron me udti hain, apne target tak pahunch kar phat-ti hain, aur target NEUTRALIZED ho jata hai.",
+  function(t){
+    const { cx, cy, m } = view(), per = 7, ph = t % per, cyc = Math.floor(t / per), L = { x: cx, y: cy + m * .3 };
+    if (this.cyc !== cyc){ this.cyc = cyc; const sp = Math.min(130, W / 10); this.tg = Array.from({ length: 8 }, (_, i) => ({ x: cx + (i - 3.5) * sp + (Math.random() - .5) * 40, y: cy - m * .3 + Math.random() * m * .25 })) }
+    const bx = trail(this, "rgba(8,3,3,.1)");
+    bx.globalCompositeOperation = "lighter";
+    this.tg.forEach((o, i) => {
+      const u = (ph - (.5 + i * .22)) / 1.4;
+      o.hit = u >= 1;
+      if (u <= 0 || u >= 1) return;
+      const c1 = { x: L.x + (i - 3.5) * 70, y: L.y - m * .12 }, c2 = { x: o.x + (i % 2 ? 90 : -90), y: o.y + m * .22 }, b = bez(L, c1, c2, o, u), b0 = bez(L, c1, c2, o, Math.max(0, u - .025));
+      bx.strokeStyle = rgba(GOLD, .9); bx.lineWidth = 2; bx.beginPath(); bx.moveTo(b0.x, b0.y); bx.lineTo(b.x, b.y); bx.stroke();
+      bx.fillStyle = "#fff"; bx.fillRect(b.x - 1.5, b.y - 1.5, 3, 3);
+    });
+    g.drawImage(this.buf, 0, 0, W, H);
+    let hits = 0;
+    this.tg.forEach((o, i) => {
+      const since = ph - (.5 + i * .22 + 1.4); if (o.hit) hits++;
+      g.strokeStyle = o.hit ? rgba(GOLD, .9) : rgba(RED, .95); g.lineWidth = 1.5; corners(o.x, o.y, 16);
+      text(o.hit ? "NEUTRALIZED" : "LOCK " + String(i + 1).padStart(2, "0"), o.x, o.y - 26, o.hit ? rgba(GOLD, .9) : rgba(RED, .95), "center", "10px 'Space Mono', monospace");
+      if (since > 0 && since < .7){ g.globalCompositeOperation = "lighter"; glow(GG, o.x, o.y, 12 + 30 * (1 - since / .7)); glow(GRD, o.x, o.y, 60 * since / .7); g.globalCompositeOperation = "source-over" }
+    });
+    ironReactor(L.x, L.y, 15, t);
+    goldText("MICRO-SALVO · " + hits + " / 8 NEUTRALIZED", cx, L.y + 42, "center", 11);
+  },
+  function(){ this.cyc = null }));
+
+T.push(iron("POWER FLOW",
+  "Reactor se nikalti energy chhe systems tak sunehri nadiyon me behti hai. Jitna load, utni chaudi dhaara, aur overload pe laal.",
+  function(t){
+    const { cx, cy, m } = view(), src = { x: cx - m * .55, y: cy }, n = this.nodes.length;
+    g.globalCompositeOperation = "lighter";
+    this.nodes.forEach((nd, i) => {
+      const v = Math.min(1, nd.b + .1 * Math.sin(t * .7 + i * 1.7)), to = { x: cx + m * .4, y: cy - m * .33 + i * (m * .66 / (n - 1)) }, hot = v > .85;
+      const c1 = { x: src.x + m * .4, y: src.y }, c2 = { x: to.x - m * .4, y: to.y };
+      polyline(Array.from({ length: 41 }, (_, k) => bez(src, c1, c2, to, k / 40)), rgba(hot ? RED : GOLD, .18), 2 + v * 12);
+      for (let k = 0; k < 6; k++){ const p = bez(src, c1, c2, to, (t * (.25 + v * .4) + k / 6) % 1); glow(hot ? GRD : GG, p.x, p.y, 5) }
+      Object.assign(nd, { to, v, hot });
+    });
+    g.globalCompositeOperation = "source-over";
+    for (const { to, v, hot, n: name } of this.nodes){
+      g.fillStyle = "rgba(8,3,3,.85)"; g.fillRect(to.x, to.y - 18, 190, 36); g.strokeStyle = rgba(hot ? RED : GOLD, .8); g.lineWidth = 1; g.strokeRect(to.x, to.y - 18, 190, 36);
+      text(name, to.x + 10, to.y - 6, rgba(hot ? RED : GOLD, .95), "left", "10px Michroma, sans-serif");
+      warmText((v * 100).toFixed(0) + "%" + (hot ? " · OVERLOAD" : ""), to.x + 10, to.y + 9, "left", 10);
+      g.fillStyle = rgba(hot ? RED : GOLD, .8); g.fillRect(to.x + 120, to.y + 6, 60 * v, 4);
+    }
+    ironReactor(src.x, src.y, m * .07, t);
+    goldText("CORE · " + (3.1 + .2 * Math.sin(t)).toFixed(2) + " GW", src.x, src.y + m * .13, "center", 11);
+  },
+  function(){ this.nodes = [["FLIGHT", .82], ["ARMOR", .64], ["WEAPONS", .5], ["SENSORS", .38], ["LIFE SUPPORT", .56], ["COMMS", .24]].map(([n, b]) => ({ n, b })) }));
+
+T.push(iron("PILOT VITALS",
+  "Pilot ki dhadkan: laal ECG, sunehri oxygen lehar aur saans ki lakeer screen pe chalti hai, aur har dhadkan pe ek chhalla phailta hai.",
+  function(t){
+    const { cx, cy, m } = view(), w = Math.min(W * .58, 720), x0 = cx - w / 2 - 60, hr = 72 + 6 * Math.sin(t * .2), beat = 60 / hr;
+    const ecg = ph => { ph = ((ph % 1) + 1) % 1; return ph < .1 ? .12 * Math.sin(ph / .1 * Math.PI) : ph < .2 ? 0 : ph < .22 ? -.15 : ph < .25 ? 1 : ph < .28 ? -.3 : ph < .4 ? 0 : ph < .55 ? .25 * Math.sin((ph - .4) / .15 * Math.PI) : 0 };
+    const trace = (y, f, col, amp, label, value) => {
+      const pts = Array.from({ length: Math.floor(w / 2) + 1 }, (_, k) => ({ x: x0 + k * 2, y: y - f(t - (w - k * 2) / w * 4) * amp })), end = pts[pts.length - 1];
+      polyline(pts, rgba(col, .85), 1.6);
+      g.globalCompositeOperation = "lighter"; glow(col === RED ? GRD : GG, end.x, end.y, 8); g.globalCompositeOperation = "source-over";
+      goldText(label, x0, y - amp - 16, "left", 10); warmText(value, x0 + w, y - amp - 16, "right", 11);
+    };
+    trace(cy - m * .2, tt => ecg(tt / beat), RED, 50, "ECG", Math.round(hr) + " BPM");
+    trace(cy + m * .03, tt => Math.pow(Math.max(0, Math.sin(tt / beat * Math.PI)), 3), GOLD, 30, "SpO₂", (97.6 + .6 * Math.sin(t * .3)).toFixed(1) + " %");
+    trace(cy + m * .24, tt => Math.sin(tt * TAU / 4.2), WARM, 20, "RESPIRATION", (14 + Math.sin(t * .1)).toFixed(0) + " /min");
+    const bx0 = x0 + w + 90, ph = (t / beat) % 1;
+    g.strokeStyle = rgba(RED, 1 - ph); g.lineWidth = 2; g.beginPath(); g.arc(bx0 + 40, cy - m * .2, 20 + ph * 30, 0, TAU); g.stroke();
+    text(String(Math.round(hr)), bx0 + 40, cy - m * .2, "#ffe6d2", "center", "20px Michroma, sans-serif");
+    [["BP", "118 / 76"], ["CORE TEMP", (36.7 + .1 * Math.sin(t * .2)).toFixed(1) + " °C"], ["STRESS", (22 + 6 * Math.sin(t * .4)).toFixed(0) + " %"], ["G-LOAD", (1 + .4 * Math.abs(Math.sin(t * .3))).toFixed(1) + " g"]]
+      .forEach(([k, v], i) => { goldText(k, bx0, cy + i * 44 - 10, "left", 10); warmText(v, bx0, cy + i * 44 + 8, "left", 13) });
+  }));
+
+T.push(iron("ARMOR SHELL",
+  "Armour assembly: 320 sunehri plates door se udkar ek gole pe apni jagah lock hoti hain, shell ghoomta hai, phir plates wapas bikhar jaati hain.",
+  function(t){
+    const { cx, cy, m } = view(), R = m * .3, ph = t % 12, k = ph < 5 ? ease(ph / 5) : ph < 9 ? 1 : 1 - ease((ph - 9) / 3), ay = t * .25, ax = .35;
+    let locked = 0;
+    ironReactor(cx, cy, R * .18, t);
+    const hb = hexBuckets();
+    for (const p of this.pl){
+      const kk = Math.min(1, Math.max(0, (k - p.d) / (1 - p.d))), done = kk >= 1;
+      if (done) locked++;
+      const q = proj(sc(ry(rx({ x: p.f.x + (p.h.x - p.f.x) * kk, y: p.f.y + (p.h.y - p.f.y) * kk, z: p.f.z + (p.h.z - p.f.z) * kk }, ax), ay), R), cx, cy), d = Math.max(0, Math.min(1, .5 - q.z / (2 * R)));
+      hb.add((done ? "g" : "r") + Math.min(4, d * 5 | 0), q.x, q.y, 4 + 5 * d);
+    }
+    hb.each((key, path) => {
+      const a = (+key[1] + .5) / 5, done = key[0] === "g";
+      if (done){ g.fillStyle = rgba(GOLD, .06 + .12 * a); g.fill(path) }
+      g.strokeStyle = rgba(done ? GOLD : RED, .25 + .65 * a); g.lineWidth = 1.1; g.stroke(path);
+    });
+    goldText(locked === this.pl.length ? "SHELL SEALED · 320 / 320" : "ASSEMBLING · " + locked + " / 320", cx, cy + R * 1.4, "center", 12);
+    ironGauge(W - 130, cy, 44, locked / this.pl.length, "SEAL");
+  },
+  function(){ this.pl = fib(320).map(h => { const s = 2.5 + Math.random() * 2; return { h, f: { x: h.x * s + Math.random() - .5, y: h.y * s + Math.random() - .5, z: h.z * s + Math.random() - .5 }, d: Math.random() * .5 } }) }));
+
+T.push(iron("ORBITAL WATCH",
+  "Sunehra globe: teen satellite apni kakshaon me ghoomte hain, zameen pe scan beam daalte hain, aur laal pins Shani ke targets dikhate hain.",
+  function(t){
+    const { cx, cy, m } = view(), R = m * .3, ay = Math.PI - 1.36 + t * .08, ax = -.25, T3 = v => rx(ry(v, ay), ax);
+    const gr = g.createRadialGradient(cx - R * .3, cy - R * .3, R * .1, cx, cy, R); gr.addColorStop(0, "rgba(70,30,10,.55)"); gr.addColorStop(1, "rgba(10,4,4,.9)");
+    g.fillStyle = gr; g.beginPath(); g.arc(cx, cy, R, 0, TAU); g.fill();
+    for (const v of this.grid){ const p = T3(v); if (p.z > .05) continue; const q = proj(sc(p, R), cx, cy); g.fillStyle = rgba(GOLD, .2 + .65 * Math.min(1, .2 - p.z)); g.fillRect(q.x - .9, q.y - .9, 1.8, 1.8) }
+    for (const c of this.pins){
+      const p = T3(c.v); if (p.z > 0) continue;
+      const q = proj(sc(p, R), cx, cy);
+      g.fillStyle = "#ff3b30"; g.beginPath(); g.arc(q.x, q.y, 3.5, 0, TAU); g.fill();
+      g.strokeStyle = rgba(RED, .7); g.lineWidth = 1; g.beginPath(); g.arc(q.x, q.y, 6 + 3 * Math.sin(t * 3 + q.x), 0, TAU); g.stroke();
+      warmText(c.n, q.x + 10, q.y - 9, "left", 10);
+    }
+    for (const s of this.sats){
+      const orb = u => T3(ry(rx({ x: Math.cos(u) * s.r, y: 0, z: Math.sin(u) * s.r }, s.tilt), s.rot));
+      polyline(Array.from({ length: 97 }, (_, k) => proj(sc(orb(k / 96 * TAU), R), cx, cy)), rgba(GOLD, .22), 1);
+      const sp = orb(t * s.w + s.p), sq = proj(sc(sp, R), cx, cy);
+      if (sp.z < .2){ const gq = proj(sc(unit(sp), R), cx, cy); g.fillStyle = rgba(GOLD, .12); g.beginPath(); g.moveTo(sq.x, sq.y); g.lineTo(gq.x - 14, gq.y); g.lineTo(gq.x + 14, gq.y); g.closePath(); g.fill() }
+      g.globalCompositeOperation = "lighter"; glow(GC, sq.x, sq.y, 8); g.globalCompositeOperation = "source-over";
+      warmText(s.n, sq.x + 10, sq.y + 12, "left", 9);
+    }
+    ironBars(40, cy - m * .3, "UPLINK", [["SAT-1", .9], ["SAT-2", .76], ["SAT-3", .63]], t);
+  },
+  function(){
+    this.grid = []; for (let la = -80; la <= 80; la += 5) for (let lo = -180; lo < 180; lo += 5) this.grid.push(ll(la, lo));
+    this.pins = [["MUMBAI", 19.07, 72.88], ["BENGALURU", 12.97, 77.59], ["DELHI", 28.61, 77.21], ["DUBAI", 25.2, 55.27], ["SINGAPORE", 1.35, 103.82]].map(([n, a, b]) => ({ n, v: ll(a, b) }));
+    this.sats = [{ n: "SAT-1", r: 1.35, tilt: .5, rot: 0, w: .5, p: 0 }, { n: "SAT-2", r: 1.5, tilt: -.9, rot: 1, w: .35, p: 2 }, { n: "SAT-3", r: 1.25, tilt: 1.3, rot: 2.2, w: .6, p: 4 }];
+  }));
+
+T.push(iron("SURVEILLANCE GRID",
+  "Chhe camera feeds: har feed me cheezein chalti hain aur detection boxes unhe track karte hain. Jis feed me match milta hai wo laal ho jaati hai.",
+  function(t){
+    const { cx, cy } = view(), gw = Math.min(W - 160, 1000), gh = Math.min(H - 290, 460), pw = gw / 3 - 14, phh = gh / 2 - 14, x0 = cx - gw / 2, y0 = cy - gh / 2, clock = new Date().toLocaleTimeString("en-GB");
+    for (let i = 0; i < 6; i++){
+      const x = x0 + (i % 3) * (pw + 14), y = y0 + Math.floor(i / 3) * (phh + 14), hot = Math.floor(t / 5) % 6 === i;
+      g.save(); g.beginPath(); g.rect(x, y, pw, phh); g.clip();
+      g.fillStyle = "rgba(24,10,8,.85)"; g.fillRect(x, y, pw, phh);
+      for (let k = 0; k < 4; k++){ const yy = y + phh * (.6 + k * .1); line({ x, y: yy }, { x: x + pw, y: yy }, rgba(GOLD, .07), 1) }
+      this.cams[i].forEach((o, k) => {
+        const ox = x + (((o.x + t * o.v) % 1.2) - .1) * pw, oy = y + o.y * phh, s = o.s * phh, match = hot && k === 0;
+        g.fillStyle = rgba(WARM, .22); g.fillRect(ox - s * .3, oy - s, s * .6, s);
+        g.strokeStyle = match ? rgba(RED, 1) : rgba(GOLD, .85); g.lineWidth = 1; corners(ox, oy - s / 2, s * .55);
+        text((match ? "MATCH " : "OBJ ") + (o.c * 100).toFixed(0) + "%", ox - s * .55, oy - s - 9, match ? rgba(RED, 1) : rgba(GOLD, .8), "left", "9px 'Space Mono', monospace");
+      });
+      g.fillStyle = "rgba(0,0,0,.18)"; for (let yy = y; yy < y + phh; yy += 3) g.fillRect(x, yy, pw, 1);
+      g.restore();
+      g.strokeStyle = rgba(hot ? RED : GOLD, hot ? .95 : .45); g.lineWidth = hot ? 2 : 1; g.strokeRect(x, y, pw, phh);
+      text("CAM " + String(i + 1).padStart(2, "0") + " · " + this.names[i], x + 8, y + 13, rgba(GOLD, .9), "left", "10px 'Space Mono', monospace");
+      warmText(clock, x + pw - 8, y + 13, "right", 10);
+      if (hot && blink(t, 1.5)) text("● REC", x + 8, y + phh - 12, "#ff3b30", "left", "10px 'Space Mono', monospace");
+    }
+  },
+  function(){
+    this.names = ["NORTH GATE", "LOBBY", "GARAGE", "ROOF", "LAB", "PERIMETER"];
+    this.cams = Array.from({ length: 6 }, () => Array.from({ length: 2 + (Math.random() * 2 | 0) }, () => ({ x: Math.random(), y: .62 + Math.random() * .25, s: .2 + Math.random() * .18, v: .02 + Math.random() * .05, c: .72 + Math.random() * .27 })));
+  }));
+
+T.push(iron("THERMAL CORE",
+  "Garmi ka naksha: reactor ke chaaron taraf teen garam dhabbe ghoomte hain. Thanda gehra laal hai, garam sunehra, aur neeche temperature ka graph.",
+  function(t){
+    const { cx, cy, m } = view(), S = 12, R = m * .32, spots = [0, 1, 2].map(k => { const a = t * (.3 + k * .17) + k * 2.1; return { x: Math.cos(a) * .55, y: Math.sin(a) * .35 } });
+    let peak = 0;
+    for (let y = cy - R; y < cy + R; y += S) for (let x = cx - R * 1.45; x < cx + R * 1.45; x += S){
+      const dx = (x - cx) / R, dy = (y - cy) / R, d = Math.hypot(dx * .8, dy); if (d > 1.1) continue;
+      let h = Math.exp(-d * d * 2.2) * .7; for (const s of spots) h += .45 * Math.exp(-((dx - s.x) ** 2 + (dy - s.y) ** 2) * 9);
+      h = Math.min(1, h); peak = Math.max(peak, h);
+      g.fillStyle = hsla(h * 48 - 4, 100, 10 + h * 52, .9); g.fillRect(x, y, S - 1, S - 1);
+    }
+    ironReactor(cx, cy, R * .12, t);
+    spots.forEach((s, i) => { const side = s.x > 0 ? 1 : -1; ironCall({ x: cx + s.x * R, y: cy + s.y * R }, side, cx + side * R * 1.75, "HOTSPOT " + "ABC"[i], (820 + 120 * Math.sin(t + i)).toFixed(0) + " K", false, cy - R * .8 + i * R * .55) });
+    this.hist.push(peak); if (this.hist.length > 160) this.hist.shift();
+    const gw = Math.min(W * .5, 600), gx = cx - gw / 2, gy = cy + R + 50;
+    polyline(this.hist.map((v, i) => ({ x: gx + i / 159 * gw, y: gy - v * 40 })), rgba(GOLD, .9), 1.5);
+    g.setLineDash([4, 4]); line({ x: gx, y: gy - 36 }, { x: gx + gw, y: gy - 36 }, rgba(RED, .7), 1); g.setLineDash([]);
+    goldText("CORE TEMPERATURE", gx, gy - 52, "left", 10); warmText("PEAK " + (900 + peak * 300).toFixed(0) + " K", gx + gw, gy - 52, "right", 10);
+  },
+  function(){ this.hist = [] }));
+
+T.push(iron("VOICE CORE",
+  "Shani ki aawaz: reactor ke chaaron taraf sunehri aawaz-lehren jo bolte waqt laal choti tak jaati hain, neeche transcript type hota hai.",
+  function(t){
+    const { cx, cy, m } = view(), R = m * .16, oy = cy - m * .06, ph = t % 12, st = ph < 4.5 ? "LISTENING" : ph < 7 ? "PROCESSING" : "RESPONDING", amp = st === "RESPONDING" ? 1 : st === "LISTENING" ? .6 : .15;
+    g.globalCompositeOperation = "lighter";
+    for (let i = 0; i < 180; i++){
+      const a = i / 180 * TAU - Math.PI / 2, n = Math.abs(Math.sin(i * .37 + t * 7) * Math.sin(i * .11 - t * 3)), h = 4 + R * .7 * n * amp, r0 = R * 1.1;
+      line({ x: cx + Math.cos(a) * r0, y: oy + Math.sin(a) * r0 }, { x: cx + Math.cos(a) * (r0 + h), y: oy + Math.sin(a) * (r0 + h) }, rgba(n * amp > .65 ? RED : GOLD, .85), 2);
+    }
+    if (st === "PROCESSING"){ g.strokeStyle = rgba(GOLD, .95); g.lineWidth = 3; g.beginPath(); g.arc(cx, oy, R * .95, t * 6, t * 6 + 1.6); g.stroke() }
+    g.globalCompositeOperation = "source-over";
+    ironReactor(cx, oy, R * .6, t);
+    const w = Math.min(W * .5, 600);
+    polyline(Array.from({ length: 121 }, (_, k) => ({ x: cx - w / 2 + k / 120 * w, y: oy + R * 1.95 + Math.sin(k * .3 + t * 9) * Math.sin(k / 120 * Math.PI) * 16 * amp })), rgba(GOLD, .85), 1.5);
+    text(st, cx, oy + R * 2.3, st === "PROCESSING" ? "#ff3b30" : rgba(GOLD, .95), "center", "14px Michroma, sans-serif");
+    const said = st === "LISTENING" ? "“Shani, suit ka status batao”" : st === "RESPONDING" ? "Sab systems theek hain. Core output 3.2 gigawatt." : "", k = st === "LISTENING" ? ph / 4 : st === "RESPONDING" ? (ph - 7) / 3 : 0;
+    warmText(said.slice(0, Math.ceil(said.length * Math.min(1, k))), cx, oy + R * 2.6, "center", 13);
+    ironCall({ x: cx - R * 1.3, y: oy - R * 1.1 }, -1, cx - R * 3, "VOICE MATCH", "SHAILESH · 99.2%");
+    ironCall({ x: cx + R * 1.3, y: oy - R * 1.1 }, 1, cx + R * 3, "LANGUAGE", "HINGLISH · hi-IN");
+  }));
+
+T.push(iron("GAUNTLET SCHEMATIC",
+  "Workshop blueprint: ek mechanical baazu ka 3D wireframe ghoomta hai, pistons andar-bahar hote hain aur joints pe naap ke callouts.",
+  function(t){
+    const { cx, cy, m } = view(), S = m * .1, ay = t * .35, ax = .3, ext = .5 + .5 * Math.sin(t * .8), bend = .5 + .35 * Math.sin(t * .5);
+    const P3 = p => proj(rx(ry({ x: p.x * S, y: (p.y + .1) * S, z: p.z * S }, ay), ax), cx, cy);
+    const cyl = (a, b, r, col, al = .75) => {   // a wireframe cylinder from a to b
+      const u = unit({ x: b.x - a.x, y: b.y - a.y, z: b.z - a.z }), v = unit(cross(u, Math.abs(u.y) < .9 ? { x: 0, y: 1, z: 0 } : { x: 1, y: 0, z: 0 })), w = cross(u, v);
+      const ring = c => Array.from({ length: 17 }, (_, i) => { const cs = Math.cos(i / 16 * TAU) * r, sn = Math.sin(i / 16 * TAU) * r; return P3({ x: c.x + v.x * cs + w.x * sn, y: c.y + v.y * cs + w.y * sn, z: c.z + v.z * cs + w.z * sn }) });
+      const r1 = ring(a), r2 = ring(b);
+      polyline(r1, rgba(col, al), 1.2); polyline(r2, rgba(col, al), 1.2);
+      for (let i = 0; i < 16; i += 4) line(r1[i], r2[i], rgba(col, al * .8), 1);
+    };
+    const sh = { x: 0, y: -2.3, z: 0 }, el = { x: 0, y: 0, z: 0 }, wr = { x: Math.sin(bend) * 2.3, y: Math.cos(bend) * 2.3, z: 0 }, dir = unit(wr), hand = { x: wr.x + dir.x * .9, y: wr.y + dir.y * .9, z: 0 };
+    cyl(sh, el, .5, GOLD); cyl(el, wr, .42, GOLD); cyl(wr, hand, .5, GOLD, .9);
+    for (const s of [-1, 1]) cyl({ x: .62 * s, y: -1.9, z: 0 }, { x: .62 * s, y: -1 + ext * .7, z: 0 }, .1, ext > .85 ? RED : GOLD, .95);
+    for (let f = 0; f < 4; f++){ const off = (f - 1.5) * .22; cyl({ x: hand.x, y: hand.y, z: off }, { x: hand.x + dir.x * .8, y: hand.y + dir.y * .8, z: off * 1.2 }, .07, GOLD, .8) }
+    const em = P3({ x: hand.x + dir.x * .1, y: hand.y + dir.y * .1, z: 0 });
+    g.globalCompositeOperation = "lighter"; glow(GC, em.x, em.y, 14); g.globalCompositeOperation = "source-over";
+    ironCall(P3(el), -1, cx - m * .42, "ELBOW ACTUATOR", "BEND " + (bend * 57.3).toFixed(1) + "°", false, cy - m * .2);
+    ironCall(P3({ x: .62, y: -1 + ext * .7, z: 0 }), 1, cx + m * .42, "PISTON STROKE", (ext * 42).toFixed(1) + " mm", ext > .85, cy - m * .25);
+    ironCall(P3(wr), 1, cx + m * .42, "WRIST GIMBAL", "3-AXIS · ±0.02 mm", false, cy + m * .08);
+    ironCall(em, -1, cx - m * .42, "EMITTER PLATE", "Ø 64 mm", false, cy + m * .2);
+  }));
+
+T.push(iron("HEX SHIELD",
+  "Energy shield: hexagon cells ka gola. Jahan chot lagti hai wahan se laal lehren phailti hain, integrity girti hai aur phir dheere-dheere wapas aati hai.",
+  function(t, dt){
+    const { cx, cy, m } = view(), R = m * .36, ay = t * .1, ax = .3;
+    if (t - this.last > 1.1){   // a new impact on the side facing us, stored in the shield's own frame
+      this.last = t; this.count++;
+      this.hits.push({ v: rx(ry(unit({ x: Math.random() - .5, y: Math.random() - .5, z: -(.4 + Math.random()) }), -ay), -ax), t });
+      this.integ = Math.max(.4, this.integ - .04);
+    }
+    this.integ = Math.min(1, this.integ + dt * .012);
+    this.hits = this.hits.filter(h => t - h.t < 2.5);
+    ironReactor(cx, cy, R * .14, t);
+    const hb = hexBuckets(), hot = [];
+    for (const c of this.cells){
+      const p = ry(rx(c, ax), ay); if (p.z > .15) continue;
+      const q = proj(sc(p, R), cx, cy), d = Math.min(1, .25 - p.z), r = 7 * (.55 + .45 * d);
+      let e = 0; for (const h of this.hits){ const age = t - h.t, ang = Math.acos(Math.max(-1, Math.min(1, dot3(c, h.v)))); e = Math.max(e, Math.max(0, 1 - Math.abs(ang - age * 1.2) * 6) * (1 - age / 2.5)) }
+      if (e > .05) hot.push({ q, r, e }); else hb.add(Math.min(4, d * 5 | 0), q.x, q.y, r);
+    }
+    hb.each((lv, path) => { g.strokeStyle = rgba(GOLD, .1 + .35 * (lv + .5) / 5); g.lineWidth = 1; g.stroke(path) });
+    for (const { q, r, e } of hot){ hexPath(q.x, q.y, r); if (e > .3){ g.fillStyle = rgba(RED, e * .3); g.fill() } g.strokeStyle = rgba(RED, .35 + .65 * e); g.lineWidth = 1.6; g.stroke() }
+    g.globalCompositeOperation = "lighter";
+    for (const h of this.hits){ const age = t - h.t; if (age > .5) continue; const p = ry(rx(h.v, ax), ay); if (p.z > 0) continue; const q = proj(sc(p, R), cx, cy); glow(GRD, q.x, q.y, 40 * (1 - age / .5)) }
+    g.globalCompositeOperation = "source-over";
+    ironGauge(W - 130, cy, 46, this.integ, "INTEGRITY");
+    goldText("IMPACTS ABSORBED · " + this.count, cx, cy + R + 34, "center", 11);
+  },
+  function(){ this.cells = fib(700); this.hits = []; this.last = 0; this.integ = 1; this.count = 0 }));
+
+T.push(iron("MISSION CLOCK",
+  "Mission ghadi: ghante, minute aur second sunehre-laal chhallon me bharte hain, neeche mission ki timeline aur countdown chalta hai.",
+  function(t){
+    const { cx, cy, m } = view(), R = m * .24, d = new Date(), s = d.getSeconds() + d.getMilliseconds() / 1000, mi = d.getMinutes() + s / 60, hr = (d.getHours() % 12) + mi / 60, oy = cy - m * .05;
+    const ring = (r, f, col, w) => { g.lineWidth = w; g.strokeStyle = rgba(col, .14); g.beginPath(); g.arc(cx, oy, r, 0, TAU); g.stroke(); g.strokeStyle = rgba(col, .95); g.beginPath(); g.arc(cx, oy, r, -Math.PI / 2, -Math.PI / 2 + f * TAU); g.stroke() };
+    ring(R, hr / 12, GOLD, 9); ring(R * .82, mi / 60, GOLD, 5); ring(R * .67, s / 60, RED, 3);
+    for (let i = 0; i < 60; i++){ const a = i / 60 * TAU - Math.PI / 2, r1 = R * 1.1, r2 = r1 + (i % 5 ? 4 : 10); line({ x: cx + Math.cos(a) * r1, y: oy + Math.sin(a) * r1 }, { x: cx + Math.cos(a) * r2, y: oy + Math.sin(a) * r2 }, rgba(GOLD, i % 5 ? .35 : .8), 1) }
+    text(d.toLocaleTimeString("en-GB"), cx, oy - 6, "#ffe6d2", "center", "26px Michroma, sans-serif");
+    goldText(d.toLocaleDateString("en-GB", { weekday: "long", day: "2-digit", month: "short" }).toUpperCase(), cx, oy + 24, "center", 10);
+    const ph = ["PREP", "LAUNCH", "TRANSIT", "OBJECTIVE", "RETURN"], tw = Math.min(W * .66, 860), tx = cx - tw / 2, ty = oy + R * 1.55, pr = (t % 60) / 60;
+    line({ x: tx, y: ty }, { x: tx + tw, y: ty }, rgba(GOLD, .3), 2); line({ x: tx, y: ty }, { x: tx + tw * pr, y: ty }, rgba(GOLD, .95), 3);
+    ph.forEach((p, i) => { const x = tx + tw * i / (ph.length - 1); g.fillStyle = pr * (ph.length - 1) >= i ? "#f2c260" : rgba(GOLD, .25); g.beginPath(); g.arc(x, ty, 6, 0, TAU); g.fill(); warmText(p, x, ty + 20, "center", 10) });
+    g.fillStyle = "#ff3b30"; g.beginPath(); g.arc(tx + tw * pr, ty, 5, 0, TAU); g.fill();
+    goldText("T-MINUS " + String(59 - Math.floor(t % 60)).padStart(2, "0") + " s", cx, ty - 22, "center", 11);
+    goldText("QUEUE", W - 260, oy - R);
+    ["RADAR SCAN · 18:00", "SHIORI JOURNAL · 22:00", "MARKET CLOSE · 15:30"].forEach((q, i) => warmText(q, W - 260, oy - R + 26 + i * 22));
+  }));
+
+T.push(iron("NEURAL LINK",
+  "Shani ka dimaag suit ke rang me: sunehre nodes ka 3D gola jisme laal aur cyan soch ki pulses daudti hain, aur modules ke labels nodes ko track karte hain.",
+  function(t, dt){
+    const { cx, cy, m } = view(), R = m * .28, ay = t * .17, ax = .3 * Math.sin(t * .13);
+    const P = this.pts.map(p => proj(sc(ry(rx(p, ax), ay), R), cx, cy));
+    g.lineWidth = .7;
+    for (const [i, j] of this.links){ const a = P[i], b = P[j], d = .5 - (a.z + b.z) / (4 * R); g.strokeStyle = rgba(GOLD, .05 + .3 * d); g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke() }
+    g.globalCompositeOperation = "lighter";
+    glow(GC, cx, cy, R * .4);
+    for (const p of P){ const d = .5 - p.z / (2 * R), r = .6 + 1.8 * d; g.fillStyle = rgba(GOLD, .2 + .8 * d); g.fillRect(p.x - r / 2, p.y - r / 2, r, r) }
+    for (let k = 0; k < this.pulses.length; k++){
+      const q = this.pulses[k]; q.t += dt * q.v;
+      if (q.t >= 1){ this.pulses[k] = this.pulse(q.b); continue }
+      const a = P[q.a], b = P[q.b]; glow(q.cyan ? GC : GRD, a.x + (b.x - a.x) * q.t, a.y + (b.y - a.y) * q.t, 7);
+    }
+    g.globalCompositeOperation = "source-over";
+    [["RADAR", 40], ["SHIORI", 120], ["VETTLY", 200], ["MARKET", 260], ["MEMORY", 310]].forEach(([n, i]) => { const p = P[i], side = p.x > cx ? 1 : -1; ironCall(p, side, cx + side * R * 1.75, n, p.z < 0 ? "ACTIVE" : "STANDBY") });
+  },
+  function(){
+    this.pts = fib(340); this.adj = this.pts.map(() => []); this.links = [];
+    this.pts.forEach((a, i) => this.pts.map((b, j) => [(a.x - b.x) ** 2 + (a.y - b.y) ** 2 + (a.z - b.z) ** 2, j]).sort((p, q) => p[0] - q[0]).slice(1, 4)
+      .forEach(([, j]) => { if (!this.adj[i].includes(j)){ this.adj[i].push(j); this.adj[j].push(i); this.links.push([i, j]) } }));
+    this.pulse = (a = Math.random() * this.pts.length | 0) => { const nb = this.adj[a]; return { a, b: nb[Math.random() * nb.length | 0], t: 0, v: .9 + Math.random() * 1.3, cyan: Math.random() < .35 } };
+    this.pulses = Array.from({ length: 45 }, () => this.pulse());
+  }));
+
+T.push(iron("THRUSTER TEST",
+  "Boot thruster ki jaanch: turbine ke blades ghoomte hain, nozzle se sunehri-laal lau nikalti hai, aur thrust ka graph live chalta hai.",
+  function(t, dt){
+    const { cx, cy, m } = view(), R = m * .15, rpm = .65 + .35 * (.5 + .5 * Math.sin(t * .5)), ax = .45, ay = .3 * Math.sin(t * .3), oy = cy - m * .18;
+    const P3 = p => proj(rx(ry(p, ay), ax), cx, oy);
+    for (const [r, y, al] of [[1, 0, .9], [.88, R * .35, .7], [.74, R * .62, .9]]) polyline(Array.from({ length: 49 }, (_, i) => P3({ x: Math.cos(i / 48 * TAU) * r * R, y, z: Math.sin(i / 48 * TAU) * r * R })), rgba(GOLD, al), 1.6);
+    for (let i = 0; i < 4; i++){ const a = i / 4 * TAU + .4; line(P3({ x: Math.cos(a) * R, y: 0, z: Math.sin(a) * R }), P3({ x: Math.cos(a) * R * .74, y: R * .62, z: Math.sin(a) * R * .74 }), rgba(GOLD, .5), 1) }
+    for (let i = 0; i < 14; i++){ const a = i / 14 * TAU + t * rpm * 18; line(P3({ x: 0, y: 0, z: 0 }), P3({ x: Math.cos(a) * R * .95, y: 0, z: Math.sin(a) * R * .95 }), rgba(GOLD, .55), 1.2) }
+    const ex = P3({ x: 0, y: R * .62, z: 0 });
+    for (this.acc += dt * 260 * rpm; this.acc >= 1; this.acc--) this.fl.push({ x: ex.x + (Math.random() - .5) * R * 1.1, y: ex.y, vx: (Math.random() - .5) * 50, vy: (260 + Math.random() * 220) * rpm, life: 1 });
+    g.globalCompositeOperation = "lighter";
+    for (const f of this.fl){ f.x += f.vx * dt; f.y += f.vy * dt; f.vx *= 1 + dt * .8; f.life -= dt * 1.6; if (f.life > 0) glow(f.life > .6 ? GG : GRD, f.x, f.y, 3 + 6 * f.life) }
+    glow(GC, ex.x, ex.y, R * .5);
+    g.globalCompositeOperation = "source-over";
+    this.fl = this.fl.filter(f => f.life > 0);
+    this.hist.push(rpm); if (this.hist.length > 140) this.hist.shift();
+    const gx = W - 330, gy = cy + m * .1, gw = 260;
+    goldText("THRUST", gx, gy - 70, "left", 10); warmText((rpm * 1300).toFixed(0) + " kN", gx + gw, gy - 70, "right", 11);
+    polyline(this.hist.map((v, i) => ({ x: gx + i / 139 * gw, y: gy - v * 50 })), rgba(GOLD, .9), 1.5);
+    line({ x: gx, y: gy }, { x: gx + gw, y: gy }, rgba(GOLD, .3), 1);
+    ironGauge(140, cy, 46, rpm, "RPM");
+    ironBars(70, cy + 90, "TEMPERATURE", [["NOZZLE", .5 + .4 * rpm], ["TURBINE", .4 + .3 * rpm]], t);
+  },
+  function(){ this.fl = []; this.acc = 0; this.hist = [] }));
+
+T.push(iron("PERIMETER DEFENSE",
+  "Building ka naksha upar se: sensors ki sunehri roshni ghoomti hai. Jo bhi harkat unke ghere me aaye wo laal ho kar MOTION alert deti hai.",
+  function(t, dt){
+    const { cx, cy, m } = view(), Wd = Math.min(W * .6, 800), Hd = m * .6, x0 = cx - Wd / 2, y0 = cy - Hd / 2;
+    g.strokeStyle = rgba(GOLD, .6); g.lineWidth = 2; g.strokeRect(x0, y0, Wd, Hd);
+    for (const [a, b, c, d] of this.walls) line({ x: x0 + a * Wd, y: y0 + b * Hd }, { x: x0 + c * Wd, y: y0 + d * Hd }, rgba(GOLD, .3), 1);
+    for (const s of this.sensors){
+      const sx = x0 + s.x * Wd, sy = y0 + s.y * Hd, a = s.a + Math.sin(t * s.w) * s.sw, r = s.r * Hd;
+      const gr = g.createRadialGradient(sx, sy, 0, sx, sy, r); gr.addColorStop(0, rgba(GOLD, .25)); gr.addColorStop(1, rgba(GOLD, 0));
+      g.fillStyle = gr; g.beginPath(); g.moveTo(sx, sy); g.arc(sx, sy, r, a - .45, a + .45); g.closePath(); g.fill();
+      g.fillStyle = "#f2c260"; g.beginPath(); g.arc(sx, sy, 4, 0, TAU); g.fill();
+      s.now = { sx, sy, a, r };
+    }
+    let alerts = 0;
+    for (const p of this.intr){
+      p.x += p.vx * dt; p.y += p.vy * dt; if (p.x < .03 || p.x > .97) p.vx *= -1; if (p.y < .05 || p.y > .95) p.vy *= -1;
+      const px = x0 + p.x * Wd, py = y0 + p.y * Hd;
+      const seen = this.sensors.some(({ now: { sx, sy, a, r } }) => { let da = Math.atan2(py - sy, px - sx) - a; da = Math.atan2(Math.sin(da), Math.cos(da)); return Math.hypot(px - sx, py - sy) < r && Math.abs(da) < .45 });
+      g.fillStyle = seen ? "#ff3b30" : rgba(WARM, .35); g.beginPath(); g.arc(px, py, seen ? 5 : 3, 0, TAU); g.fill();
+      if (seen){ alerts++; g.strokeStyle = rgba(RED, .95); g.lineWidth = 1.2; corners(px, py, 12); text("MOTION", px + 16, py - 12, "#ff3b30", "left", "9px 'Space Mono', monospace") }
+    }
+    text("PERIMETER · " + (alerts ? alerts + " ALERT" + (alerts > 1 ? "S" : "") : "SECURE"), cx, y0 + Hd + 28, alerts ? "#ff3b30" : rgba(GOLD, .92), "center", "12px Michroma, sans-serif");
+  },
+  function(){
+    this.walls = [[.35, 0, .35, .45], [.35, .6, .35, 1], [.35, .45, .6, .45], [.7, .45, 1, .45], [.6, .45, .6, 1], [0, .7, .2, .7]];
+    this.sensors = [[.02, .02, .8], [.98, .02, 2.35], [.02, .98, -.8], [.98, .98, -2.35], [.5, .5, 0]].map(([x, y, a], i) => ({ x, y, a, w: .5 + i * .13, sw: i === 4 ? Math.PI : .6, r: i === 4 ? .45 : .7 }));
+    this.intr = Array.from({ length: 5 }, () => ({ x: Math.random(), y: Math.random(), vx: (Math.random() - .5) * .08, vy: (Math.random() - .5) * .08 }));
+  }));
 
 // ── switcher ──
 const EVERY = 60000;   // a new look every minute
