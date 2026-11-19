@@ -440,6 +440,93 @@ T.push({
   }
 });
 
+T.push({
+  name: "CRIMSON CORE", ui: ["#f2c260", "#ff3b30"], bg: ["#080303", "rgba(170,20,20,.25)"],
+  desc: "Iron-suit rang: gehra laal aur sunehra metal, beech me cyan reactor. Laal-sunehre particles chaos field me ghoomte hain, aur gold callouts system ki halat batate hain.",
+  init(){
+    this.step = T.find(o => o.name === "CHAOS ENGINE").step;   // the same Aizawa field that CHAOS ENGINE uses
+    this.ps = Array.from({ length: 1500 }, () => ({ x: .1 + Math.random() * .5, y: Math.random() * .5, z: Math.random() * .5 }));
+    for (const p of this.ps) for (let k = 0; k < 600; k++) this.step(p);
+    this.buf = null; this.plateC = null;
+  },
+  plate(){   // gold armour plating: a hex grid drawn once per screen size
+    const c = document.createElement("canvas"); c.width = cv.width; c.height = cv.height;
+    const x = c.getContext("2d"), r = 22, w = Math.sqrt(3) * r;
+    x.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0); x.strokeStyle = "rgba(242,194,96,.06)"; x.lineWidth = 1;
+    for (let row = 0, y = 0; y < H + r; row++, y += r * 1.5) for (let X = (row % 2) * w / 2; X < W + w; X += w){
+      x.beginPath();
+      for (let i = 0; i <= 6; i++){ const a = Math.PI / 6 + i * Math.PI / 3; i ? x.lineTo(X + Math.cos(a) * r, y + Math.sin(a) * r) : x.moveTo(X + Math.cos(a) * r, y + Math.sin(a) * r) }
+      x.stroke();
+    }
+    this.plateC = c; this.pw = W; this.ph = H;
+  },
+  frame(t){
+    if (!this.plateC || this.pw !== W || this.ph !== H) this.plate();
+    const { cx, cy, m } = view(), R = m * .26, gold = "242,194,96", red = "255,59,48";
+    g.drawImage(this.plateC, 0, 0, W, H);
+    const sx = ((t * .08) % 1.6 - .3) * W, sh = g.createLinearGradient(sx - 200, 0, sx + 200, H * .4);   // a sheen sliding over the metal
+    sh.addColorStop(0, rgba(gold, 0)); sh.addColorStop(.5, rgba(gold, .05)); sh.addColorStop(1, rgba(gold, 0));
+    g.fillStyle = sh; g.fillRect(0, 0, W, H);
+
+    // the energy field: deep red at its base, molten gold at its crown
+    const bx = trail(this, "rgba(8,3,3,.16)"), ay = t * .22, ax = .3 * Math.sin(t * .15);
+    bx.globalCompositeOperation = "lighter";
+    for (const p of this.ps){
+      this.step(p); this.step(p);
+      const q = proj(sc(ry(rx({ x: p.x, y: -(p.z - .7), z: p.y }, ax), ay), R * .95), cx, cy), f = Math.min(1, Math.max(0, (p.z + .4) / 2.2));
+      bx.fillStyle = hsla(f * 42, 95, 40 + f * 28, .55); bx.fillRect(q.x, q.y, 1.6, 1.6);   // pure red → orange → gold, never pink
+    }
+    g.drawImage(this.buf, 0, 0, W, H);
+
+    g.globalCompositeOperation = "lighter";
+    g.strokeStyle = rgba(gold, .55); g.lineWidth = 1;
+    for (let i = 0; i < 120; i++){
+      const a = i / 120 * TAU + t * .05, r1 = R * 1.18, r2 = r1 + (i % 10 ? 5 : 12);
+      g.beginPath(); g.moveTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1); g.lineTo(cx + Math.cos(a) * r2, cy + Math.sin(a) * r2); g.stroke();
+    }
+    g.lineWidth = 7; g.strokeStyle = "rgba(220,30,40,.85)";
+    for (let k = 0; k < 3; k++){ const a = -t * .4 + k * TAU / 3; g.beginPath(); g.arc(cx, cy, R * 1.05, a, a + 1.2); g.stroke() }
+    for (const [k, ax2, ay2, col] of [[.9, t * .7, .3, gold], [.78, .9, t * .9, red], [.66, t * .5 + 1, t * .4, gold]]){
+      const pt = v => ry(rx({ x: Math.cos(v) * R * k, y: Math.sin(v) * R * k, z: 0 }, ax2), ay2);
+      for (let u = 0; u < 96; u++){
+        if (u % 8 > 5) continue;
+        const p1 = pt(u / 96 * TAU), p2 = pt((u + 1) / 96 * TAU), d = .5 - p1.z / (2 * R * k);
+        line(proj(p1, cx, cy), proj(p2, cx, cy), rgba(col, .15 + .8 * d), 1 + 2.4 * d);
+      }
+    }
+    glow(GC, cx, cy, R * .55 * (1 + .05 * Math.sin(t * 4))); glow(GC, cx, cy, R * .28);   // the reactor: cyan-white
+    g.globalCompositeOperation = "source-over";
+    g.strokeStyle = rgba(gold, .95); g.lineWidth = 3; g.beginPath(); g.arc(cx, cy, R * .36, 0, TAU); g.stroke();
+    for (let i = 0; i < 10; i++){ const a = i / 10 * TAU + t * .3; line({ x: cx + Math.cos(a) * R * .25, y: cy + Math.sin(a) * R * .25 }, { x: cx + Math.cos(a) * R * .36, y: cy + Math.sin(a) * R * .36 }, rgba(gold, .8), 2) }
+    g.fillStyle = "#eaffff"; g.beginPath(); g.arc(cx, cy, R * .12, 0, TAU); g.fill();
+
+    const call = (ang, label, val, side) => {   // gold callouts with a red anchor on the ring
+      const p = { x: cx + Math.cos(ang) * R * 1.3, y: cy + Math.sin(ang) * R * 1.3 }, lx = cx + side * R * 2.05, ey = p.y - 18, al = side > 0 ? "left" : "right";
+      g.strokeStyle = rgba(gold, .7); g.lineWidth = 1; g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(p.x + side * 26, ey); g.lineTo(lx, ey); g.stroke();
+      g.fillStyle = "#ff3b30"; g.beginPath(); g.arc(p.x, p.y, 3, 0, TAU); g.fill();
+      text(label, lx + side * 8, ey - 8, rgba(gold, .95), al, "11px Michroma, sans-serif");
+      text(val, lx + side * 8, ey + 9, "rgba(255,230,210,.9)", al, "12px 'Space Mono', monospace");
+    };
+    call(-2.4, "CORE OUTPUT", (3.2 + .3 * Math.sin(t * .9)).toFixed(2) + " GW", -1);
+    call(2.5, "ARMOR INTEGRITY", (97 + 2 * Math.sin(t * .4)).toFixed(1) + " %", -1);
+    call(-.7, "THRUST VECTOR", (Math.sin(t * .6) * 12).toFixed(1) + "°  ·  " + (840 + 60 * Math.sin(t)).toFixed(0) + " kN", 1);
+    call(.75, "CORE TEMP", (1180 + 40 * Math.sin(t * .7)).toFixed(0) + " K", 1);
+
+    text("POWER DISTRIBUTION", 40, cy - 110, rgba(gold, .9), "left", "11px Michroma, sans-serif");
+    [["HEAD", .7], ["CHEST", .95], ["L ARM", .6], ["R ARM", .62], ["LEGS", .8]].forEach(([n, v], i) => {
+      const y = cy - 80 + i * 34, val = Math.min(1, v + .05 * Math.sin(t * 1.3 + i));
+      text(n, 40, y, "rgba(255,230,210,.75)", "left", "10px 'Space Mono', monospace");
+      for (let s = 0; s < 20; s++){ g.fillStyle = s / 20 < val ? (s > 15 ? "#ff3b30" : "#f2c260") : rgba(gold, .12); g.fillRect(40 + s * 8, y + 10, 6, 8) }
+    });
+    const gx = W - 130, gr = 46, sv = .62 + .2 * Math.sin(t * .5);
+    g.lineWidth = 6; g.strokeStyle = rgba(gold, .15); g.beginPath(); g.arc(gx, cy, gr, Math.PI * .75, Math.PI * 2.25); g.stroke();
+    g.strokeStyle = "#f2c260"; g.beginPath(); g.arc(gx, cy, gr, Math.PI * .75, Math.PI * (.75 + 1.5 * sv)); g.stroke();
+    text((sv * 100).toFixed(0) + "%", gx, cy, "#ffe6d2", "center", "16px Michroma, sans-serif");
+    text("STABILIZER", gx, cy + gr + 18, rgba(gold, .9), "center", "10px Michroma, sans-serif");
+    text("SUIT STATUS · ALL SYSTEMS NOMINAL", cx, cy + R * 1.62, rgba(gold, .9), "center", "12px Michroma, sans-serif");
+  }
+});
+
 // ── switcher ──
 const EVERY = 60000;   // a new look every minute
 let cur = 0, auto = true, nextAt = 0, fade = 0;
