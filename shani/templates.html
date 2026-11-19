@@ -614,6 +614,284 @@ T.push({
   }
 });
 
+// ════════ batch of 20 multi-colour looks ════════
+// a 3D strange attractor that fits itself to the screen: warm up, measure, centre, scale
+function attractor(name, desc, step, { n = 1800, h = .005, sub = 3, spread = 1, lit = 60, start = { x: .1, y: 0, z: 0 } } = {}){
+  const seed = p => { p.x = start.x + (Math.random() - .5) * spread; p.y = start.y + (Math.random() - .5) * spread; p.z = start.z + (Math.random() - .5) * spread };
+  return {
+    name, desc, ui: "rainbow", bg: CHROMA_BG,
+    init(){
+      // one probe walks the attractor for a long time: its path gives the true size, and every particle
+      // starts somewhere along it, so the whole shape is there from the first frame
+      const probe = {}; seed(probe);
+      for (let k = 0; k < 3000; k++) this.adv(probe);
+      const path = [];
+      for (let k = 0; k < 30000; k++){ this.adv(probe); if (k % 10 === 0) path.push({ ...probe }) }
+      const c = {}, e = {};
+      for (const a of ["x", "y", "z"]){ const v = path.map(p => p[a]).sort((p, q) => p - q); c[a] = (v[Math.floor(v.length * .01)] + v[Math.floor(v.length * .99)]) / 2; e[a] = Math.max(1e-6, v[Math.floor(v.length * .99)] - v[Math.floor(v.length * .01)]) }
+      this.ps = Array.from({ length: n }, (_, i) => ({ ...path[Math.floor(i / n * path.length)] }));
+      this.c = c; this.k = 1 / Math.max(e.x, e.y, e.z); this.buf = null;
+    },
+    adv(p){
+      step(p, h);
+      if (!isFinite(p.x) || !isFinite(p.y) || !isFinite(p.z) || Math.abs(p.x) + Math.abs(p.y) + Math.abs(p.z) > 1e4) seed(p);
+    },
+    frame(t){
+      const { cx, cy, m } = view(), s = m * .62 * this.k, bx = trail(this, "rgba(3,3,4,.1)"), ay = t * .18, axr = .3 * Math.sin(t * .13);
+      bx.globalCompositeOperation = "lighter";
+      for (const p of this.ps){
+        for (let k = 0; k < sub; k++) this.adv(p);
+        const X = p.x - this.c.x, Y = p.y - this.c.y, Z = p.z - this.c.z, q = proj(sc(ry(rx({ x: X, y: -Z, z: Y }, axr), ay), s), cx, cy);
+        // colour by place, not by particle: neighbours share a hue, so the shape reads as bands of colour instead of white
+        bx.fillStyle = hsla(Math.atan2(Y, X) * 57.3 + Z * this.k * 300 + t * 18, 100, lit, .45); bx.fillRect(q.x, q.y, 1.6, 1.6);
+      }
+      g.drawImage(this.buf, 0, 0, W, H);
+      chromaHud(name, [desc.split(":")[0], n + " particles · auto-fitted"], t);
+    }
+  };
+}
+T.push(attractor("HALVORSEN SPIRAL", "Halvorsen attractor: teen pankhon wali ghoomti spiral, har particle apne rang me", (p, h) => { const a = 1.89, { x, y, z } = p; p.x += h * (-a * x - 4 * y - 4 * z - y * y); p.y += h * (-a * y - 4 * z - 4 * x - z * z); p.z += h * (-a * z - 4 * x - 4 * y - x * x) }, { h: .004, spread: 2 }));
+T.push(attractor("ROSSLER BAND", "Rössler attractor: ek rangeen ribbon jo bahar mudkar wapas andar aata hai", (p, h) => { const { x, y, z } = p; p.x += h * (-y - z); p.y += h * (x + .2 * y); p.z += h * (.2 + z * (x - 5.7)) }, { h: .012, spread: 4 }));
+T.push(attractor("FOUR WING", "Four-wing attractor: chaar pankh, chaaron rang badalte hue", (p, h) => { const { x, y, z } = p; p.x += h * (.2 * x + y * z); p.y += h * (.01 * x - .4 * y - x * z); p.z += h * (-z - x * y) }, { h: .03, spread: 2 }));
+T.push(attractor("DADRAS ORBIT", "Dadras attractor: do bhanwar jo ek doosre me bunte hain", (p, h) => { const { x, y, z } = p; p.x += h * (y - 3 * x + 2.7 * y * z); p.y += h * (1.7 * y - x * z + z); p.z += h * (2 * x * y - 9 * z) }, { h: .004, spread: 2 }));
+T.push(attractor("SPROTT LOOP", "Sprott attractor: ek ulti-palti loop jo kabhi band nahi hoti", (p, h) => { const { x, y, z } = p; p.x += h * (y + 2.07 * x * y + x * z); p.y += h * (1 - 1.79 * x * x + y * z); p.z += h * (x - x * x - y * y) }, { h: .01, spread: .02, start: { x: .63, y: .47, z: -.54 } }));
+T.push(attractor("LORENZ EMBER", "Lorenz ki doosri kahani: garam rangon wali titli, tez behti hui", (p, h) => { const { x, y, z } = p; p.x += h * 10 * (y - x); p.y += h * (x * (28 - z) - y); p.z += h * (x * y - 8 / 3 * z) }, { h: .005, spread: 20, lit: 55 }));
+
+// a 2D iterated map that slowly morphs: points pile up into a glowing density cloud
+function map2d(name, desc, f, params){
+  return {
+    name, desc, ui: "rainbow", bg: CHROMA_BG,
+    init(){ this.buf = null; this.p = { x: .1, y: .1 } },
+    frame(t){
+      const { cx, cy, m } = view(), s = m * .2, bx = trail(this, "rgba(3,3,4,.035)"), P = params(t);   // slower fade keeps the cloud dense with fewer points
+      bx.globalCompositeOperation = "lighter";
+      let { x, y } = this.p;
+      const bins = Array.from({ length: 36 }, () => []);   // one fillStyle per 10° of hue, not one per point
+      for (let i = 0; i < 8000; i++){
+        const q = f(x, y, P); x = q[0]; y = q[1];
+        const h = ((Math.atan2(y, x) * 57.3 + i * .004 + t * 20) % 360 + 360) % 360;
+        bins[h / 10 | 0].push(cx + x * s, cy + y * s);
+      }
+      bins.forEach((b, k) => { bx.fillStyle = hsla(k * 10, 100, 60, .14); for (let j = 0; j < b.length; j += 2) bx.fillRect(b[j], b[j + 1], 1.2, 1.2) });
+      this.p = { x, y };
+      g.drawImage(this.buf, 0, 0, W, H);
+      chromaHud(name, [desc.split(":")[0], Object.entries(P).map(([k, v]) => k + " " + v.toFixed(2)).join(" · ")], t);
+    }
+  };
+}
+T.push(map2d("CLIFFORD CLOUD", "Clifford map: chaar number dheere badalte hain aur rangon ka baadal naya roop leta rehta hai",
+  (x, y, P) => [Math.sin(P.a * y) + P.c * Math.cos(P.a * x), Math.sin(P.b * x) + P.d * Math.cos(P.b * y)],
+  t => ({ a: -1.4 + .2 * Math.sin(t * .05), b: 1.6, c: 1 + .2 * Math.cos(t * .07), d: .7 })));
+T.push(map2d("DE JONG SILK", "De Jong map: reshmi parde jaise rangeen tah jo saans leti hain",
+  (x, y, P) => [Math.sin(P.a * y) - Math.cos(P.b * x), Math.sin(P.c * x) - Math.cos(P.d * y)],
+  t => ({ a: 1.4 + .15 * Math.sin(t * .06), b: -2.3, c: 2.4, d: -2.1 + .15 * Math.cos(t * .05) })));
+T.push(map2d("SVENSSON VEIL", "Svensson map: patli rangeen jaali jo ghoomti aur khulti hai",
+  (x, y, P) => [P.d * Math.sin(P.a * x) - Math.sin(P.b * y), P.c * Math.cos(P.a * x) + Math.cos(P.b * y)],
+  t => ({ a: 1.5 + .1 * Math.sin(t * .05), b: -1.8, c: 1.6, d: .9 + .1 * Math.cos(t * .06) })));
+
+// ── hand-built scenes ──
+T.push({
+  name: "HARMONOGRAPH", ui: "rainbow", bg: CHROMA_BG,
+  desc: "Harmonograph: do jhoolte pendulum ek pen chalate hain, rekha dheere-dheere andar simat-ti hai aur har baar naya phool banti hai.",
+  init(){ this.buf = null; this.u = 0; this.f = [2.01, 3, 3, 2].map(v => v + (Math.random() - .5) * .02) },
+  frame(t, dt){
+    if (this.u > 260) this.init();   // a fresh flower, reset before the buffer is used this frame
+    const { cx, cy, m } = view(), R = m * .22, bx = trail(this, "rgba(3,3,4,.004)");
+    bx.globalCompositeOperation = "lighter"; bx.lineWidth = 1.2;
+    const pt = u => { const d = Math.exp(-u * .012); return { x: cx + R * d * (Math.sin(this.f[0] * u) + Math.sin(this.f[1] * u + 1.5)), y: cy + R * d * (Math.sin(this.f[2] * u + .5) + Math.sin(this.f[3] * u)) } };
+    for (let k = 0; k < 40; k++){ const a = pt(this.u), b = pt(this.u + .02); bx.strokeStyle = hsla(this.u * 6, 100, 60, .6); bx.beginPath(); bx.moveTo(a.x, a.y); bx.lineTo(b.x, b.y); bx.stroke(); this.u += .02 }
+    g.drawImage(this.buf, 0, 0, W, H);
+    chromaHud("HARMONOGRAPH", ["4 frequencies · damping 0.012", "drawn so far " + this.u.toFixed(0) + " rad"], t);
+  }
+});
+
+T.push({
+  name: "MAURER ROSE", ui: "rainbow", bg: CHROMA_BG,
+  desc: "Maurer rose: gulaab ki pankhudiyon ke beech seedhi rekhaon ka jaal, number badalte hi poora phool naye rang me badal jata hai.",
+  init(){},
+  frame(t){
+    const { cx, cy, m } = view(), R = m * .42, nn = 2 + Math.floor(t / 6) % 7, d = 29 + 20 * Math.sin(t * .1);
+    g.globalCompositeOperation = "lighter"; g.lineWidth = .8;
+    let prev = null;
+    for (let i = 0; i <= 361; i++){
+      const k = i * d * Math.PI / 180, r = R * Math.sin(nn * k), p = { x: cx + r * Math.cos(k), y: cy + r * Math.sin(k) };
+      if (prev) line(prev, p, hsla(i + t * 30, 100, 60, .5), .8);
+      prev = p;
+    }
+    g.lineWidth = 2; g.beginPath();
+    for (let i = 0; i <= 360; i++){ const k = i * Math.PI / 180, r = R * Math.sin(nn * k), x = cx + r * Math.cos(k), y = cy + r * Math.sin(k); i ? g.lineTo(x, y) : g.moveTo(x, y) }
+    g.strokeStyle = "rgba(255,255,255,.3)"; g.stroke();
+    g.globalCompositeOperation = "source-over";
+    chromaHud("MAURER ROSE", ["n " + nn + " · d " + d.toFixed(1) + "°", "rose r = sin(nθ)"], t);
+  }
+});
+
+T.push({
+  name: "TIMES TABLE", ui: "rainbow", bg: CHROMA_BG,
+  desc: "String art: gol ghere pe 300 keelein, aur har keel k ko k×n wali keel se dhaage se jodo. n badalte hi cardioid se kamal tak sab ban jata hai.",
+  init(){},
+  frame(t){
+    const { cx, cy, m } = view(), R = m * .42, N = 300, mul = 2 + (t * .08) % 48;
+    g.globalCompositeOperation = "lighter";
+    const pt = i => ({ x: cx + R * Math.cos(i / N * TAU - Math.PI / 2), y: cy + R * Math.sin(i / N * TAU - Math.PI / 2) });
+    for (let i = 0; i < N; i++) line(pt(i), pt(i * mul), hsla(i / N * 360 + t * 20, 100, 60, .45), .9);
+    g.globalCompositeOperation = "source-over";
+    chromaHud("TIMES TABLE", ["300 pins · multiplier " + mul.toFixed(2), "k → k × n (mod 300)"], t);
+  }
+});
+
+T.push({
+  name: "RAINBOW FLOCK", ui: "rainbow", bg: CHROMA_BG,
+  desc: "Boids: 500 rangeen panchhi teen simple niyam (paas raho, takraao mat, saath chalo) se ek zinda jhund ban jaate hain.",
+  init(){ this.b = Array.from({ length: 500 }, () => ({ x: Math.random() * W, y: Math.random() * H, vx: Math.random() - .5, vy: Math.random() - .5 })); this.buf = null },
+  frame(t, dt){
+    const bx = trail(this, "rgba(3,3,4,.07)"), { cx, cy } = view(), cell = 60, grid = new Map();   // long trails: the flock paints with light
+    for (const b of this.b){ const k = (b.x / cell | 0) + "," + (b.y / cell | 0); (grid.get(k) || grid.set(k, []).get(k)).push(b) }
+    for (const b of this.b){
+      let ax = 0, ay = 0, cxs = 0, cys = 0, vx = 0, vy = 0, n = 0;
+      const gx = b.x / cell | 0, gy = b.y / cell | 0;
+      for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const o of grid.get((gx + i) + "," + (gy + j)) || []){
+        if (o === b) continue;
+        const dx = o.x - b.x, dy = o.y - b.y, d2 = dx * dx + dy * dy;
+        if (d2 > cell * cell) continue;
+        n++; cxs += o.x; cys += o.y; vx += o.vx; vy += o.vy;
+        if (d2 < 300){ ax -= dx / (d2 + 1) * 40; ay -= dy / (d2 + 1) * 40 }
+      }
+      if (n){ ax += (cxs / n - b.x) * .01 + (vx / n - b.vx) * .08; ay += (cys / n - b.y) * .01 + (vy / n - b.vy) * .08 }
+      ax += (cx - b.x) * .0002 + (Math.random() - .5) * .35; ay += (cy - b.y) * .0002 + (Math.random() - .5) * .35;   // a little wander keeps the flock from freezing into a lattice
+      b.vx += ax; b.vy += ay;
+      const sp = Math.hypot(b.vx, b.vy) || 1, lim = 3.2; if (sp > lim){ b.vx *= lim / sp; b.vy *= lim / sp }
+      const px = b.x, py = b.y; b.x = (b.x + b.vx * dt * 60 + W) % W; b.y = (b.y + b.vy * dt * 60 + H) % H;
+      if (Math.abs(b.x - px) < 50 && Math.abs(b.y - py) < 50){ bx.strokeStyle = hsla(Math.atan2(b.vy, b.vx) * 57.3 + t * 15, 100, 62, .9); bx.lineWidth = 2; bx.beginPath(); bx.moveTo(px, py); bx.lineTo(b.x, b.y); bx.stroke() }
+    }
+    g.drawImage(this.buf, 0, 0, W, H);
+    chromaHud("RAINBOW FLOCK", ["500 boids · cohesion · separation · alignment", "colour = heading"], t);
+  }
+});
+
+T.push({
+  name: "FIREFLY SWARM", ui: "rainbow", bg: ["#020404", "rgba(80,255,160,.05)"],
+  desc: "Jugnuon ka jhund: 700 rangeen jugnu noise ki hawa me tairte hain aur lehron me ek saath chamakte hain.",
+  init(){ this.f = Array.from({ length: 700 }, () => ({ x: Math.random() * W, y: Math.random() * H, h: Math.random() * 360, ph: Math.random() * TAU })) },
+  frame(t, dt){
+    g.globalCompositeOperation = "lighter";
+    for (const f of this.f){
+      const a = noise(f.x * .003, f.y * .003, t * .1) * TAU * 2; f.x = (f.x + Math.cos(a) * 30 * dt + W) % W; f.y = (f.y + Math.sin(a) * 30 * dt + H) % H;
+      const blink = Math.max(0, Math.sin(t * 2 + f.ph + f.x * .004));
+      glow(spr(hueRGB(Math.round(f.h / 10) * 10)), f.x, f.y, 2 + 9 * blink * blink);
+    }
+    g.globalCompositeOperation = "source-over";
+    chromaHud("FIREFLY SWARM", ["700 fireflies · synchronised waves", "perlin drift"], t);
+  }
+});
+
+T.push({
+  name: "WAVE INTERFERENCE", ui: "rainbow", bg: CHROMA_BG,
+  desc: "Do (phir teen) lehron ke srot: jahan lehren milti hain wahan rang chamakte hain, jahan katti hain wahan andhera.",
+  init(){},
+  frame(t){
+    const { cx, cy, m } = view(), S = 9, src = [0, 1, 2].map(i => ({ x: cx + Math.cos(t * .2 + i * TAU / 3) * m * .18, y: cy + Math.sin(t * .2 + i * TAU / 3) * m * .18 }));
+    g.globalCompositeOperation = "lighter";
+    for (let y = 70; y < H - 110; y += S) for (let x = 20; x < W - 20; x += S){
+      let v = 0; for (const s of src) v += Math.sin(Math.hypot(x - s.x, y - s.y) * .06 - t * 4);
+      v /= 3; if (v > .15){ g.fillStyle = hsla(Math.hypot(x - cx, y - cy) * .4 - t * 40, 100, 55, v * .9); g.fillRect(x - v * 3, y - v * 3, v * 6, v * 6) }
+    }
+    for (const s of src) glow(spr("255,255,255"), s.x, s.y, 10);
+    g.globalCompositeOperation = "source-over";
+    chromaHud("WAVE INTERFERENCE", ["3 sources · λ ≈ 105 px", "bright = in phase · dark = cancel"], t);
+  }
+});
+
+T.push({
+  name: "QUANTUM ATOM", ui: "rainbow", bg: CHROMA_BG,
+  desc: "Atom: chhe rangeen electron alag-alag jhuke hue orbits me ghoomte hain aur roshni ki lakeerein chhodte hain.",
+  init(){ this.buf = null },
+  frame(t){
+    const { cx, cy, m } = view(), R = m * .34, bx = trail(this, "rgba(3,3,4,.06)");
+    bx.globalCompositeOperation = "lighter";
+    for (let i = 0; i < 6; i++){
+      const tilt = i * Math.PI / 6, sp = 1.3 + i * .17;
+      for (let k = 0; k < 4; k++){
+        const a = t * sp * 2 + i + k * .012, p = proj(rx(ry({ x: Math.cos(a) * R, y: 0, z: Math.sin(a) * R * .35 }, tilt), .9 + i * .3), cx, cy);
+        bx.fillStyle = hsla(i * 60 + t * 10, 100, 62, .8); bx.beginPath(); bx.arc(p.x, p.y, 2.2, 0, TAU); bx.fill();
+      }
+    }
+    g.drawImage(this.buf, 0, 0, W, H);
+    g.globalCompositeOperation = "lighter";
+    for (let k = 0; k < 6; k++) glow(spr(hueRGB(k * 60)), cx + Math.cos(t * 3 + k) * 6, cy + Math.sin(t * 3 + k) * 6, 16);
+    g.globalCompositeOperation = "source-over";
+    chromaHud("QUANTUM ATOM", ["6 electrons · 6 orbital planes", "nucleus: 6 quarks, every colour"], t);
+  }
+});
+
+T.push({
+  name: "WORMHOLE", ui: "rainbow", bg: CHROMA_BG,
+  desc: "Rainbow wormhole: rangeen chhalle aapki taraf udte hain aur suranga hawa ke saath mudti rehti hai.",
+  init(){},
+  frame(t){
+    const { cx, cy } = view();
+    g.globalCompositeOperation = "lighter";
+    for (let i = 60; i > 0; i--){
+      const z = (i - (t * 6) % 1) / 60, r = 18 / (z + .02), bend = 1 - z;
+      const x = cx + Math.sin(t * .7 + z * 4) * 120 * z * bend * 2, y = cy + Math.cos(t * .5 + z * 3) * 80 * z * bend * 2;
+      g.strokeStyle = hsla(i * 12 + t * 60, 100, 60, Math.min(1, .9 - z * .7)); g.lineWidth = Math.max(.5, 3 * (1 - z));
+      g.beginPath(); for (let k = 0; k <= 6; k++){ const a = k / 6 * TAU + t * .3 + i * .05; k ? g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r) : g.moveTo(x + Math.cos(a) * r, y + Math.sin(a) * r) } g.stroke();
+    }
+    g.globalCompositeOperation = "source-over";
+    chromaHud("WORMHOLE", ["60 hex rings · warp " + (6 + Math.sin(t)).toFixed(1), "curving with the flow"], t);
+  }
+});
+
+T.push({
+  name: "TORUS KNOT", ui: "rainbow", bg: CHROMA_BG,
+  desc: "Torus knot ribbon: ek rangeen ribbon jo 3D me apne aap me gaanth banata hai aur ghoomta hai, rang ribbon pe behte rehte hain.",
+  init(){},
+  frame(t){
+    const { cx, cy, m } = view(), R = m * .1, P = 3, Q = 7, ay = t * .3, ax = .6 + .3 * Math.sin(t * .2);
+    const pts = Array.from({ length: 721 }, (_, i) => { const u = i / 720 * TAU, r = 2 + Math.cos(Q * u); return proj(sc(ry(rx({ x: r * Math.cos(P * u), y: Math.sin(Q * u), z: r * Math.sin(P * u) }, ax), ay), R), cx, cy) });
+    const order = pts.slice(1).map((p, i) => i).sort((a, b) => pts[b].z - pts[a].z);
+    g.lineCap = "round";
+    for (const i of order){ const a = pts[i], b = pts[i + 1], d = .5 - (a.z + b.z) / (6 * R); line(a, b, hsla(i * 2 - t * 60, 100, 40 + 30 * d, 1), 2 + 7 * d) }
+    g.lineCap = "butt";
+    chromaHud("TORUS KNOT", ["(3, 7) knot · 720 segments", "painted back to front"], t);
+  }
+});
+
+T.push({
+  name: "SUPERNOVA", ui: "rainbow", bg: CHROMA_BG,
+  desc: "Supernova: ek sitara saans leta hai, phir rangon ka gola phat kar bikharta hai aur dobara simat jata hai.",
+  init(){ const N = 2200; this.p = Array.from({ length: N }, (_, i) => { const y = 1 - i / (N - 1) * 2, r = Math.sqrt(1 - y * y), a = i * 2.39996; return { x: Math.cos(a) * r, y, z: Math.sin(a) * r, s: .6 + Math.random() * .8 } }) },
+  frame(t){
+    const { cx, cy, m } = view(), ph = (t % 8) / 8, burst = ph < .15 ? .2 + ph * 2 : .5 + 1.1 * Math.pow((ph - .15) / .85, .5) * (ph < .85 ? 1 : (1 - ph) / .15), R = m * .32;
+    g.globalCompositeOperation = "lighter";
+    glow(spr("255,255,255"), cx, cy, 40 + 60 * (1 - Math.min(1, burst)));
+    for (const p of this.p){
+      const q = proj(sc(ry(rx(p, t * .2), t * .3), R * burst * p.s), cx, cy);
+      g.fillStyle = hsla(Math.atan2(p.y, p.x) * 57.3 + p.z * 90 + t * 30, 100, 62, .6); g.fillRect(q.x, q.y, 1.8, 1.8);
+    }
+    g.globalCompositeOperation = "source-over";
+    chromaHud("SUPERNOVA", ["2200 shards · cycle 8 s", "phase " + (ph * 100).toFixed(0) + "%"], t);
+  }
+});
+
+T.push({
+  name: "ORBITAL DANCE", ui: "rainbow", bg: CHROMA_BG,
+  desc: "Do grah apni-apni raftaar se ghoomte hain aur har pal unke beech ek rangeen rekha khinchti hai. Mil kar ek mandala ban jata hai.",
+  init(){ this.buf = null; this.k = 0 },
+  frame(t){
+    if (this.k > 90) this.init();   // start a new mandala before the buffer is used this frame
+    const { cx, cy, m } = view(), bx = trail(this, "rgba(3,3,4,.003)"), r1 = m * .4, r2 = m * .25, f2 = 8 / 13;
+    bx.globalCompositeOperation = "lighter";
+    for (let s = 0; s < 2; s++){   // few, faint lines: the mandala emerges instead of flooding into a disc
+      this.k += .012;
+      const a = { x: cx + Math.cos(this.k) * r1, y: cy + Math.sin(this.k) * r1 }, b = { x: cx + Math.cos(this.k / f2) * r2, y: cy + Math.sin(this.k / f2) * r2 };
+      bx.strokeStyle = hsla(this.k * 25, 100, 60, .16); bx.lineWidth = .6; bx.beginPath(); bx.moveTo(a.x, a.y); bx.lineTo(b.x, b.y); bx.stroke();
+    }
+    g.drawImage(this.buf, 0, 0, W, H);
+    chromaHud("ORBITAL DANCE", ["Venus : Earth ≈ 8 : 13", "lines drawn " + Math.round(this.k * 100)], t);
+  }
+});
+
 // ── switcher ──
 const EVERY = 60000;   // a new look every minute
 let cur = 0, auto = true, nextAt = 0, fade = 0;
@@ -673,7 +951,7 @@ const t0 = last;
   const bg = g.createRadialGradient(W / 2, H * .47, 0, W / 2, H * .47, Math.max(W, H) * .6);
   bg.addColorStop(0, halo); bg.addColorStop(1, "rgba(0,0,0,0)");
   g.fillStyle = bg; g.fillRect(0, 0, W, H);
-  T[cur].frame(t, dt);
+  try { T[cur].frame(t, dt) } catch (e){ console.error(T[cur].name, e) }   // one broken look must never freeze the gallery
   if (fade > 0){ g.globalCompositeOperation = "source-over"; g.fillStyle = `rgba(0,0,0,${fade})`; g.fillRect(0, 0, W, H); fade = Math.max(0, fade - dt * 1.4) }
   document.getElementById("prog").style.width = auto ? Math.min(100, 100 - (nextAt - now) / EVERY * 100) + "%" : "0";
   requestAnimationFrame(loop);
