@@ -107,7 +107,23 @@ dd{text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .orbit{fill:#fff;filter:drop-shadow(0 0 6px var(--c))}
 .halo{fill:none;stroke:var(--accent);stroke-width:1.2;opacity:.65;transition:stroke .6s}
 .tri{fill:none;stroke:#e9feff;stroke-width:2.2;stroke-linejoin:round}
-.readout{text-align:center}
+.ringtxt{fill:var(--c-mid);font:9px var(--display);letter-spacing:3px}
+.cpuArc{fill:none;stroke:var(--amber);stroke-width:3;stroke-dasharray:0 1257;transition:stroke-dasharray .8s;filter:drop-shadow(0 0 6px var(--amber))}
+.callouts path{fill:none;stroke:var(--c-mid);stroke-width:1}
+.callouts text{fill:var(--c);font:11px var(--mono);letter-spacing:2px}
+.callouts tspan{fill:var(--amber)}
+/* film-style depth: side panels float, tilted toward the reactor */
+@media (min-width:761px){
+  .hud{perspective:1400px}
+  .side.left{transform:rotateY(14deg);transform-origin:right center}
+  .side.right{transform:rotateY(-14deg);transform-origin:left center}
+}
+/* data streams running down both edges */
+.stream{position:fixed;top:0;bottom:0;width:70px;overflow:hidden;z-index:-1;font-size:10px;line-height:1.3;color:rgba(95,246,255,.18);pointer-events:none;white-space:pre}
+.stream div{animation:stream 22s linear infinite}
+.stream.l{left:4px}.stream.r{right:4px;text-align:right}
+@keyframes stream{to{transform:translateY(-50%)}}
+.readout{text-align:center;margin-top:26px}  /* clear of the text ring */
 .readout b{display:block;font:12px var(--display);letter-spacing:.6em;color:var(--c);text-shadow:var(--glow)}
 .readout span{font-size:12px;letter-spacing:.35em;color:var(--muted);transition:color .4s}
 body[data-state=thinking] .readout span{color:var(--amber)}
@@ -175,6 +191,7 @@ input:focus{border-color:var(--c);box-shadow:0 0 0 1px var(--c),0 0 18px rgba(95
 </head>
 <body>
 <div class="scan" aria-hidden="true"></div>
+<div class="stream l" aria-hidden="true"><div></div></div><div class="stream r" aria-hidden="true"><div></div></div>
 <div class="hud">
   <header class="top">
     <div><span class="logo">S·H·A·N·I</span><span class="sub">PERSONAL INTELLIGENCE // BEN10</span></div>
@@ -202,6 +219,15 @@ input:focus{border-color:var(--c);box-shadow:0 0 0 1px var(--c),0 0 18px rgba(95
           <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3" result="b"/>
             <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
         </defs>
+        <path id="txtRing" d="M200,200 m-212,0 a212,212 0 1,1 424,0 a212,212 0 1,1 -424,0" fill="none"/>
+        <g class="in d1"><g data-spin="-3"><text class="ringtxt"><textPath href="#txtRing">SHANI · PERSONAL INTELLIGENCE · BEN10 · SECURE CORE · NEURAL LINK ACTIVE · RADAR · SHIORI · VETTLY · MARKET ·</textPath></text></g></g>
+        <g class="in d2"><circle class="cpuArc" id="cpuArc" cx="200" cy="200" r="200" transform="rotate(-90 200 200)"/></g>
+        <g class="callouts in d7">
+          <path d="M60,60 L110,110 L150,150"/><text x="-40" y="52">CPU <tspan id="cCpu">--</tspan></text>
+          <path d="M340,60 L290,110 L250,150"/><text x="320" y="52">RAM <tspan id="cRam">--</tspan></text>
+          <path d="M60,340 L110,290 L150,250"/><text x="-40" y="358">PWR <tspan id="cBat">--</tspan></text>
+          <path d="M340,340 L290,290 L250,250"/><text x="320" y="358">NIFTY <tspan id="cNifty">--</tspan></text>
+        </g>
         <g class="in d1"><g data-spin="4" id="ticks"><circle class="rim" cx="200" cy="200" r="188"/></g></g>
         <g class="in d2"><g data-spin="-9"><circle class="seg" cx="200" cy="200" r="165"/></g></g>
         <g class="in d3"><g data-spin="15"><circle class="arcs" cx="200" cy="200" r="146"/></g></g>
@@ -402,7 +428,16 @@ function renderStats(s){
     $("#nifty").textContent = s.nifty.price.toLocaleString("en-IN", { maximumFractionDigits: 2 });
     chg.textContent = (up ? "▲ " : "▼ ") + Math.abs(s.nifty.change_pct).toFixed(2) + "%"; chg.className = up ? "up" : "down";
   }
+  $("#cCpu").textContent = Math.round(s.cpu) + "%"; $("#cRam").textContent = Math.round(s.ram) + "%";
+  $("#cBat").textContent = s.battery == null ? "AC" : s.battery + "%";
+  if (s.nifty) $("#cNifty").textContent = Math.round(s.nifty.price);
+  $("#cpuArc").style.strokeDasharray = `${(s.cpu / 100 * 1257).toFixed(0)} 1257`;
   showMode(s.mode);
+}
+// data streams: random hex columns, doubled so the loop is seamless
+for (const el of document.querySelectorAll(".stream div")){
+  const rows = Array.from({ length: 80 }, () => Math.random().toString(16).slice(2, 10).toUpperCase());
+  el.textContent = [...rows, ...rows].join("\n");
 }
 let modeShown = false;
 function showMode(mode){

@@ -56,9 +56,17 @@ class Ask(BaseModel):
     new: bool = False  # new=True starts a fresh conversation
 
 
+NO_CACHE = {"Cache-Control": "no-cache"}  # browsers must re-check, or an updated UI shows the old copy
+
+
 @app.get("/")
 def hud():
-    return FileResponse(HERE / "hud.html")
+    return FileResponse(HERE / "hud.html", headers=NO_CACHE)
+
+
+@app.get("/templates")
+def templates():
+    return FileResponse(HERE / "templates.html", headers=NO_CACHE)
 
 
 @app.post("/ask")
