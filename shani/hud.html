@@ -140,7 +140,7 @@ body[data-state=listening] .readout span,body[data-state=speaking] .readout span
 .msg.sys,.msg.sys b{color:var(--muted)}
 .cmd{grid-area:cmd;display:flex;gap:8px;align-items:stretch;animation:fade .8s 1.5s both}
 .prompt{display:grid;place-items:center;width:24px;color:var(--c);font-size:22px;text-shadow:var(--glow)}
-input{background:rgba(95,246,255,.05);border:1px solid var(--c-dim);color:var(--text);font:15px var(--mono);padding:10px 12px;outline:none;border-radius:0}
+input,select{background:rgba(95,246,255,.05);border:1px solid var(--c-dim);color:var(--text);font:15px var(--mono);padding:10px 12px;outline:none;border-radius:0}
 input::placeholder{color:var(--muted)}
 input:focus{border-color:var(--c);box-shadow:0 0 0 1px var(--c),0 0 18px rgba(95,246,255,.25)}
 .cmd input{flex:1;min-width:0}
@@ -159,6 +159,9 @@ input:focus{border-color:var(--c);box-shadow:0 0 0 1px var(--c),0 0 18px rgba(95
 .setup p{color:var(--muted);font-size:13px}
 .setup label{display:block;font-size:11px;letter-spacing:.2em;color:var(--muted);margin-top:14px}
 .setup input{display:block;width:100%;margin-top:6px}
+select option{background:var(--bg)}
+.vrow{display:flex;gap:8px;margin-top:6px}
+.vrow select{flex:1;min-width:0}
 .row{display:flex;gap:8px;margin-top:18px}
 .sr-only{position:fixed;top:0;left:0;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
@@ -279,6 +282,8 @@ input:focus{border-color:var(--c);box-shadow:0 0 0 1px var(--c),0 0 18px rgba(95
     <p id="setupMsg"></p>
     <label id="addrRow">LAPTOP ADDRESS<input id="addr" placeholder="https://shailesh.….ts.net" autocomplete="off" inputmode="url"></label>
     <label>TOKEN<input id="tok" type="password" autocomplete="off" placeholder="SHANI_TOKEN"></label>
+    <label for="voice">AWAAZ</label>
+    <div class="vrow"><select id="voice"></select><button type="button" class="btn ghost" id="voiceTest">SUNAO</button></div>
     <div class="row"><button class="btn">CONNECT</button><button type="button" class="btn ghost" id="setupClose">LATER</button></div>
   </form>
 </div>
@@ -336,20 +341,38 @@ async function call(path, opts = {}){
   return r;
 }
 
-// A soft female voice: Edge's Natural voices first, then Chrome's, then the offline Windows ones.
-const VOICES = [/Swara.*Natural/i, /Neerja.*Natural/i, /Sonia.*Natural/i, /Google हिन्दी/i, /Google UK English Female/i, /Heera|Kalpana/i, /hi-IN|en-IN/];
-const pickVoice = () => { const vs = speechSynthesis.getVoices(); for (const re of VOICES){ const v = vs.find(v => re.test(v.name) || re.test(v.lang)); if (v) return v } };
+// ── voice: whatever was picked in the ⚙ panel; otherwise Emma (Edge), then softer fallbacks ──
+const VOICES = [/Emma.*Multilingual/i, /Swara.*Natural/i, /Neerja.*Natural/i, /Sonia.*Natural/i, /Google हिन्दी/i, /Google UK English Female/i, /Heera|Kalpana/i, /hi-IN|en-IN/];
+let voices = [];   // [{ v, i }]: i is the index the phone's TTS plugin wants
+const voiceName = v => v.name.replace(/^(hi|en)-in-x-(\w+)-(local|network)$/i, (m, l, c, k) => (l.toLowerCase() === "hi" ? "Hindi" : "Indian English") + " · " + c + (k === "network" ? " · online" : ""));
+async function loadVoices(){
+  const all = native ? (await TTS.getSupportedVoices().catch(() => ({ voices: [] }))).voices : speechSynthesis.getVoices();
+  voices = all.map((v, i) => ({ v, i })).filter(({ v }) => /^(hi|en-IN)/i.test(v.lang) || /Multilingual|Sonia|Libby/i.test(v.name));
+  const saved = store.get("shaniVoice");
+  $("#voice").replaceChildren(new Option(native ? "Phone ki default" : "Apne aap (Edge me Emma)", ""), ...voices.map(({ v }) => new Option(voiceName(v), v.name)));
+  $("#voice").value = voices.some(x => x.v.name === saved) ? saved : "";
+}
+function pickVoice(){
+  const mine = voices.find(x => x.v.name === store.get("shaniVoice"));
+  if (mine || native) return mine;
+  const all = speechSynthesis.getVoices();
+  for (const re of VOICES){ const v = all.find(v => re.test(v.name) || re.test(v.lang)); if (v) return { v } }
+}
+const voiceFail = why => { $("#setupMsg").textContent = "Ye awaaz nahi chali (" + why + "). Koi aur chuno." };
+if (!native) speechSynthesis.onvoiceschanged = loadVoices;
+loadVoices();
 function speak(text){
   setState("speaking");
   const done = () => { if (state === "speaking") setState(rest()) };
-  if (native){ TTS.speak({ text, lang: "hi-IN" }).catch(() => TTS.speak({ text })).finally(done); return; }
+  if (native){ const p = pickVoice(); TTS.speak(p ? { text, lang: p.v.lang, voice: p.i } : { text, lang: "hi-IN" }).catch(e => { voiceFail(e?.message || "error"); return TTS.speak({ text }) }).finally(done); return; }
   speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(text);
   u.lang = "hi-IN";
-  const v = pickVoice();
-  if (v){ u.voice = v; u.lang = v.lang }
+  const p = pickVoice();
+  if (p){ u.voice = p.v; u.lang = p.v.lang }
   u.onboundary = () => { kick = 1 };   // every spoken word kicks the waveform
-  u.onend = u.onerror = done;
+  u.onend = done;
+  u.onerror = e => { done(); if (!/interrupted|canceled/.test(e.error)) voiceFail(e.error) };
   speechSynthesis.speak(u);
 }
 function hush(){ native ? TTS.stop().catch(() => {}) : speechSynthesis.cancel() }
@@ -474,7 +497,7 @@ function hostOf(){ try { return new URL(API || location.href).host || "—" } ca
 function setup(msg){
   $("#setupMsg").textContent = msg || (native ? "Laptop ka address aur Shani token daalo." : "Shani token daalo (laptop pe SHANI_TOKEN me hai).");
   $("#addrRow").hidden = !native; $("#addr").value = API; $("#tok").value = "";
-  $("#setup").hidden = false; (native && !API ? $("#addr") : $("#tok")).focus();
+  $("#setup").hidden = false; loadVoices(); (native && !API ? $("#addr") : $("#tok")).focus();
 }
 $("#setupForm").onsubmit = e => {
   e.preventDefault();
@@ -486,6 +509,8 @@ $("#setupForm").onsubmit = e => {
   $("#setup").hidden = true; $("#host").textContent = hostOf(); poll();
 };
 $("#setupClose").onclick = () => { $("#setup").hidden = true };
+$("#voice").onchange = () => store.set("shaniVoice", $("#voice").value);
+$("#voiceTest").onclick = () => { store.set("shaniVoice", $("#voice").value); speak("Ji Sir, main Shani hoon. Bataiye, aaj kya karna hai?") };
 $("#cfg").onclick = () => setup();
 
 // ── remote view: the next screenshot is fetched only after the last one arrived; one loop at a time ──
