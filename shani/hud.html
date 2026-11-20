@@ -336,6 +336,9 @@ async function call(path, opts = {}){
   return r;
 }
 
+// A soft female voice: Edge's Natural voices first, then Chrome's, then the offline Windows ones.
+const VOICES = [/Swara.*Natural/i, /Neerja.*Natural/i, /Sonia.*Natural/i, /Google हिन्दी/i, /Google UK English Female/i, /Heera|Kalpana/i, /hi-IN|en-IN/];
+const pickVoice = () => { const vs = speechSynthesis.getVoices(); for (const re of VOICES){ const v = vs.find(v => re.test(v.name) || re.test(v.lang)); if (v) return v } };
 function speak(text){
   setState("speaking");
   const done = () => { if (state === "speaking") setState(rest()) };
@@ -343,8 +346,8 @@ function speak(text){
   speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(text);
   u.lang = "hi-IN";
-  const v = speechSynthesis.getVoices().find(v => /hi-IN|en-IN/.test(v.lang));
-  if (v) u.voice = v;
+  const v = pickVoice();
+  if (v){ u.voice = v; u.lang = v.lang }
   u.onboundary = () => { kick = 1 };   // every spoken word kicks the waveform
   u.onend = u.onerror = done;
   speechSynthesis.speak(u);
