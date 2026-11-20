@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Shani Templates</title>
 <link rel="icon" href="data:,">
-<link href="https://fonts.googleapis.com/css2?family=Michroma&family=Share+Tech+Mono&family=Syncopate:wght@400;700&family=Space+Mono&family=Space+Grotesk:wght@300;400;500;700&family=Cormorant+Garamond:ital,wght@1,500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Michroma&family=Share+Tech+Mono&family=Syncopate:wght@400;700&family=Space+Mono&family=Space+Grotesk:wght@300;400;500;700&family=Cormorant+Garamond:ital,wght@1,500&family=IM+Fell+English:ital@0;1&family=Tiro+Devanagari+Hindi&family=Reenie+Beanie&family=Bricolage+Grotesque:wght@800&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
 <style>
 :root{--c:#5ff6ff;--a:#ffb547;--muted:#5c8fa3}
 *{box-sizing:border-box;margin:0}
@@ -22,6 +22,9 @@ body.light #grain{opacity:.15}
 body.light .hint{color:#5b6b85}
 body.light nav button{background:rgba(255,255,255,.75)}
 body.light nav button[aria-current=true]{background:var(--c);color:#fff}
+body.plain .frame,body.plain header,body.plain::after{display:none}
+body.plain #prog{box-shadow:none}
+body.plain nav button,body.plain #tdesc{font-family:'IBM Plex Mono',monospace}
 .frame{position:fixed;inset:14px;pointer-events:none;z-index:2;--b:var(--c);background:
   linear-gradient(var(--b),var(--b)) top left/22px 2px,linear-gradient(var(--b),var(--b)) top left/2px 22px,
   linear-gradient(var(--b),var(--b)) top right/22px 2px,linear-gradient(var(--b),var(--b)) top right/2px 22px,
@@ -836,6 +839,235 @@ T.push({
   }
 });
 
+// ════════ HANDMADE series: each look borrows a real medium (engraving, kolam, seismograph, riso print) ════════
+function mulberry(a){ return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 } }
+const layer = () => { const c = document.createElement("canvas"); c.width = W; c.height = H; return [c, c.getContext("2d")] };
+const hindiDate = () => new Date().toLocaleDateString("hi-IN-u-nu-deva", { day: "numeric", month: "long", year: "numeric" });
+const STATS = { cpu: null, at: 0 };   // real CPU from /stats when the HUD has saved a token on this laptop
+function pollStats(){
+  if (performance.now() - STATS.at < 5000) return; STATS.at = performance.now();
+  let tok = null; try { tok = localStorage.getItem("shaniToken") } catch {}
+  if (tok) fetch("/stats", { headers: { "X-Token": tok } }).then(r => r.ok ? r.json() : null).then(j => { if (j) STATS.cpu = j.cpu }).catch(() => {});
+}
+
+T.push({
+  name: "SHANI PLATE", light: true, plain: true, ui: ["#3a2a1c", "#b8862e"], bg: ["#ece2cb", "rgba(0,0,0,0)"],
+  desc: "Purani astronomy kitaab ki engraving: शनि grah apne chhallon aur chaandon ke saath, aur Fig. 2 me aaj ki asli taarikh par grahon ki asli jagah.",
+  init(){
+    this.L = null;
+    Promise.all(["20px 'IM Fell English'", "italic 20px 'IM Fell English'", "40px 'Tiro Devanagari Hindi'"].map(f => document.fonts.load(f))).then(() => this.L = null).catch(() => {});
+  },
+  geo(){ const m = Math.min(W, H - 150); return { cx: W * .38, cy: H * .45, R: m * .15, k: .3, rot: -.32 } },
+  render(){
+    const [c, x] = layer(), { cx, cy, R, k, rot } = this.geo(), ink = a => `rgba(43,31,20,${a})`, rnd = mulberry(7);
+    x.fillStyle = "#ece2cb"; x.fillRect(0, 0, W, H);
+    for (let i = 0; i < 14; i++){ const fx = rnd() * W, fy = rnd() * H, fr = 20 + rnd() * 90, gr = x.createRadialGradient(fx, fy, 0, fx, fy, fr); gr.addColorStop(0, "rgba(150,100,40,.07)"); gr.addColorStop(1, "rgba(150,100,40,0)"); x.fillStyle = gr; x.fillRect(fx - fr, fy - fr, fr * 2, fr * 2) }
+    for (let i = 0; i < 2500; i++){ x.fillStyle = ink(rnd() * .08); x.fillRect(rnd() * W, rnd() * H, 1, 1) }
+    const vg = x.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .3, W / 2, H / 2, Math.max(W, H) * .75); vg.addColorStop(0, "rgba(120,80,30,0)"); vg.addColorStop(1, "rgba(120,80,30,.22)"); x.fillStyle = vg; x.fillRect(0, 0, W, H);
+    // the platemark: the dent an intaglio plate presses into the paper
+    const pm = 46, pb = H - 130; x.strokeStyle = ink(.35); x.lineWidth = 1.4; x.strokeRect(pm, pm, W - pm * 2, pb - pm); x.strokeStyle = "rgba(255,250,235,.6)"; x.lineWidth = 1; x.strokeRect(pm + 2, pm + 2, W - pm * 2, pb - pm);
+    // rings in their own tilted frame; back half, globe, then front half over the globe
+    const ring = half => {
+      x.save(); x.translate(cx, cy); x.rotate(rot); x.beginPath(); x.rect(-W, half ? 0 : -H, W * 2, H); x.clip();
+      x.fillStyle = "rgba(184,134,46,.2)"; x.beginPath(); x.ellipse(0, 0, R * 2.25, R * 2.25 * k, 0, 0, TAU); x.ellipse(0, 0, R * 1.3, R * 1.3 * k, 0, 0, TAU); x.fill("evenodd");
+      for (let r = 1.3; r < 2.25; r += .011){ if (r > 1.92 && r < 1.99) continue; x.strokeStyle = ink(.25 + .45 * Math.abs(Math.sin(r * 23))); x.lineWidth = .6; x.beginPath(); x.ellipse(0, 0, R * r, R * r * k, 0, 0, TAU); x.stroke() }
+      x.restore();
+    };
+    ring(false);
+    x.save(); x.beginPath(); x.arc(cx, cy, R, 0, TAU); x.clip(); x.fillStyle = "#efe5cf"; x.fill();
+    x.translate(cx, cy); x.rotate(rot); x.lineCap = "round";
+    for (let y = -R; y < R; y += 3.2){
+      const band = .75 + .35 * Math.sin(y / R * 9);
+      for (let xx = -R; xx < R; xx += 5){
+        const nx = xx / R, ny = y / R, nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny)), lit = Math.max(0, -.55 * nx - .5 * ny + .67 * nz);
+        x.strokeStyle = ink(.85); x.lineWidth = Math.max(.15, (1.15 - lit) * 1.5 * band); x.beginPath(); x.moveTo(xx, y + ny * 2); x.lineTo(xx + 5, y + ny * 2); x.stroke();
+      }
+    }
+    x.restore(); x.strokeStyle = ink(.9); x.lineWidth = 1.2; x.beginPath(); x.arc(cx, cy, R, 0, TAU); x.stroke();
+    ring(true);
+    // type
+    const T1 = (s, px, py, f, a = "left", col = ink(.9)) => { x.font = f; x.textAlign = a; x.textBaseline = "alphabetic"; x.fillStyle = col; x.fillText(s, px, py) };
+    T1("PLATE VII.", pm + 28, pm + 38, "15px 'IM Fell English', serif");
+    T1("शनि", pm + 26, pm + 110, "64px 'Tiro Devanagari Hindi', serif");
+    T1("Saturn, with its Ring & principal Moons.", pm + 28, pm + 142, "italic 19px 'IM Fell English', serif", "left", ink(.75));
+    T1("Fig. 1.", cx, cy + R * 2.25 * k + R * .9, "italic 15px 'IM Fell English', serif", "center");
+    // Fig. 2: the planets where they really are today (mean longitudes from J2000)
+    const ox = W * .77, oy = H * .44, ri = Math.min(W * .17, (H - 150) * .3), d = (Date.now() - Date.UTC(2000, 0, 1, 12)) / 864e5;
+    const P = [["बुध", .39, 252.25, 4.09234], ["शुक्र", .72, 181.98, 1.60213], ["पृथ्वी", 1, 100.46, .98561], ["मंगल", 1.52, 355.45, .52403], ["बृहस्पति", 5.2, 34.4, .08309], ["शनि", 9.54, 49.94, .03346]];
+    x.fillStyle = ink(.9); x.beginPath(); x.arc(ox, oy, 4, 0, TAU); x.fill();
+    for (let i = 0; i < 12; i++){ const a = i / 12 * TAU; x.strokeStyle = ink(.6); x.lineWidth = .8; x.beginPath(); x.moveTo(ox + Math.cos(a) * 7, oy + Math.sin(a) * 7); x.lineTo(ox + Math.cos(a) * 11, oy + Math.sin(a) * 11); x.stroke() }
+    for (const [nm, au, L0, n] of P){
+      const r = ri * Math.sqrt(au / 9.54), a = -((L0 + n * d) % 360) * Math.PI / 180, sat = nm === "शनि";
+      x.strokeStyle = ink(.4); x.lineWidth = .7; x.beginPath(); x.arc(ox, oy, r, 0, TAU); x.stroke();
+      const px = ox + Math.cos(a) * r, py = oy + Math.sin(a) * r;
+      x.fillStyle = sat ? "#b8862e" : "#efe5cf"; x.strokeStyle = ink(.9); x.lineWidth = 1; x.beginPath(); x.arc(px, py, sat ? 5 : 3.2, 0, TAU); x.fill(); x.stroke();
+      const lf = nm === "शुक्र"; T1(nm, px + (lf ? -8 : 8), py - 6, (sat ? "17px" : "13px") + " 'Tiro Devanagari Hindi', serif", lf ? "right" : "left", ink(sat ? .95 : .7));
+    }
+    T1("Fig. 2. — The Planets as they stand,", ox, oy + ri + 34, "italic 15px 'IM Fell English', serif", "center");
+    T1(hindiDate(), ox, oy + ri + 56, "15px 'Tiro Devanagari Hindi', serif", "center", ink(.7));
+    this.L = { c, w: W, h: H };
+  },
+  frame(t){
+    if (!this.L || this.L.w !== W || this.L.h !== H) this.render();
+    g.drawImage(this.L.c, 0, 0, W, H);
+    const { cx, cy, R, k, rot } = this.geo(), cr = Math.cos(rot), sr = Math.sin(rot);
+    for (const [nm, r, per] of [["Titan", 3.1, 26], ["Rhea", 2.6, 15], ["Dione", 2.4, 10]]){
+      const a = t / per * TAU, lx = Math.cos(a) * r * R, ly = Math.sin(a) * r * R * k, px = cx + lx * cr - ly * sr, py = cy + lx * sr + ly * cr;
+      if (ly < 0 && Math.hypot(px - cx, py - cy) < R) continue;   // hidden behind the globe
+      g.fillStyle = "#2b1f14"; g.beginPath(); g.arc(px, py, nm === "Titan" ? 4.5 : 3, 0, TAU); g.fill();
+      text(nm, px + 8, py - 8, "rgba(43,31,20,.75)", "left", "italic 13px 'IM Fell English', serif");
+    }
+  }
+});
+
+T.push({
+  name: "KOLAM", plain: true, ui: ["#f4efe4", "#f2a007"], bg: ["#2e2a22", "rgba(0,0,0,0)"],
+  desc: "Subah ka kolam: geeli mitti ke farsh par chawal ke aate ki ek hi lakeer bindiyon ke chaaron taraf ghoomti hai. Har baar naya kolam, ek line me.",
+  init(){ this.k = null; this.seed = Math.random() * 1e9 | 0 },
+  trace(n, mir){
+    const N2 = 2 * n, inb = (x, y) => x >= 0 && y >= 0 && x <= N2 && y <= N2, seen = new Set(), curves = [];
+    const sk = (a, b, c, d) => a < c || (a === c && b < d) ? `${a},${b},${c},${d}` : `${c},${d},${a},${b}`;
+    for (let x = 0; x <= N2; x++) for (let y = 0; y <= N2; y++){
+      if (!((x + y) % 2)) continue;
+      for (const [dx, dy] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]){
+        if (!inb(x + dx, y + dy) || seen.has(sk(x, y, x + dx, y + dy))) continue;
+        const pts = []; let px = x, py = y, ex = dx, ey = dy, guard = 0;
+        do {
+          pts.push([px, py]); seen.add(sk(px, py, px + ex, py + ey)); px += ex; py += ey;
+          const m = mir[px + "," + py] | 0;   // 1 = mirror along the edge, 2 = across it; the border always reflects
+          if (py % 2 === 0){ if (py === 0 || py === N2 || m === 1) ey = -ey; else if (m === 2) ex = -ex }
+          else { if (px === 0 || px === N2 || m === 1) ex = -ex; else if (m === 2) ey = -ey }
+        } while (!(px === x && py === y && ex === dx && ey === dy) && ++guard < 9999);
+        curves.push(pts);
+      }
+    }
+    return curves;
+  },
+  build(){
+    const rnd = mulberry(this.seed++), n = 4 + (this.seed % 3), N2 = 2 * n;
+    let best = null;
+    for (let tries = 0; tries < 80 && !(best && best.length === 1); tries++){
+      const mir = {};
+      for (let x = 1; x <= n; x++) for (let y = 1; y <= n; y++){
+        if (!((x + y) % 2) || rnd() > .3) continue; const v = rnd() < .5 ? 1 : 2;   // four-fold symmetric, like a hand-drawn kolam
+        for (const [a, b] of [[x, y], [N2 - x, y], [x, N2 - y], [N2 - x, N2 - y]]) mir[a + "," + b] = v;
+      }
+      const c = this.trace(n, mir); if (!best || c.length < best.length) best = c;
+    }
+    const S = Math.min(W, H - 200) * .62, u = S / N2, ox = W / 2 - S / 2, oy = H * .46 - S / 2, P = ([a, b]) => [ox + a * u, oy + b * u];
+    const strokes = best.map(pts => {   // round every corner: quadratic through each midpoint, sampled
+      const out = [];
+      for (let i = 0; i < pts.length; i++){
+        const p0 = P(pts[(i - 1 + pts.length) % pts.length]), p1 = P(pts[i]), p2 = P(pts[(i + 1) % pts.length]);
+        const a = [(p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2], b = [(p1[0] + p2[0]) / 2, (p1[1] + p2[1]) / 2];
+        for (let s = 0; s < 6; s++){ const q = s / 6; out.push([(1 - q) ** 2 * a[0] + 2 * q * (1 - q) * p1[0] + q * q * b[0], (1 - q) ** 2 * a[1] + 2 * q * (1 - q) * p1[1] + q * q * b[1]]) }
+      }
+      out.push(out[0]); return out;
+    });
+    const [floor, f] = layer(), r2 = mulberry(3);
+    f.fillStyle = "#2e2a22"; f.fillRect(0, 0, W, H);
+    for (let i = 0; i < 60; i++){ const x = r2() * W, y = r2() * H, r = 40 + r2() * 200, gr = f.createRadialGradient(x, y, 0, x, y, r), c = r2() < .5 ? "20,17,12" : "70,62,46"; gr.addColorStop(0, `rgba(${c},.35)`); gr.addColorStop(1, `rgba(${c},0)`); f.fillStyle = gr; f.fillRect(x - r, y - r, r * 2, r * 2) }
+    for (let i = 0; i < 4000; i++){ f.fillStyle = `rgba(0,0,0,${r2() * .25})`; f.fillRect(r2() * W, r2() * H, 1.5, 1.5) }
+    const [flour, fl] = layer();
+    for (let a = 1; a < N2; a += 2) for (let b = 1; b < N2; b += 2){ const [x, y] = P([a, b]); fl.fillStyle = "rgba(244,239,228,.9)"; fl.beginPath(); fl.arc(x, y, 3.2, 0, TAU); fl.fill() }
+    this.k = { strokes, total: strokes.reduce((s, x) => s + x.length, 0), done: 0, floor, flour, fl, hold: 0, alpha: 1, S, ox, oy, w: W, h: H };
+  },
+  frame(t, dt){
+    if (!this.k || this.k.w !== W || this.k.h !== H) this.build();
+    const k = this.k, fl = k.fl, target = Math.min(k.total, k.done + k.total / 28 * dt);
+    fl.lineCap = "round"; fl.lineJoin = "round";
+    let idx = 0;
+    for (const s of k.strokes){   // lay flour only on the part revealed since the last frame
+      const a = Math.max(0, Math.floor(k.done) - idx), b = Math.min(s.length - 1, Math.floor(target) - idx);
+      for (let i = Math.max(1, a); i <= b; i++){
+        const [x0, y0] = s[i - 1], [x1, y1] = s[i];
+        fl.strokeStyle = "rgba(244,239,228,.5)"; fl.lineWidth = 2.6; fl.beginPath(); fl.moveTo(x0, y0); fl.lineTo(x1, y1); fl.stroke();
+        for (let j = 0; j < 7; j++){ const q = Math.random(); fl.fillStyle = `rgba(250,246,236,${.3 + Math.random() * .6})`; fl.fillRect(x0 + (x1 - x0) * q + (Math.random() - .5) * 4.5, y0 + (y1 - y0) * q + (Math.random() - .5) * 4.5, 1.2, 1.2) }
+      }
+      idx += s.length;
+    }
+    k.done = target;
+    if (k.done >= k.total && (k.hold += dt) > 9){ k.alpha -= dt * .5; if (k.alpha <= 0) return this.build() }
+    g.drawImage(k.floor, 0, 0, W, H); g.globalAlpha = Math.max(0, k.alpha); g.drawImage(k.flour, 0, 0, W, H); g.globalAlpha = 1;
+    // marigold heads at the four corners
+    for (const [x, y] of [[k.ox - 30, k.oy - 30], [k.ox + k.S + 30, k.oy - 30], [k.ox - 30, k.oy + k.S + 30], [k.ox + k.S + 30, k.oy + k.S + 30]]){
+      for (let i = 0; i < 26; i++){ const a = i * 2.4, r = 2 + Math.sqrt(i) * 3; g.fillStyle = i % 3 ? "#f2a007" : "#d97a04"; g.beginPath(); g.ellipse(x + Math.cos(a) * r, y + Math.sin(a) * r, 4.5, 3, a, 0, TAU); g.fill() }
+    }
+    text("शनि · " + hindiDate(), W / 2, k.oy + k.S + 72, "rgba(244,239,228,.7)", "center", "17px 'Tiro Devanagari Hindi', serif");
+  }
+});
+
+T.push({
+  name: "HELICORDER", light: true, plain: true, ui: ["#1d2433", "#b03a2e"], bg: ["#f3f1ea", "rgba(0,0,0,0)"],
+  desc: "Seismograph ka kaagaz: har line ek minute, pen abhi wali line likh raha hai. Shani token save hai to kaanpan laptop ka asli CPU hai. Laal pen se notes.",
+  init(){},
+  hash(n){ const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s) },
+  sample(min, i, gain){
+    const h = this.hash, s = h(min) * 100;
+    let v = Math.sin(i * .21 + s) * .35 + Math.sin(i * .57 + s * 2) * .2 + (h(min * 1e3 + i) - .5) * .7;
+    if (h(min + .5) < .35){ const at = 60 + h(min + .7) * 380, d = i - at; if (d > 0) v += Math.sin(d * .9) * Math.exp(-d / 40) * (4 + 6 * h(min + .9)) }
+    return v * gain;
+  },
+  frame(){
+    pollStats();
+    g.fillStyle = "#f3f1ea"; g.fillRect(0, 0, W, H);
+    const top = 96, gap = 30, rows = Math.max(4, Math.floor((H - 190 - top) / gap)), x0 = 104, x1 = W - 60, now = new Date();
+    const minNow = Math.floor(Date.now() / 6e4), frac = (now.getSeconds() + now.getMilliseconds() / 1e3) / 60, inks = ["#1d2433", "#1f4e8c", "#1d2433", "#2f6b3a"];
+    text("STN SHN · LAPTOP · Z", 60, 46, "#1d2433", "left", "500 13px 'IBM Plex Mono', monospace");
+    text(now.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }).toUpperCase() + " · 1 LINE = 1 MIN · " + (STATS.cpu == null ? "SIMULATED" : "CPU " + STATS.cpu.toFixed(0) + "%"), W - 60, 46, "#5a6070", "right", "500 12px 'IBM Plex Mono', monospace");
+    const notes = ["radar check", "nifty ?", "shiori: kal ka plan", "vettly mock", "\"shani, sun\""];
+    for (let r = 0; r < rows; r++){
+      const min = minNow - (rows - 1 - r), y = top + r * gap, live = r === rows - 1, n = Math.floor((x1 - x0) / 2), upto = live ? Math.floor(n * frac) : n;
+      const gain = live && STATS.cpu != null ? 3 + STATS.cpu / 8 : 3.4, d = new Date(min * 6e4);
+      text(String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"), 60, y, "#8a8f9a", "left", "500 11px 'IBM Plex Mono', monospace");
+      g.strokeStyle = inks[((min % 4) + 4) % 4]; g.lineWidth = .9; g.beginPath();
+      for (let i = 0; i <= upto; i++){ const yy = y + this.sample(min, i, gain); i ? g.lineTo(x0 + i * 2, yy) : g.moveTo(x0, yy) }
+      g.stroke();
+      if (live){ const px = x0 + upto * 2, py = y + this.sample(min, upto, gain); line({ x: px, y: top - 30 }, { x: px, y: py - 6 }, "rgba(29,36,51,.25)", 1); g.fillStyle = "#1d2433"; g.beginPath(); g.moveTo(px, py); g.lineTo(px - 4, py - 9); g.lineTo(px + 4, py - 9); g.fill() }
+      if (!live && this.hash(min + .5) < .35){
+        const ex = x0 + (60 + this.hash(min + .7) * 380) * 2 + 40;
+        g.save(); g.translate(ex, y - 2); g.rotate(-.05); g.strokeStyle = "rgba(176,58,46,.85)"; g.lineWidth = 1.4; g.beginPath(); g.ellipse(-28, 2, 52, 15, 0, .3, TAU - .1); g.stroke();
+        g.font = "22px 'Reenie Beanie', cursive"; g.fillStyle = "rgba(176,58,46,.95)"; g.textBaseline = "middle"; g.fillText(notes[((min % 5) + 5) % 5], 30, -13); g.restore();
+      }
+    }
+  }
+});
+
+T.push({
+  name: "RISO", light: true, plain: true, ui: ["#0078bf", "#ff48b0"], bg: ["#f2ecdf", "rgba(0,0,0,0)"],
+  desc: "Do rang ka risograph poster: fluorescent pink aur blue syahi, halftone ke bindu, thoda khiska hua print, aur jahan dono rang milte hain wahan baingani.",
+  init(){ this.P = null },
+  frame(t){
+    if (!this.P || this.P.w !== W){
+      const [c, x] = layer(), [s, y] = layer(), r = mulberry(11);
+      x.fillStyle = "#f2ecdf"; x.fillRect(0, 0, W, H); for (let i = 0; i < 6000; i++){ x.fillStyle = `rgba(90,70,40,${r() * .06})`; x.fillRect(r() * W, r() * H, 1, 1) }
+      for (let i = 0; i < 9000; i++){ y.fillStyle = `rgba(242,236,223,${.4 + r() * .6})`; y.fillRect(r() * W, r() * H, r() * 1.6, r() * 1.6) }   // specks where the drum missed
+      this.P = { c, s, w: W };
+    }
+    g.drawImage(this.P.c, 0, 0, W, H);
+    g.globalCompositeOperation = "multiply";
+    const pink = "rgba(255,72,176,.95)", blue = "rgba(0,120,191,.92)", mx = 2.5 + Math.sin(t * .4) * 1.5, my = 1.5 + Math.cos(t * .3);
+    const hx = W * .64, hy = H * .47, hr = Math.min(W, H - 150) * .3, sp = 9, ca = Math.cos(.26), sa = Math.sin(.26);
+    g.fillStyle = pink; g.beginPath();
+    for (let i = -hr; i <= hr; i += sp) for (let j = -hr; j <= hr; j += sp){
+      const x = hx + i * ca - j * sa, y = hy + i * sa + j * ca, d = Math.hypot(x - hx, y - hy); if (d > hr) continue;
+      const tone = .5 + .5 * Math.sin(d * .025 - t * 1.1 + (x - hx) * .006), rr = sp * .52 * Math.sqrt(tone * (1 - d / hr * .35)); if (rr < .5) continue;
+      g.moveTo(x + rr, y); g.arc(x, y, rr, 0, TAU);
+    }
+    g.fill();
+    const fs = Math.min(W * .26, (H - 150) * .42); g.font = `800 ${fs}px 'Bricolage Grotesque', sans-serif`; g.textBaseline = "alphabetic"; g.textAlign = "left";
+    g.fillStyle = blue; g.fillText("SHANI", 56 + mx, H * .47 + fs * .35 + my);
+    g.fillStyle = pink; g.fillRect(56, 60, 120, 10);
+    const small = `800 14px 'Bricolage Grotesque', sans-serif`, doy = Math.floor((Date.now() - new Date(new Date().getFullYear(), 0, 0)) / 864e5);
+    text("Nº " + String(doy).padStart(3, "0"), 56 + mx, 100 + my, blue, "left", small);
+    text(new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }).toUpperCase(), 56 + mx, 122 + my, blue, "left", small);
+    text("A VOICE THAT LIVES IN YOUR LAPTOP", W - 56, 100, pink, "right", small);
+    text("RADAR — SHIORI — VETTLY — MARKET", 56 + mx, H - 160 + my, blue, "left", small);
+    text("PRINTED IN TWO INKS", W - 56, H - 160, pink, "right", small);
+    g.globalCompositeOperation = "source-over"; g.drawImage(this.P.s, 0, 0, W, H);
+  }
+});
+
 // ── switcher ──
 const EVERY = 60000;   // a new look every minute
 let cur = 0, auto = true, nextAt = 0, fade = 0;
@@ -850,7 +1082,7 @@ autoBtn.onclick = () => toggleAuto(); nav.append(autoBtn);
 function toggleAuto(){ auto = !auto; autoBtn.setAttribute("aria-pressed", auto); nextAt = performance.now() + EVERY }
 function show(i){
   cur = (i + T.length) % T.length; const tp = T[cur]; tp.init();
-  document.body.classList.toggle("light", !!tp.light);
+  document.body.classList.toggle("light", !!tp.light); document.body.classList.toggle("plain", !!tp.plain);
   const [c, a] = tp.ui || ["#5ff6ff", "#ffb547"]; root.setProperty("--c", c); root.setProperty("--a", a);
   document.getElementById("tname").textContent = "TEMPLATE " + String(cur + 1).padStart(2, "0") + " · " + tp.name;
   document.getElementById("tdesc").textContent = tp.desc;
@@ -893,7 +1125,7 @@ const t0 = last;
   bg.addColorStop(0, halo); bg.addColorStop(1, "rgba(0,0,0,0)");
   g.fillStyle = bg; g.fillRect(0, 0, W, H);
   try { T[cur].frame(t, dt) } catch (e){ console.error(T[cur].name, e) }   // one broken look must never freeze the gallery
-  if (fade > 0){ g.globalCompositeOperation = "source-over"; g.fillStyle = `rgba(0,0,0,${fade})`; g.fillRect(0, 0, W, H); fade = Math.max(0, fade - dt * 1.4) }
+  if (fade > 0){ g.globalCompositeOperation = "source-over"; g.fillStyle = T[cur].light ? `rgba(255,255,255,${fade})` : `rgba(0,0,0,${fade})`; g.fillRect(0, 0, W, H); fade = Math.max(0, fade - dt * 1.4) }
   document.getElementById("prog").style.width = auto ? Math.min(100, 100 - (nextAt - now) / EVERY * 100) + "%" : "0";
   requestAnimationFrame(loop);
 })(last);
