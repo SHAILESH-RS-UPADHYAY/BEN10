@@ -1068,6 +1068,299 @@ T.push({
   }
 });
 
+// ════════ HANDMADE II: ten more real media (station board, printout, neon, blackboard, ebru, matchbox, sundial, radio, panchang, ikat) ════════
+const fresh = o => !o.L || o.L[0].width !== W || o.L[0].height !== H;
+const dotPat = (cell, color) => { const p = document.createElement("canvas"); p.width = p.height = cell; const x = p.getContext("2d"); x.fillStyle = color; x.beginPath(); x.arc(cell / 2, cell / 2, cell * .36, 0, 7); x.fill(); return g.createPattern(p, "repeat") };
+
+T.push({
+  name: "STATION BOARD", plain: true, ui: ["#ffb000", "#ff5a1f"], bg: ["#050505", "rgba(0,0,0,0)"],
+  desc: "Railway station ka LED board: har kaam ek gaadi hai, platform aur time ke saath, aur neeche chalti hui suchna.",
+  init(){ this.L = null; this.cell = 0 },
+  frame(t){
+    if (fresh(this)) this.L = layer();
+    const cell = Math.max(3, Math.round(Math.min((H - 170) / 15.5, W / 26) / 7)), fp = cell * 7, [, x] = this.L;
+    if (cell !== this.cell){ this.cell = cell; this.lit = dotPat(cell, "#000"); this.dim = dotPat(cell, "#2b1d08") }
+    const now = new Date(), at = m => new Date(+now + m * 6e4).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+    const rows = [["SHANI JUNCTION    " + now.toLocaleTimeString("en-GB"), "#ffb000"], ["", ""], ["GAADI  KAHAN      PF  SAMAY", "#ff5a1f"],
+      ["12951  RADAR      1   " + at(4), "#ffb000"], ["22691  SHIORI     3   " + at(11), "#ffb000"], ["12002  VETTLY     2   " + at(19), "#ffb000"], ["19037  MARKET     4   " + (t % 2 < 1.4 ? at(26) : ""), "#ffb000"]];
+    x.globalCompositeOperation = "source-over"; x.clearRect(0, 0, W, H);
+    x.font = `${fp}px 'Share Tech Mono', monospace`; x.textBaseline = "top";
+    const bw = x.measureText("X".repeat(27)).width, ox = (W - bw) / 2, oy = Math.max(fp + 10, (H - 150 - fp * 1.5 * 9 + fp) / 2), bh = fp * 1.5 * 9;
+    rows.forEach(([s, c], i) => { x.fillStyle = c; x.fillText(s, ox, oy + i * fp * 1.5) });
+    const msg = "KRIPYA DHYAN DE: SHANI HAMESHA AAPKI SEVA ME HAAZIR HAI.  BINA TOKEN KOI GAADI NAHI CHALEGI.  ", mw = x.measureText(msg).width;
+    x.save(); x.beginPath(); x.rect(ox, 0, bw, H); x.clip(); x.fillStyle = "#7dff6a"; x.fillText(msg, ox + bw - (t * fp * 2.2) % (mw + bw), oy + 8 * fp * 1.5); x.restore();
+    x.globalCompositeOperation = "destination-in"; x.fillStyle = this.lit; x.fillRect(0, 0, W, H);
+    g.fillStyle = "#0d0a06"; g.fillRect(ox - fp, oy - fp, bw + fp * 2, bh + fp);
+    g.fillStyle = this.dim; g.fillRect(ox - fp / 2, oy - fp / 2, bw + fp, bh);
+    g.shadowColor = "rgba(255,150,0,.8)"; g.shadowBlur = cell * 2; g.drawImage(this.L[0], 0, 0); g.shadowBlur = 0;
+    g.strokeStyle = "#2a2a2a"; g.lineWidth = 6; g.strokeRect(ox - fp, oy - fp, bw + fp * 2, bh + fp);
+  }
+});
+
+T.push({
+  name: "PRINTOUT", light: true, plain: true, ui: ["#2f3b2f", "#5d8a5d"], bg: ["#d6d3c9", "rgba(0,0,0,0)"],
+  desc: "Purane dot-matrix printer ka kaagaz: hari dhaariyan, kinaare pe chhed, aur Shani ka log ek ek line chhapta hua.",
+  init(){ this.lines = []; this.next = 0; this.off = 0; this.n = 0 },
+  frame(t, dt){
+    pollStats();
+    const lh = 26, pw = Math.min(W - 60, 920), px = (W - pw) / 2, said = ["HEARTBEAT OK", "SUN RAHI HOON, SIR", "AGLE HUKUM KA INTEZAAR", "SAB SHANT HAI", "VOICE: EMMA TAIYAAR", "SECURE MODE ON"];
+    if (t >= this.next){
+      this.next = t + 1.1; this.off = lh; const d = new Date();
+      this.lines.push(d.toLocaleDateString("en-GB").replace(/\//g, "-") + " " + d.toLocaleTimeString("en-GB") + "  SHANI  CPU " + (STATS.cpu == null ? "--" : String(STATS.cpu.toFixed(0)).padStart(2)) + "%  " + said[this.n++ % said.length]);
+      if (this.lines.length > 80) this.lines.shift();
+    }
+    this.off = Math.max(0, this.off - dt * lh * 5);
+    const n = this.lines.length, base = H - 240 + this.off, first = n - 1 - Math.ceil(base / lh) - 2;
+    g.fillStyle = "#f5f2e7"; g.fillRect(px, 0, pw, base + lh);
+    for (let i = first; i < n; i++){
+      const y = base - (n - 1 - i) * lh;
+      if (((Math.floor(i / 3) % 2) + 2) % 2 === 0){ g.fillStyle = "rgba(150,190,150,.35)"; g.fillRect(px + 44, y - lh / 2, pw - 88, lh) }
+      g.fillStyle = "#d6d3c9"; for (const hx of [px + 20, px + pw - 20]){ g.beginPath(); g.arc(hx, y, 6, 0, 7); g.fill() }
+      if (i >= 0 && i < n){ const r = mulberry(i), s = this.lines[i]; g.font = "15px 'Space Mono', monospace"; g.textAlign = "left"; g.textBaseline = "middle";
+        for (let k = 0, cx = px + 64; k < s.length; k++, cx += 9.1){ g.fillStyle = `rgba(35,35,55,${.55 + r() * .4})`; g.fillText(s[k], cx, y + (r() - .5)) } }
+    }
+    g.strokeStyle = "rgba(0,0,0,.18)"; g.setLineDash([3, 4]); for (const lx of [px + 40, px + pw - 40]){ g.beginPath(); g.moveTo(lx, 0); g.lineTo(lx, base + lh); g.stroke() } g.setLineDash([]);
+    const pr = H - 240 + lh * .9; g.fillStyle = "#3a3d42"; g.fillRect(px - 20, pr, pw + 40, 48); g.fillStyle = "#24262a"; g.fillRect(px + 64 + (this.off / lh) * (pw - 140), pr - 8, 30, 14);
+  }
+});
+
+T.push({
+  name: "NEON", plain: true, ui: ["#ff4fa3", "#4ff0ff"], bg: ["#160c0b", "rgba(0,0,0,0)"],
+  desc: "Raat ki gali me eent ki deewar par laga neon board: gulabi शनि, neela 'हमेशा चालू', aur kabhi kabhi tube ka timtimana.",
+  init(){ this.L = null; document.fonts.load("40px 'Tiro Devanagari Hindi'").catch(() => {}) },
+  frame(t){
+    if (fresh(this)){
+      this.L = layer(); const [, x] = this.L, r = mulberry(3), bw = 70, bh = 28;
+      x.fillStyle = "#0f0807"; x.fillRect(0, 0, W, H);
+      for (let y = 0, row = 0; y < H; y += bh, row++) for (let bx = row % 2 ? -bw / 2 : 0; bx < W; bx += bw){ x.fillStyle = `hsl(${8 + r() * 10},${28 + r() * 15}%,${14 + r() * 9}%)`; x.fillRect(bx + 2, y + 2, bw - 4, bh - 4) }
+      const vg = x.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, Math.max(W, H) * .7); vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, "rgba(0,0,0,.75)"); x.fillStyle = vg; x.fillRect(0, 0, W, H);
+    }
+    g.drawImage(this.L[0], 0, 0);
+    const on1 = !(t % 9 < .12 || (t % 9 > .3 && t % 9 < .38)), on2 = Math.sin(t * 2.3) + Math.sin(t * 5.1) > -1.6, cx = W / 2, cy = (H - 150) * .45, fs = Math.min(W * .3, (H - 150) * .42);
+    const glow = g.createRadialGradient(cx, cy, 0, cx, cy, fs * 1.6); glow.addColorStop(0, `rgba(255,60,150,${on1 ? .28 : .08})`); glow.addColorStop(1, "rgba(255,60,150,0)"); g.fillStyle = glow; g.fillRect(0, 0, W, H);
+    const tube = (s, y, font, size, col, on) => {
+      g.font = font; g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = "round";
+      if (on){ g.shadowColor = col; g.shadowBlur = size * .35; g.strokeStyle = col; g.lineWidth = size * .055; g.strokeText(s, cx, y); g.shadowBlur = size * .08; g.strokeStyle = "rgba(255,255,255,.85)"; g.lineWidth = size * .018; g.strokeText(s, cx, y); g.shadowBlur = 0 }
+      else { g.strokeStyle = "rgba(90,50,60,.9)"; g.lineWidth = size * .045; g.strokeText(s, cx, y) }
+    };
+    tube("शनि", cy, `${fs}px 'Tiro Devanagari Hindi'`, fs, "#ff3d9a", on1);
+    tube("हमेशा चालू", cy + fs * .72, `${fs * .22}px 'Tiro Devanagari Hindi'`, fs * .4, "#3ff0ff", on2);
+    g.fillStyle = "#555"; for (const bx of [cx - fs * .6, cx + fs * .6]) g.fillRect(bx - 4, cy - fs * .62, 8, 18);
+    g.strokeStyle = "#111"; g.lineWidth = 2; g.beginPath(); g.moveTo(cx + fs * .6, cy - fs * .55); g.bezierCurveTo(cx + fs, cy, W - 40, cy - 40, W - 30, H - 130); g.stroke();
+    text(new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) + " · OPEN 24 HRS", cx, H - 160, "rgba(255,200,220,.55)", "center", "500 13px 'IBM Plex Mono', monospace");
+  }
+});
+
+T.push({
+  name: "BLACKBOARD", plain: true, ui: ["#ece8dc", "#f2d16b"], bg: ["#2a2018", "rgba(0,0,0,0)"],
+  desc: "School ka blackboard: chalk se aaj ki taarikh, aaj ka kaam aur kone me Saturn ka doodle, likhte hue, dhool ke saath. Phir dobara.",
+  init(){ this.L = null; this.t0 = null; document.fonts.load("40px 'Reenie Beanie'").catch(() => {}) },
+  frame(t){
+    const m = 40, bb = H - 150, board = "#24302a";
+    if (fresh(this)){
+      this.L = layer(); this.S = layer(); const [, x] = this.L, [, s] = this.S, r = mulberry(11);
+      x.fillStyle = "#5a3a22"; x.fillRect(m - 18, m - 18, W - 2 * m + 36, bb - m + 36); x.fillStyle = board; x.fillRect(m, m, W - 2 * m, bb - m); x.save(); x.beginPath(); x.rect(m, m, W - 2 * m, bb - m); x.clip();
+      for (let i = 0; i < 40; i++){ x.fillStyle = `rgba(255,255,255,${.012 + r() * .02})`; x.beginPath(); x.ellipse(m + r() * (W - 2 * m), m + r() * (bb - m), 60 + r() * 160, 20 + r() * 50, r() * 3, 0, 7); x.fill() }
+      x.restore(); x.fillStyle = "#6b4529"; x.fillRect(m - 24, bb + 6, W - 2 * m + 48, 14); x.fillStyle = "#eee"; x.fillRect(W * .7, bb, 36, 7); x.fillStyle = "#f2d16b"; x.fillRect(W * .7 + 50, bb + 1, 26, 6);
+      s.fillStyle = board; for (let i = 0; i < 26000; i++){ const q = r() * 1.6 + .4; s.globalAlpha = .4 + r() * .5; s.fillRect(m + r() * (W - 2 * m), m + r() * (bb - m - 10), q, q) }
+    }
+    if (this.t0 == null) this.t0 = t;
+    const el = t - this.t0, fs = Math.min(56, W / 18), d = new Date(), lines = [
+      [d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }), "#f2d16b", 1], ["Aaj ka homework:", "#ece8dc", 1.15],
+      ["1. Radar check karna", "#ece8dc", .9], ["2. Shiori ke naye mail padhna", "#ece8dc", .9], ["3. Market - sirf paper trade!", "#f2b0a0", .9], ["4. Pani peena, Sir", "#ece8dc", .9], ["- Shani", "#f2d16b", .9]];
+    const total = lines.reduce((a, l) => a + l[0].length, 0) + 40, end = total / 16;
+    g.drawImage(this.L[0], 0, 0);
+    g.globalAlpha = el > end + 12 ? Math.max(0, 1 - (el - end - 12) / 1.5) : 1;
+    let budget = el * 16, y = m + fs * 1.3;
+    lines.forEach(([s, col, k], i) => {
+      const n = Math.max(0, Math.min(s.length, Math.floor(budget))); budget -= s.length;
+      g.save(); g.translate(m + fs * (i ? 1 : .8), y); g.rotate((i % 2 ? -.008 : .006)); text(s.slice(0, n), 0, 0, col, "left", `${fs * k}px 'Reenie Beanie', cursive`); g.restore();
+      if (i === 1 && n === s.length){ g.strokeStyle = "rgba(236,232,220,.8)"; g.lineWidth = 2; g.beginPath(); g.moveTo(m + fs, y + fs * .45); g.lineTo(m + fs + s.length * fs * .3, y + fs * .5); g.stroke() }
+      y += fs * (i === 1 ? 1.25 : 1.05);
+    });
+    const p = Math.max(0, Math.min(1, budget / 40)), sx = W - m - Math.min(W * .2, 220), sy = m + (bb - m) * .45, sr = Math.min(W * .07, 80);
+    if (p > 0){ g.strokeStyle = "rgba(236,232,220,.85)"; g.lineWidth = 3; g.beginPath(); g.arc(sx, sy, sr, -Math.PI / 2, -Math.PI / 2 + p * 6.29); g.stroke(); g.beginPath(); g.ellipse(sx, sy, sr * 1.9, sr * .45, -.3, 0, p * 6.29); g.stroke(); if (p === 1) text("Shani ji :)", sx, sy + sr * 1.6, "#f2d16b", "center", `${fs * .8}px 'Reenie Beanie', cursive`) }
+    g.globalAlpha = 1; g.drawImage(this.S[0], 0, 0);
+    if (el > end + 14) this.t0 = t;
+  }
+});
+
+T.push({
+  name: "EBRU", light: true, plain: true, ui: ["#1f2a5a", "#c2462b"], bg: ["#efe6d2", "rgba(0,0,0,0)"],
+  desc: "Paani par rang tairakar kaagaz uthane wali marbling (ebru): neel, gerua aur kesar ki lehrein, kanghi se kheenchi hui, dheere dheere bahti.",
+  init(){ this.c = this.c || document.createElement("canvas") },
+  frame(t){
+    const c = this.c, sx = 40, sy = 40, sw = W - 80, sh = H - 210, w = 320, h = Math.max(40, Math.round(320 * sh / sw)), x = c.getContext("2d");
+    if (c.width !== w || c.height !== h){ c.width = w; c.height = h; this.img = x.createImageData(w, h) }
+    const pal = [[31, 42, 90], [239, 230, 210], [194, 70, 43], [232, 172, 64], [239, 230, 210], [58, 98, 112]], d = this.img.data;
+    for (let j = 0, o = 0; j < h; j++) for (let i = 0; i < w; i++, o += 4){
+      const u = i / w * 5, v = j / w * 5, a = u + .9 * Math.sin(v * 1.7 + t * .15) + .5 * Math.sin(v * 3.1 - t * .1 + u), b = v + .6 * Math.sin(a * 1.3 + t * .12);
+      const s = a * 2.6 + 1.1 * Math.sin(b * 2.2 + t * .08) + .22 * Math.sin(b * 16), k = ((s % 6) + 6) % 6, n = k | 0, f = k - n, A = pal[n], B = pal[(n + 1) % 6], q = f < .8 ? 0 : (f - .8) / .2;
+      d[o] = A[0] + (B[0] - A[0]) * q; d[o + 1] = A[1] + (B[1] - A[1]) * q; d[o + 2] = A[2] + (B[2] - A[2]) * q; d[o + 3] = 255;
+    }
+    x.putImageData(this.img, 0, 0); g.fillStyle = "rgba(60,40,20,.18)"; g.fillRect(sx + 5, sy + 7, sw, sh); g.imageSmoothingEnabled = true; g.drawImage(c, sx, sy, sw, sh);
+    const lw = 300, lx = sx + 24, ly = sy + sh - 80;
+    g.fillStyle = "#f4ecd8"; g.fillRect(lx, ly, lw, 110); g.strokeStyle = "#2b2418"; g.lineWidth = 1; g.strokeRect(lx + 6, ly + 6, lw - 12, 98);
+    text("Shani", lx + lw / 2, ly + 44, "#2b2418", "center", "italic 44px 'IM Fell English', serif");
+    text("marbled on water · " + new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long" }), lx + lw / 2, ly + 82, "#6a5a40", "center", "italic 15px 'IM Fell English', serif");
+  }
+});
+
+T.push({
+  name: "MATCHBOX", light: true, plain: true, ui: ["#1d3c8f", "#e2231a"], bg: ["#e8dcc0", "rgba(0,0,0,0)"],
+  desc: "Sivakasi ki maachis ki dibbi ka label: mote saade rang, zigzag border, beech me Saturn ka nishaan aur dheere ghoomti kirnein.",
+  init(){ document.fonts.load("40px 'Tiro Devanagari Hindi'").catch(() => {}) },
+  frame(t){
+    const Y = "#f6c21c", R = "#e2231a", B = "#1d3c8f", C = "#f4ead2", bw = Math.min(W - 80, (H - 210) * 1.6), bh = bw / 1.6, bx = (W - bw) / 2, by = Math.max(30, (H - 150 - bh) / 2), cx = bx + bw / 2, cy = by + bh * .6;
+    g.fillStyle = "rgba(0,0,0,.18)"; g.fillRect(bx + 8, by + 10, bw, bh);
+    g.fillStyle = R; g.fillRect(bx, by, bw, bh); g.fillStyle = C; g.fillRect(bx + 10, by + 10, bw - 20, bh - 20);
+    const z = 16, ix = bx + 14, iy = by + 14, iw = bw - 28, ih = bh - 28; g.fillStyle = B;
+    for (const [x0, y0, dx, dy, len] of [[ix, iy, 1, 0, iw], [ix, iy + ih, 1, 0, iw], [ix, iy, 0, 1, ih], [ix + iw, iy, 0, 1, ih]])
+      for (let s = 0; s < len - z / 2; s += z){ g.beginPath(); const nx = -dy, ny = dx, sg = (y0 > iy || x0 > ix) ? -1 : 1; g.moveTo(x0 + dx * s, y0 + dy * s); g.lineTo(x0 + dx * (s + z), y0 + dy * (s + z)); g.lineTo(x0 + dx * (s + z / 2) + nx * sg * z * .7 * (dy ? -1 : 1), y0 + dy * (s + z / 2) + ny * sg * z * .7); g.fill() }
+    const px = bx + 40, py = by + 40, pw = bw - 80, ph = bh - 80;
+    g.save(); g.beginPath(); g.rect(px, py, pw, ph); g.clip(); g.fillStyle = Y; g.fillRect(px, py, pw, ph);
+    g.fillStyle = "#f0a01a"; for (let k = 0; k < 24; k += 2){ const a0 = k / 24 * 6.283 + t * .05, a1 = a0 + 6.283 / 24; g.beginPath(); g.moveTo(cx, cy); g.arc(cx, cy, bw, a0, a1); g.fill() }
+    g.restore(); g.strokeStyle = B; g.lineWidth = 3; g.strokeRect(px, py, pw, ph);
+    const r = bh * .14; g.fillStyle = B; g.beginPath(); g.arc(cx, cy, r * 1.55, 0, 7); g.fill();
+    const ring = (a, b) => { g.strokeStyle = R; g.lineWidth = r * .16; g.beginPath(); g.ellipse(cx, cy, r * 1.35, r * .38, -.35, a, b); g.stroke() };
+    ring(Math.PI, Math.PI * 2); g.fillStyle = C; g.beginPath(); g.arc(cx, cy, r * .72, 0, 7); g.fill(); g.fillStyle = Y; g.fillRect(cx - r * .72, cy - r * .1, r * 1.44, r * .14); ring(0, Math.PI);
+    const rh = bh * .13; g.fillStyle = R; g.fillRect(bx + bw * .18, py + 10, bw * .64, rh);
+    text("SHANI BRAND", cx, py + 10 + rh / 2 + 2, C, "center", `800 ${rh * .62}px 'Bricolage Grotesque', sans-serif`);
+    text("शनि छाप", cx, py + rh + 10 + bh * .07, B, "center", `${bh * .07}px 'Tiro Devanagari Hindi', serif`);
+    text("SAFETY VOICE", px + 14, py + ph - 18, B, "left", `800 ${bh * .045}px 'Bricolage Grotesque', sans-serif`);
+    text("MADE IN INDIA", px + pw - 14, py + ph - 18, B, "right", `800 ${bh * .045}px 'Bricolage Grotesque', sans-serif`);
+    text("AVG. JAWAB 50", px + pw - 14, py + rh + 30, R, "right", `800 ${bh * .035}px 'Bricolage Grotesque', sans-serif`);
+  }
+});
+
+T.push({
+  name: "SUNDIAL", light: true, plain: true, ui: ["#3b3a36", "#b5651d"], bg: ["#cbc5b9", "rgba(0,0,0,0)"],
+  desc: "Patthar ki equatorial dhoop-ghadi (Jantar Mantar wali kism): har ghanta barabar 15°, parchhai abhi ke waqt par, IST ki 82.5°E rekha ke hisaab se. Raat ko so jaati hai.",
+  init(){ this.L = null; document.fonts.load("40px 'Tiro Devanagari Hindi'").catch(() => {}) },
+  geo(){ return { cx: W / 2, cy: (H - 150) * .5 + 10, R: Math.min(W * .42, (H - 150) * .4) } },
+  ang: h => (h - 12) * Math.PI / 12,   // equatorial dial: the shadow turns 15° an hour
+  frame(){
+    const { cx, cy, R } = this.geo(), dir = (a, r) => [cx + Math.sin(a) * r, cy - Math.cos(a) * r];
+    if (fresh(this)){
+      this.L = layer(); const [, x] = this.L, rnd = mulberry(5);
+      const sg = x.createRadialGradient(cx - R * .3, cy - R * .3, 0, cx, cy, R * 1.1); sg.addColorStop(0, "#e2ddd2"); sg.addColorStop(1, "#aaa395");
+      x.fillStyle = "rgba(0,0,0,.2)"; x.beginPath(); x.arc(cx + 6, cy + 10, R, 0, 7); x.fill(); x.fillStyle = sg; x.beginPath(); x.arc(cx, cy, R, 0, 7); x.fill();
+      for (let i = 0; i < 5000; i++){ const a = rnd() * 6.283, r = Math.sqrt(rnd()) * R; x.fillStyle = `rgba(${rnd() < .5 ? "60,55,45" : "255,255,250"},${rnd() * .15})`; x.fillRect(cx + Math.cos(a) * r, cy + Math.sin(a) * r, 1.5, 1.5) }
+      x.strokeStyle = "#5a554b"; x.lineWidth = 2; x.beginPath(); x.arc(cx, cy, R * .93, 0, 7); x.stroke(); x.beginPath(); x.arc(cx, cy, R * .7, 0, 7); x.stroke();
+      const rom = ["VI", "VII", "VIII", "IX", "X", "XI", "XII", "I", "II", "III", "IV", "V", "VI"];
+      for (let h = 6; h <= 18; h += .5){ const a = this.ang(h), [x1, y1] = dir(a, R * .7), [x2, y2] = dir(a, R * (h % 1 ? .78 : .93)); x.lineWidth = h % 1 ? 1 : 2; x.beginPath(); x.moveTo(x1, y1); x.lineTo(x2, y2); x.stroke();
+        if (!(h % 1)){ const [tx, ty] = dir(a, R * .815); x.font = `${R * .075}px 'IM Fell English', serif`; x.fillStyle = "#3b3a36"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(rom[h - 6], tx, ty) } }
+      x.font = `${R * .07}px 'Tiro Devanagari Hindi', serif`; x.fillStyle = "#4a463e"; x.textAlign = "center"; x.fillText("समय किसी का इंतज़ार नहीं करता", cx, cy + R * .45);
+      x.font = `italic ${R * .05}px 'IM Fell English', serif`; x.fillText("I.S.T. · 82½° E", cx, cy + R * .58);
+    }
+    g.drawImage(this.L[0], 0, 0);
+    const d = new Date(), h = d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600, day = h > 6.05 && h < 17.95;
+    if (day){ const a = this.ang(h), [tx, ty] = dir(a, R * .72), nx = Math.cos(a) * R * .03, ny = Math.sin(a) * R * .03;
+      g.fillStyle = "rgba(40,32,22,.42)"; g.shadowColor = "rgba(40,32,22,.5)"; g.shadowBlur = 8; g.beginPath(); g.moveTo(cx - nx, cy - ny); g.lineTo(tx, ty); g.lineTo(cx + nx, cy + ny); g.fill(); g.shadowBlur = 0 }
+    else { g.fillStyle = "rgba(20,24,50,.35)"; g.beginPath(); g.arc(cx, cy, R, 0, 7); g.fill() }
+    g.strokeStyle = "#8a5a2b"; g.lineWidth = 7; g.lineCap = "round"; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx, cy - R * .5); g.stroke(); g.lineCap = "butt";
+    text(day ? "dhoop ke hisaab se " + d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : "raat hai: dhoop-ghadi so rahi hai", cx, Math.min(H - 165, cy + R + 28), "#3b3a36", "center", "italic 18px 'IM Fell English', serif");
+  }
+});
+
+T.push({
+  name: "VALVE RADIO", plain: true, ui: ["#ffcf7a", "#7cff9a"], bg: ["#1c110a", "rgba(0,0,0,0)"],
+  desc: "Purana valve radio: kapde ki jaali, peeli roshni wala dial jis par Radar, Shiori, Shani, Vettly, Market stations hain, sui dheere ghoomti, aur hara 'magic eye'.",
+  init(){ this.L = null },
+  geo(){ const w = Math.min(W - 80, (H - 170) * 1.5), h = w / 1.5; return { x: (W - w) / 2, y: Math.max(20, (H - 150 - h) / 2), w, h } },
+  st: [["RADAR", 600], ["SHIORI", 800], ["SHANI", 1000], ["VETTLY", 1220], ["MARKET", 1450]],
+  frame(t){
+    const { x: bx, y: by, w: bw, h: bh } = this.geo(), dx = bx + bw * .08, dy = by + bh * .66, dw = bw * .84, dh = bh * .17, fx = f => dx + 20 + (f - 530) / 1070 * (dw - 40);
+    if (fresh(this)){
+      this.L = layer(); const [, x] = this.L, r = mulberry(9);
+      x.fillStyle = "#4a2c16"; x.beginPath(); x.roundRect(bx, by, bw, bh, 26); x.fill(); x.save(); x.clip();
+      for (let i = 0; i < 90; i++){ const yy = by + r() * bh, a = 2 + r() * 6; x.strokeStyle = `rgba(${r() < .5 ? "30,15,5" : "120,70,35"},${.15 + r() * .25})`; x.lineWidth = 1 + r() * 2; x.beginPath(); for (let xx = bx; xx <= bx + bw; xx += 8) x.lineTo(xx, yy + Math.sin(xx / 60 + i) * a); x.stroke() }
+      x.restore();
+      const gx = bx + bw * .08, gy = by + bh * .08, gw = bw * .84, gh = bh * .5; x.fillStyle = "#9c8460"; x.beginPath(); x.roundRect(gx, gy, gw, gh, 60); x.fill(); x.save(); x.clip();
+      for (let i = gx; i < gx + gw; i += 4){ x.strokeStyle = i % 8 ? "rgba(60,40,20,.35)" : "rgba(220,200,160,.25)"; x.beginPath(); x.moveTo(i, gy); x.lineTo(i, gy + gh); x.stroke() }
+      for (let j = gy; j < gy + gh; j += 4){ x.strokeStyle = j % 8 ? "rgba(60,40,20,.3)" : "rgba(220,200,160,.2)"; x.beginPath(); x.moveTo(gx, j); x.lineTo(gx + gw, j); x.stroke() }
+      x.restore(); x.fillStyle = "#c9a45a"; x.fillRect(bx + bw / 2 - 90, gy + gh - 34, 180, 24); x.fillStyle = "#3a2410"; x.font = "700 13px 'Space Mono', monospace"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText("SHANI · 5 VALVE", bx + bw / 2, gy + gh - 22);
+    }
+    g.drawImage(this.L[0], 0, 0);
+    const dg = g.createLinearGradient(0, dy, 0, dy + dh); dg.addColorStop(0, "#f9d37e"); dg.addColorStop(1, "#d98d32");
+    g.shadowColor = "rgba(255,190,90,.7)"; g.shadowBlur = 30; g.fillStyle = dg; g.beginPath(); g.roundRect(dx, dy, dw, dh, 10); g.fill(); g.shadowBlur = 0;
+    g.strokeStyle = "#5a3414"; g.lineWidth = 1;
+    for (let f = 550; f <= 1600; f += 10){ const X = fx(f), L = f % 100 ? 6 : 14; g.beginPath(); g.moveTo(X, dy + 6); g.lineTo(X, dy + 6 + L); g.stroke(); if (!(f % 200)) text(String(f), X, dy + 30, "#5a3414", "center", "11px 'Space Mono', monospace") }
+    this.st.forEach(([n, f]) => text(n, fx(f), dy + dh - 16, "#3a1f0a", "center", "700 13px 'Space Mono', monospace"));
+    const f = 1020 + 430 * Math.sin(t * .11) + 50 * Math.sin(t * .37), nx = fx(f), near = Math.min(...this.st.map(s => Math.abs(s[1] - f)));
+    g.strokeStyle = "#c01515"; g.lineWidth = 3; g.beginPath(); g.moveTo(nx, dy + 2); g.lineTo(nx, dy + dh - 2); g.stroke();
+    const ex = bx + bw * .85, ey = by + bh * .2, er = bh * .06, gap = .15 + Math.min(1, near / 70) * 1.3;
+    g.fillStyle = "#111"; g.beginPath(); g.arc(ex, ey, er + 4, 0, 7); g.fill();
+    g.fillStyle = "#4dff7a"; g.shadowColor = "#4dff7a"; g.shadowBlur = 14; g.beginPath(); g.moveTo(ex, ey); g.arc(ex, ey, er, -Math.PI / 2 + gap / 2, -Math.PI / 2 - gap / 2 + 6.283); g.fill(); g.shadowBlur = 0;
+    g.fillStyle = "#0a2a12"; g.beginPath(); g.arc(ex, ey, er * .3, 0, 7); g.fill();
+    for (const [kx, rot] of [[bx + bw * .2, f / 90], [bx + bw * .8, t * .2]]){ const ky = by + bh * .92; const kg = g.createRadialGradient(kx - 6, ky - 6, 2, kx, ky, 30); kg.addColorStop(0, "#6a4a2a"); kg.addColorStop(1, "#1e1208"); g.fillStyle = kg; g.beginPath(); g.arc(kx, ky, 26, 0, 7); g.fill();
+      g.strokeStyle = "rgba(255,220,160,.4)"; g.lineWidth = 2; g.beginPath(); g.moveTo(kx, ky); g.lineTo(kx + Math.cos(rot) * 22, ky + Math.sin(rot) * 22); g.stroke() }
+    if (near < 25) text("♪ " + this.st.find(s => Math.abs(s[1] - f) === near)[0], bx + bw / 2, by + bh * .92, "#ffcf7a", "center", "700 14px 'Space Mono', monospace");
+  }
+});
+
+T.push({
+  name: "PANCHANG", plain: true, ui: ["#f3e9c6", "#e8a33d"], bg: ["#0a0e22", "rgba(40,50,110,.35)"],
+  desc: "Aaj ka chaand asli shakal me (taarikh se ganit karke), saath me tithi, paksh, kitna roshan hai aur poornima kitne din door. Ye ausat ganit hai, panchang se ±1 din ho sakta hai.",
+  init(){ this.L = null; document.fonts.load("40px 'Tiro Devanagari Hindi'").catch(() => {}) },
+  frame(t){
+    const R = Math.min(W * .2, (H - 150) * .34), cx = W * .34, cy = (H - 150) * .5 + 10;
+    if (fresh(this)){
+      this.L = layer(); const [, x] = this.L, r = mulberry(21);
+      for (let i = 0; i < 500; i++){ x.fillStyle = `rgba(255,250,230,${r() * .7})`; x.fillRect(r() * W, r() * H, r() < .1 ? 2 : 1, r() < .1 ? 2 : 1) }
+      const [mc, m] = (() => { const c = document.createElement("canvas"); c.width = c.height = R * 2; return [c, c.getContext("2d")] })();
+      const mg = m.createRadialGradient(R * .8, R * .8, 0, R, R, R); mg.addColorStop(0, "#f6f0dc"); mg.addColorStop(1, "#cfc6a8"); m.fillStyle = mg; m.beginPath(); m.arc(R, R, R, 0, 7); m.fill(); m.save(); m.clip();
+      // the real seas, roughly where they sit: Imbrium, Serenitatis, Tranquillitatis, Crisium, Procellarum, Nubium, Fecunditatis
+      for (const [a, b, s] of [[.36, .3, .16], [.57, .32, .09], [.64, .46, .1], [.82, .37, .055], [.22, .5, .17], [.45, .66, .08], [.74, .58, .07]])
+        for (let i = 0; i < 26; i++){ const px = R * 2 * (a + (r() - .5) * s * 1.3), py = R * 2 * (b + (r() - .5) * s * 1.3), pr = R * 2 * s * (.3 + r() * .4), sg = m.createRadialGradient(px, py, 0, px, py, pr); sg.addColorStop(0, "rgba(110,106,92,.16)"); sg.addColorStop(1, "rgba(110,106,92,0)"); m.fillStyle = sg; m.fillRect(px - pr, py - pr, pr * 2, pr * 2) }
+      for (let i = 0; i < 40; i++){ const q = r() * R * .035 + 1; m.strokeStyle = "rgba(90,85,70,.12)"; m.beginPath(); m.arc(r() * R * 2, r() * R * 2, q, 0, 7); m.stroke() }
+      m.fillStyle = "rgba(255,255,250,.5)"; m.beginPath(); m.arc(R * 2 * .44, R * 2 * .86, R * .03, 0, 7); m.fill();   // Tycho
+      m.restore(); this.moon = mc;
+    }
+    g.drawImage(this.L[0], 0, 0);
+    const SYN = 29.530588853, age = (((Date.now() - Date.UTC(2000, 0, 6, 18, 14)) / 864e5) % SYN + SYN) % SYN, p = age / SYN, illum = (1 - Math.cos(p * 6.283)) / 2;
+    const halo = g.createRadialGradient(cx, cy, R, cx, cy, R * 2.2); halo.addColorStop(0, `rgba(240,230,190,${.12 * illum})`); halo.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = halo; g.fillRect(0, 0, W, H);
+    g.drawImage(this.moon, cx - R, cy - R);
+    const wax = p < .5, k = Math.cos(p * 6.283) * (wax ? 1 : -1), limb = wax ? -1 : 1; g.fillStyle = "rgba(6,8,22,.9)"; g.beginPath();
+    for (let i = 0; i <= 60; i++){ const y = -R + 2 * R * i / 60, s = Math.sqrt(Math.max(0, 1 - (y / R) ** 2)); g.lineTo(cx + limb * R * s * 1.004, cy + y) }
+    for (let i = 60; i >= 0; i--){ const y = -R + 2 * R * i / 60, s = Math.sqrt(Math.max(0, 1 - (y / R) ** 2)); g.lineTo(cx + k * R * s, cy + y) }
+    g.fill();
+    const TITHI = ["प्रतिपदा", "द्वितीया", "तृतीया", "चतुर्थी", "पंचमी", "षष्ठी", "सप्तमी", "अष्टमी", "नवमी", "दशमी", "एकादशी", "द्वादशी", "त्रयोदशी", "चतुर्दशी"];
+    const idx = Math.floor(p * 30), n = idx % 15, name = n === 14 ? (idx < 15 ? "पूर्णिमा" : "अमावस्या") : TITHI[n], toFull = ((.5 - p + 1) % 1) * SYN, tx = W * .62, fs = Math.min(64, W * .06);
+    text(hindiDate(), tx, cy - fs * 1.9, "#e8a33d", "left", `${fs * .4}px 'Tiro Devanagari Hindi', serif`);
+    text(name, tx, cy - fs * .7, "#f3e9c6", "left", `${fs * 1.3}px 'Tiro Devanagari Hindi', serif`);
+    text(idx < 15 ? "शुक्ल पक्ष" : "कृष्ण पक्ष", tx, cy + fs * .5, "#e8a33d", "left", `${fs * .5}px 'Tiro Devanagari Hindi', serif`);
+    text("चाँद " + Math.round(illum * 100) + "% रोशन · पूर्णिमा " + (toFull < 1 ? "आज" : Math.round(toFull) + " दिन में"), tx, cy + fs * 1.3, "rgba(243,233,198,.75)", "left", `${fs * .34}px 'Tiro Devanagari Hindi', serif`);
+    text("AUSAT GANIT · ±1 DIN", tx, cy + fs * 2, "rgba(243,233,198,.4)", "left", "500 11px 'IBM Plex Mono', monospace");
+  }
+});
+
+T.push({
+  name: "IKAT", light: true, plain: true, ui: ["#7a1f2b", "#1e3a5f"], bg: ["#efe5d0", "rgba(0,0,0,0)"],
+  desc: "Hathkarghe par bunta Pochampally ikat: ek ek dhaaga aage badhta hai, dhundhle kinaaron wale heere banate hue, aur shuttle aar-paar daudta hai.",
+  init(){ this.L = null },
+  frame(t, dt){
+    const x0 = 60, x1 = W - 60, yt = 50, yb = H - 170, rh = 5, N = Math.floor((yb - yt) / rh);
+    if (fresh(this)){ this.L = layer(); this.row = 0; this.acc = 0; this.hold = 0; const [, x] = this.L;
+      for (let i = x0; i < x1; i += 3){ x.fillStyle = (i / 3) % 2 ? "rgba(122,31,43,.35)" : "rgba(30,58,95,.25)"; x.fillRect(i, yt - 30, 1.4, yb - yt + 30) } }
+    const [, x] = this.L, col = ["#7a1f2b", "#efe5d0", "#1e3a5f", "#d99a2b"];
+    this.acc += dt * 10;
+    while (this.acc >= 1 && this.row < N){
+      this.acc--; const r = mulberry(this.row + 1), jit = (r() - .5) * 9, y = yb - (this.row + 1) * rh, vy = (this.row * rh) % 120 - 60;
+      for (let i = x0; i < x1; i += 3){ const u = ((i - x0 + jit) % 120 + 120) % 120 - 60, d = Math.abs(u) + Math.abs(vy) + (r() - .5) * 5, band = (this.row + 2) % 48 < 4;   // gold stripes fall in the gaps between diamond rows
+        x.fillStyle = band ? col[3] : d < 16 ? col[0] : d < 30 ? col[1] : d < 40 ? col[2] : d < 52 ? col[1] : col[0]; x.globalAlpha = .82 + r() * .18; x.fillRect(i, y, 3, rh - .6) }
+      x.globalAlpha = 1; this.row++;
+    }
+    if (this.row >= N && (this.hold += dt) > 8) this.L = null;
+    g.drawImage(this.L ? this.L[0] : layer()[0], 0, 0);
+    const y = yb - this.row * rh - 4, sx = x0 + (x1 - x0) * (.5 + .5 * Math.sin(t * 3));
+    g.strokeStyle = "#6b4a2a"; g.lineWidth = 6; g.beginPath(); g.moveTo(x0 - 20, y - 6); g.lineTo(x1 + 20, y - 6); g.stroke();
+    g.fillStyle = "#8a5a2b"; g.beginPath(); g.ellipse(sx, y - 6, 34, 7, 0, 0, 7); g.fill(); g.fillStyle = "#d99a2b"; g.fillRect(sx - 10, y - 8, 20, 4);
+    g.fillStyle = "#3a2a1c"; g.fillRect(x0 - 30, yb + 4, x1 - x0 + 60, 16);
+    text("POCHAMPALLY IKAT · ROW " + this.row + "/" + N, W - 60, yb + 40, "#3a2a1c", "right", "500 12px 'IBM Plex Mono', monospace");
+  }
+});
+
 // ── switcher ──
 const EVERY = 60000;   // a new look every minute
 let cur = 0, auto = true, nextAt = 0, fade = 0;
