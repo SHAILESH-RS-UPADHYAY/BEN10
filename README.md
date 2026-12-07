@@ -14,6 +14,7 @@ ben10/
 │   ├── app/               Capacitor shell that packages hud.html as the Android app
 │   ├── tests/             checks that need no network
 │   └── data/              runtime files, never committed: audit log, sign-ins, paper portfolio, built APK
+├── docs/                  ROADMAP.md: the plan for Shani's next phases
 ├── extension/             the first BEN10 idea, a Chrome extension stub
 └── .github/workflows/     CI that builds the APK and runs the Python checks
 ```
