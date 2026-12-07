@@ -18,8 +18,10 @@ import links  # Shani's own tools; the HUD's market ticker reuses its Yahoo char
 HERE = pathlib.Path(__file__).parent
 WORKDIR = os.environ.get("SHANI_WORKDIR", r"C:\Users\DELL\project")  # sees all projects
 TOKEN = os.environ.get("SHANI_TOKEN") or exit("Set SHANI_TOKEN first")
-LOG = HERE / "audit.log"
-MCP = HERE / "mcp.json"  # written here so it always points at this Python and this folder
+DATA = HERE / "data"  # runtime files only (gitignored): audit log, MCP config, the built APK
+DATA.mkdir(exist_ok=True)
+LOG = DATA / "audit.log"
+MCP = DATA / "mcp.json"  # written here so it always points at this Python and this folder
 MCP.write_text(json.dumps({"mcpServers": {"links": {"command": sys.executable, "args": [str(HERE / "links.py")]}}}))
 TRUSTED = [ipaddress.ip_network(n) for n in ("127.0.0.0/8", "::1/128", "100.64.0.0/10")]  # this laptop, Tailscale
 RUNNING = {}  # pid -> Popen of every request still working, so /stop can end them
@@ -61,12 +63,12 @@ NO_CACHE = {"Cache-Control": "no-cache"}  # browsers must re-check, or an update
 
 @app.get("/")
 def hud():
-    return FileResponse(HERE / "hud.html", headers=NO_CACHE)
+    return FileResponse(HERE / "web" / "hud.html", headers=NO_CACHE)
 
 
 @app.get("/templates")
 def templates():
-    return FileResponse(HERE / "templates.html", headers=NO_CACHE)
+    return FileResponse(HERE / "web" / "templates.html", headers=NO_CACHE)
 
 
 @app.post("/ask")
@@ -146,7 +148,7 @@ def screen(x_token: str = Header(None)):
 
 @app.get("/shani.apk")
 def apk():  # holds no secrets (the token is typed in on the phone), so it needs no token to download
-    f = HERE / "shani.apk"
+    f = DATA / "shani.apk"
     if not f.exists():
         raise HTTPException(404, "APK abhi bana nahi")
     return FileResponse(f, media_type="application/vnd.android.package-archive", filename="shani.apk")

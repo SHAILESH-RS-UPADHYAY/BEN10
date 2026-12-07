@@ -1,5 +1,7 @@
-"""Checks the money maths in links.py without the network:  python shani/test_market.py"""
-import datetime
+"""Checks the money maths in links.py without the network:  python shani/tests/test_market.py"""
+import datetime, pathlib, sys
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))  # shani/, where links.py lives
 
 from links import IST, fill, market_open, rsi, sma, ticker
 

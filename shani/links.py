@@ -11,7 +11,9 @@ import httpx
 from mcp.server.mcpserver import MCPServer
 
 PROJECTS = pathlib.Path(os.environ.get("SHANI_WORKDIR", r"C:\Users\DELL\project"))
-SESSION = pathlib.Path(__file__).with_name(".shiori-session.json")  # Shiori sign-in (gitignored)
+DATA = pathlib.Path(__file__).with_name("data")  # runtime files (gitignored)
+DATA.mkdir(exist_ok=True)
+SESSION = DATA / ".shiori-session.json"  # Shiori sign-in
 VETTLY = "http://127.0.0.1:8766"
 JOB = "title,employer,location,apply_url,companies(name)"
 
@@ -227,7 +229,7 @@ def vettly_topics() -> list[dict]:
 
 # ── Share market: real NSE/BSE prices (Yahoo), PAPER trading only. No broker is connected: no real order can exist. ──
 
-PAPER = pathlib.Path(__file__).with_name("paper.json")  # the virtual portfolio (gitignored)
+PAPER = DATA / "paper.json"  # the virtual portfolio
 START_CASH = 100_000
 IST = datetime.timezone(datetime.timedelta(hours=5, minutes=30))
 

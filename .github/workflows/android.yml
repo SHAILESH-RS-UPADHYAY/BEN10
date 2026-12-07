@@ -1,10 +1,10 @@
 name: Android
 
 # Builds Shani's APK on GitHub's Ubuntu runner, which ships the Android SDK and JDK 21 (Shiori's recipe),
-# so the laptop needs no Android Studio. Fetch it with:  gh run download -n shani-apk -D shani
+# so the laptop needs no Android Studio. Fetch it with:  gh run download -n shani-apk -D shani/data
 on:
   push:
-    paths: [shani/hud.html, 'shani/app/**', .github/workflows/android.yml]
+    paths: [shani/web/hud.html, 'shani/app/**', .github/workflows/android.yml]
   workflow_dispatch:
 
 permissions:
