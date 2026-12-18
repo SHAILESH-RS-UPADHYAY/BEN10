@@ -11,9 +11,12 @@ Each adapted file says at the top which OpenJarvis file it came from and what wa
 | Shani file | Adapted from | Phase |
 |---|---|---|
 | `shani/redact.py` | `security/credential_stripper.py`, secret patterns in `security/taint.py` | 0 |
+| `shani/guard/injection.py` | `security/injection_scanner.py` (patterns) | 1 |
+| `shani/guard/audit.py` | `security/audit.py` (hash-chain idea, rewritten) | 1 |
+| `shani/guard/state.py` | `agents/loop_guard.py` (idea), `security/taint.py` (session taint idea) | 1 |
+| `shani/guard/approvals.py` | `tools/approval_store.py` (queue idea, rewritten) | 1 |
 
-Files planned for later phases (taint tracking, injection scanner, hash-chained audit log, approval store,
-loop guard, scheduler, memory extractor, Gmail sync, hybrid search) will be added to this table as they land.
+Files planned for later phases (scheduler, memory extractor, Gmail sync, hybrid search) will be added to this table as they land.
 
 Unless the license requires otherwise, OpenJarvis is distributed on an "AS IS" basis, without warranties or
 conditions of any kind.

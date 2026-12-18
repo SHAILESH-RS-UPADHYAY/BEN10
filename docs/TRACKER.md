@@ -2,7 +2,7 @@
 
 Ye file batati hai ki Shani pe kya kaam ho chuka hai, kis commit me, aur aage kya karna hai. Kaam Claude Duet (claude.ai) me shuru hua. Agar laptop pe Claude Code se aage badhana ho, use pehle ye file, phir `CLAUDE.md` aur `docs/SHANI_PLAN.md` padhwao, aur bolo "Phase N se aage badho".
 
-**Abhi kahan:** Phase 0 ho gaya. Agla: Phase 1 (Safety core).
+**Abhi kahan:** Phase 0 aur 1 ho gaye. Agla: Phase 2 (Tez dimaag, chalu session).
 
 ## Shailesh ke niyam (har phase me)
 
@@ -17,9 +17,9 @@ Ye file batati hai ki Shani pe kya kaam ho chuka hai, kis commit me, aur aage ky
 
 | Phase | Kya | Haal | Commit |
 |---|---|---|---|
-| 0 | Neev saaf (foundation) | ho gaya | dekho neeche |
-| 1 | Safety core | agla | |
-| 2 | Tez dimaag (chalu session) | | |
+| 0 | Neev saaf (foundation) | ho gaya | b919e9f |
+| 1 | Safety core | ho gaya | dekho neeche |
+| 2 | Tez dimaag (chalu session) | agla | |
 | 3 | Poora laptop (Windows-MCP + Chrome) | | |
 | 4 | Phone se poora laptop | | |
 | 5 | Background me apne aap kaam | | |
@@ -53,3 +53,26 @@ Baaki: kuch nahi.
 Atka: kuch nahi.
 
 Note: "kuch bhi kholo" (volume, apps, settings) seedha command se, Phase 3 me jod diya (Shailesh ka 19 Dec ka kehna).
+
+### Phase 1: Safety core (19 Dec 2026)
+
+Research: Claude Code hooks docs (PreToolUse/PostToolUse JSON, exit 2, `"onFailure": "block"` v2.1.295+), openjarvis ke
+security files (injection scanner, audit hash chain, approval store, loop guard, taint), prompt injection pe papers jo ROADMAP me hain.
+
+Kiya:
+- `shani/guard/`: `hook.py` (Claude Code hook), `rules.py` (hara/peela/laal/kabhi nahi), `injection.py` (Hinglish bhi),
+  `state.py` (session taint + loop guard), `audit.py` (SQLite hash chain, secrets chhupe), `approvals.py` (queue + scrypt PIN, 5 galat = 15 min lock).
+- `server.py`: har `claude -p` ke saath `--settings data/settings.json` (hook, fail closed), naye routes `GET /approvals`,
+  `POST /approvals/{id}`, `GET /audit`. Approval sirf laptop ya Tailscale se. System prompt me niyam.
+- HUD (`hud.html`): approval dialog, har 3 sec check; laal pe PIN box. Design wahi, sirf ek dialog joda (APK bhi CI se naya banega).
+- Taint: web page, mail, Chrome page padhne ke baad us session ke peele kaam laal (PIN) ho jaate hain.
+- Tests: `test_guard.py` (rules, scan, audit tamper, PIN, lockout, loop, hook end-to-end) aur `test_redteam.py`
+  (`docs/REDTEAM.md` ki list). 42 tests pass.
+- Per-device tokens Phase 4 me shift kiye (plan update).
+
+Kharcha: ₹0 (sirf Python stdlib: sqlite3, hashlib.scrypt).
+
+Laptop pe karna (pull ke baad): `python shani/guard/approvals.py set-pin` (6-12 digit PIN). Claude Code v2.1.295+ chahiye (`claude --version`).
+
+Baaki: Telegram pe approval notification Phase 4 me.
+Atka: kuch nahi.

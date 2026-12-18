@@ -47,7 +47,7 @@ The full plan, with the tools and cost for each step, is in [docs/SHANI_PLAN.md]
 | Phase | |
 |---|---|
 | 0 | Foundation: lint, tests, secret scan, secrets in Windows Credential Manager ✅ |
-| 1 | Safety core: a guard on every tool call, phone approvals with a PIN, a tamper-evident audit log |
+| 1 | Safety core: a guard on every tool call, phone approvals with a PIN, a tamper-evident audit log ✅ |
 | 2 | One live Claude Code session instead of a new process per question |
 | 3 | The whole laptop: apps, Chrome, terminal, screen (Windows-MCP, Claude in Chrome) |
 | 4 | Phone control: Telegram channel, Claude Remote Control, the Shani app |
@@ -75,7 +75,7 @@ flowchart LR
   Phone -- Tailscale, never the open internet --> SRV
 ```
 
-The guard hook, Telegram and Remote Control arrive in phases 1 to 4.
+The guard hook is live. Telegram and Remote Control arrive in phase 4.
 
 ## Run it
 
@@ -98,7 +98,29 @@ The server then serves it at `/shani.apk`. The phone reaches the laptop over Tai
 
 ## Security
 
-- Every request needs the token in the `X-Token` header.
+**The guard.** Every tool call Claude Code makes for Shani goes through `shani/guard/hook.py` first:
+
+| | What | How it's approved |
+|---|---|---|
+| Green | reading, opening apps and Chrome, search, edits inside your projects, `git status` | runs, and is logged |
+| Yellow | installs, `git push`, stopping apps, writes outside your projects, clicks and typing in a page | one tap on the HUD or phone |
+| Red | deletes, registry and system settings, secrets, download-and-run | your PIN |
+| Never | payments, trade orders, switching off Defender or the firewall, password stores, the audit log | nobody can approve it |
+
+Once Shani has read a web page, a mail or a job post in a session, yellow becomes red, because that text may be trying to
+steer her. The hook fails closed: if it crashes or hangs, the call is blocked. Every decision goes into
+`shani/data/audit.db`, a hash-chained log where an edited or deleted row shows up (`GET /audit`). The tricks it's
+tested against are in [docs/REDTEAM.md](docs/REDTEAM.md).
+
+Set your PIN once on the laptop:
+
+```powershell
+python shani/guard/approvals.py set-pin
+```
+
+**The rest:**
+
+- Every request needs the token in the `X-Token` header. Approvals are only taken from the laptop or over Tailscale.
 - Requests from the laptop itself or over Tailscale run with full power. Plain Wi-Fi requests, whose token could be
   sniffed, get web search and Shani's own tools only.
 - Never expose the server with `tailscale funnel` or any public tunnel.
@@ -116,11 +138,12 @@ BEN10/
 │   ├── links.py         MCP server: RADAR, Shiori, Vettly, market, paper trading
 │   ├── config.py        settings and secret() (Credential Manager, then env)
 │   ├── redact.py        hides keys and tokens before anything is logged
+│   ├── guard/           the hook, rules, prompt-injection scan, approvals + PIN, hash-chained audit
 │   ├── web/             the voice HUD and the looks gallery
 │   ├── app/             Capacitor shell for the Android app
 │   ├── tests/           offline tests (pytest)
 │   └── data/            runtime files, never committed
-├── docs/                SHANI_PLAN.md, TRACKER.md, ROADMAP.md
+├── docs/                SHANI_PLAN.md, TRACKER.md, ROADMAP.md, REDTEAM.md
 ├── extension/           the first BEN10 idea, a Chrome extension stub
 └── .github/workflows/   tests + secret scan, Android build
 ```

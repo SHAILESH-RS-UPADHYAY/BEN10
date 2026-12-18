@@ -9,7 +9,7 @@ The full plan is `docs/SHANI_PLAN.md`. Older research is in `docs/ROADMAP.md`.
 - One clean commit per phase, pushed to `main`. Subject: one short, plain line. Body: 2-3 lines.
 - Before each phase: research it (web, docs, Context7 for libraries) and list the skills/MCPs to use. The plan names them per phase.
 - Check what's already installed (skills, plugins, MCP servers) before adding anything. Ask Shailesh before installing anything on his laptop.
-- Run `ruff check .` and `pytest` before committing. CI also runs a gitleaks secret scan.
+- Run `ruff check .` and `pytest` before committing. A new risky tool or trick gets a rule in `shani/guard/rules.py` and a case in `shani/tests/test_redteam.py`. CI also runs a gitleaks secret scan.
 - After each phase, add an entry to `docs/TRACKER.md`.
 
 ## Hard limits (from Shailesh, keep them in code too)
@@ -25,4 +25,5 @@ The full plan is `docs/SHANI_PLAN.md`. Older research is in `docs/ROADMAP.md`.
 ## Layout
 
 `shani/server.py` (FastAPI, port 8010), `shani/links.py` (MCP tools), `shani/config.py`, `shani/redact.py`,
+`shani/guard/` (hook, rules, approvals, audit; every tool call passes it, see README > Security),
 `shani/web/` (HUD), `shani/app/` (Android shell), `shani/tests/`, `shani/data/` (runtime, gitignored).

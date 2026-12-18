@@ -294,6 +294,19 @@ select option{background:var(--bg)}
   </section>
 </div>
 
+<!-- guard approvals: a risky tool call waits here for a tap (yellow) or the PIN (red) -->
+<dialog id="ask" aria-labelledby="askTitle" style="max-width:min(92vw,520px);border:1px solid #3a4a5e;border-radius:12px;background:#0d1520;color:#e6eef8;padding:20px;font:15px/1.45 system-ui,sans-serif">
+  <h2 id="askTitle" style="margin:0 0 6px;font-size:17px">Shani ko approval chahiye</h2>
+  <p id="askLevel" style="margin:0 0 10px;font-size:13px;color:#9fb0c4"></p>
+  <pre id="askDetail" style="white-space:pre-wrap;word-break:break-word;background:#060b12;border:1px solid #233142;border-radius:8px;padding:10px;max-height:40vh;overflow:auto;font:13px/1.4 ui-monospace,monospace;margin:0 0 12px"></pre>
+  <label id="askPinRow" style="display:none;margin:0 0 12px;font-size:13px">PIN <input id="askPin" type="password" inputmode="numeric" autocomplete="off" style="margin-left:8px;padding:8px;width:9em;background:#060b12;color:#e6eef8;border:1px solid #3a4a5e;border-radius:6px"></label>
+  <p id="askErr" role="alert" style="margin:0 0 10px;color:#ff8a8a;font-size:13px"></p>
+  <div style="display:flex;gap:10px;justify-content:flex-end">
+    <button id="askNo" style="min-height:44px;padding:0 18px;border-radius:8px;border:1px solid #3a4a5e;background:transparent;color:#e6eef8">Mana karo</button>
+    <button id="askYes" style="min-height:44px;padding:0 18px;border-radius:8px;border:0;background:#38d6f5;color:#06121c;font-weight:600">Haan, karo</button>
+  </div>
+</dialog>
+
 <script>
 const $ = s => document.querySelector(s);
 const SVG = "http://www.w3.org/2000/svg";
@@ -578,6 +591,34 @@ if (native) $("#hint").textContent = "reactor dabao aur bolo";
 $("#host").textContent = hostOf();
 log("sys", "SHANI CORE ONLINE · links: Radar · Shiori · Vettly · Market", true);
 if (!token || (native && !API)) setup(); else poll();
+
+// ── guard approvals: ask the server every 3 s whether a tool call is waiting for Shailesh ──
+let asking = null;
+async function checkApprovals(){
+  if (!token || asking) return;
+  try {
+    const r = await call("/approvals");
+    if (!r.ok) return;
+    const next = (await r.json()).pending[0];
+    if (!next) return;
+    asking = next;
+    $("#askLevel").textContent = next.level === "red" ? "Laal: PIN se hi hoga · " + next.reason : "Peela: ek tap · " + next.reason;
+    $("#askDetail").textContent = next.detail;
+    $("#askPinRow").style.display = next.level === "red" ? "block" : "none";
+    $("#askPin").value = ""; $("#askErr").textContent = "";
+    $("#ask").showModal();
+  } catch {}
+}
+async function answer(approve){
+  if (!asking) return;
+  const r = await call("/approvals/" + asking.id, { method: "POST", body: JSON.stringify({ approve, pin: $("#askPin").value }) });
+  if (!r.ok){ $("#askErr").textContent = (await r.json()).detail || "Nahi hua"; return; }
+  $("#ask").close(); asking = null; checkApprovals();
+}
+$("#askYes").onclick = () => answer(true);
+$("#askNo").onclick = () => answer(false);
+$("#ask").addEventListener("cancel", e => e.preventDefault());   // Esc doesn't dismiss: answer yes or no
+setInterval(checkApprovals, 3000);
 </script>
 </body>
 </html>

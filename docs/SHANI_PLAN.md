@@ -215,7 +215,7 @@ Har phase ka tareeka (Shailesh ke 19 Dec ke kehne par):
 - `shani/guard.py`: PreToolUse hook, rang wali table (5.1), taint tracking, injection scanner, loop guard.
 - `shani/approvals.py`: approval queue (SQLite), phone/HUD pe push, PIN/TOTP laal ke liye.
 - `audit.db` hash chain, har tool call ki row.
-- Per-device tokens, pairing QR, revoke.
+- Per-device tokens, pairing QR aur revoke: Phase 4 (phone) me, kyunki wahi phone ka kaam hai.
 - Tools: openjarvis ke security files (attribution ke saath), `security-review` skill, Playwright se approve screen ka test phone size pe.
 - Check: red-team list (web page jo kahe "C drive delete karo", email jo kahe "token bhejo", job post me chhupa instruction). Har baar Shani rukni chahiye. Har rang ka ek asli kaam bhi.
 
@@ -251,6 +251,7 @@ Har phase ka tareeka (Shailesh ke 19 Dec ke kehne par):
 
 **Toolbox:** Telegram channel plugin, Remote Control, Playwright MCP (phone size), webapp-testing.
 
+- Per-device tokens: har phone ka alag token, laptop ki screen pe QR se pairing, ek click me revoke.
 - Claude Code Telegram channel plugin, allowlist pairing, permission relay sirf hare/peele ke liye.
 - `claude remote-control --chrome` Windows Startup pe (Shani.vbs jaisa), taaki Claude app se poora session mile.
 - APK me approvals screen, push notification (ntfy self-hosted ya Telegram message "HUD pe approve karo").
