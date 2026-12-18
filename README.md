@@ -39,6 +39,8 @@ Four things, in this order:
 | Market | NSE/BSE quotes with SMA, RSI and returns, plus paper trading with virtual cash. |
 | Open anything | "volume 40%", "Chrome kholo", "terminal kholo", "WiFi settings", "Downloads kholo", "gaana roko", "brightness 60", "lock karo": done instantly from the laptop or Tailscale, no tokens spent (`shani/system.py`). |
 | Whole laptop | Claude in Chrome for the web with your sign-ins, and Windows-MCP for clicks, typing and reading the screen once you turn it on. |
+| Chores | Scheduled jobs that run by themselves: laptop commands, disk/battery/temp/downloads/git checks, and your own questions for Shani. One catch-up after the laptop sleeps, quiet hours, auto-pause on repeated failure (`shani/chores.py`). |
+| Morning brief | Today's Shiori tasks, new strong RADAR matches, overnight alerts, low disk or battery, unpushed repos and the NSE open, at 08:00 on Telegram, or "brief sunao" on the HUD. Built from data, so no tokens (`shani/brief.py`). |
 | Phone screen | A live screenshot of the laptop and a kill switch. |
 | Audit log | Every request and reply, with keys and tokens hidden. |
 
@@ -53,7 +55,7 @@ The full plan, with the tools and cost for each step, is in [docs/SHANI_PLAN.md]
 | 2 | One live Claude Code session instead of a new process per question ✅ |
 | 3 | The whole laptop: apps, Chrome, terminal, screen (Windows-MCP, Claude in Chrome) ✅ |
 | 4 | Phone control: Telegram channel, Claude Remote Control, the Shani app, one token per phone ✅ |
-| 5 | Background chores and a morning brief |
+| 5 | Background chores and a morning brief ✅ |
 | 6 | Deeper RADAR, Shiori and Vettly links |
 | 7 | Interview mail checks and a private, encrypted personal data vault |
 | 8 | Claude usage per account, on the HUD |
@@ -83,9 +85,11 @@ The guard hook is live. Telegram and Remote Control arrive in phase 4.
 
 ```powershell
 pip install -r shani/requirements.txt
-$env:SHANI_TOKEN = "<a long random string>"
+python -c "import keyring; keyring.set_password('shani', 'SHANI_TOKEN', input('token: '))"   # once
 python shani/server.py
 ```
+
+(`$env:SHANI_TOKEN` works too if you skip `keyring`.)
 
 Open http://localhost:8010 and enter the token once in the ⚙ panel.
 
@@ -97,8 +101,12 @@ setx SHANI_WINDOWS_MCP 1      # restart the server after this
 ```
 
 Claude in Chrome is on by default for laptop/Tailscale requests (`setx SHANI_CHROME 0` turns it off). It needs the
-Claude extension in Chrome and Claude Code signed in with `/login`. A `Shani.vbs` shortcut in the Windows
-Startup folder can start the server hidden at login.
+Claude extension in Chrome and Claude Code signed in with `/login`.
+
+**Start at login, with chores:** `powershell -ExecutionPolicy Bypass -File shani\tasks\autostart.ps1` registers a
+Task Scheduler task that starts the server hidden when you log in and restarts it if it crashes (`-Remove` undoes it).
+The default chores are added on first start; see and change them with `python shani/chores.py list`, or
+`add brief "daily 07:30" builtin brief always`. Turn chores off with `setx SHANI_CHORES 0`.
 
 **Phone:** the app, Telegram and the Claude app (Remote Control) are all set up in [docs/PHONE.md](docs/PHONE.md).
 Each phone gets its own token (`python shani/devices.py add <name>`), and a lost one is cut off with `remove`.
@@ -149,12 +157,15 @@ python shani/guard/approvals.py set-pin
 ```
 BEN10/
 ├── shani/
-│   ├── server.py        FastAPI: HUD, /ask, /ask/stream, /stop, /approvals, /audit, /stats, /screen, /shani.apk
+│   ├── server.py        FastAPI: HUD, /ask, /ask/stream, /stop, /approvals, /audit, /chores, /brief, /stats, /screen
 │   ├── brain.py         the live Claude Code session (stream-json), resumed after restarts
 │   ├── system.py        fast laptop commands: apps, folders, settings, volume, brightness, media, lock
 │   ├── runtime.py       guard settings, MCP configs and Shani's prompt, shared by every way in
 │   ├── devices.py       one token per phone, revocable
-│   ├── notify.py        Telegram ping when the guard is waiting on you
+│   ├── notify.py        Telegram ping when the guard is waiting on you, and the brief
+│   ├── chores.py        background chores: scheduler, checks, CLI and MCP server
+│   ├── brief.py         the morning brief
+│   ├── tasks/           autostart.ps1 (Task Scheduler at login)
 │   ├── phone/           telegram.ps1 and remote-control.ps1
 │   ├── links.py         MCP server: RADAR, Shiori, Vettly, market, paper trading
 │   ├── config.py        settings and secret() (Credential Manager, then env)

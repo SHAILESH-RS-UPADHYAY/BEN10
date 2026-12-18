@@ -1,0 +1,523 @@
+"""Shani's background chores: small jobs that run on their own, on a schedule, while the server is up.
+
+A chore is one of three kinds:
+  fast     a laptop command system.py already knows ("volume 20%", "downloads kholo"): no model, no tokens
+  builtin  a check written here: disk, battery, temp, downloads, git, brief (the morning brief, see brief.py)
+  ask      a question for the limited brain (Shani's own links + web search, no shell, no files)
+
+Schedules, in the laptop's local time:
+  every 15m | every 2h | daily 08:00 | weekdays 21:00 | weekly mon 10:00 | once 2026-12-20 09:00
+
+Checks only report; none of them deletes or moves anything. A run the laptop slept through gets one catch-up run
+when it wakes, if it is less than 12 hours late; older ones are skipped (the same rule Claude Desktop uses, shorter).
+Five failures in a row pause a chore and ping you once. Pings during quiet hours (SHANI_QUIET, default 23-7) wait
+and go out in the next morning brief.
+
+    python shani/chores.py seed                 the default chores (brief 08:00, disk, battery, git)
+    python shani/chores.py list
+    python shani/chores.py add NAME "daily 09:30" fast "volume 20%"
+    python shani/chores.py run brief            run one now
+    python shani/chores.py pause NAME | resume NAME | remove NAME
+
+Also an MCP server ("chores"), so you can say "har din 9 baje brief bhejo" and the brain adds it. Adding, pausing
+and removing need your approval through the guard, because a chore keeps running after the chat ends.
+"""
+import datetime
+import json
+import os
+import pathlib
+import re
+import sqlite3
+import subprocess
+import sys
+import tempfile
+import threading
+import uuid
+from collections.abc import Callable
+from dataclasses import dataclass
+
+HERE = pathlib.Path(__file__).resolve().parent
+if str(HERE) not in sys.path:
+    sys.path.insert(0, str(HERE))
+
+import notify  # noqa: E402
+
+DATA = HERE / "data"
+KINDS = ("fast", "builtin", "ask")
+NOTIFY = ("alert", "always", "never")  # alert = only when the check finds a problem
+CATCH_UP = datetime.timedelta(hours=12)
+MAX_FAILS = 5
+DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
+
+DEFAULTS = [  # name, schedule, kind, target, notify
+    ("brief", "daily 08:00", "builtin", "brief", "always"),
+    ("disk", "daily 20:00", "builtin", "disk", "alert"),
+    ("battery", "every 15m", "builtin", "battery", "alert"),
+    ("git", "weekdays 21:30", "builtin", "git", "alert"),
+    ("downloads", "weekly sun 11:00", "builtin", "downloads", "alert"),
+]
+
+
+# ── schedules ──
+
+_EVERY = re.compile(r"^every\s+(\d+)\s*([mh])$")
+_AT = re.compile(r"^(daily|weekdays)\s+(\d{1,2}):(\d{2})$")
+_WEEKLY = re.compile(r"^weekly\s+(mon|tue|wed|thu|fri|sat|sun)\s+(\d{1,2}):(\d{2})$")
+_ONCE = re.compile(r"^once\s+(\d{4}-\d{2}-\d{2})[ t](\d{1,2}):(\d{2})$")
+
+
+def parse(spec: str) -> tuple:
+    """Check a schedule; raises ValueError with a plain message if it isn't one of the forms above."""
+    s = " ".join(spec.lower().split())
+    if m := _EVERY.match(s):
+        minutes = int(m[1]) * (60 if m[2] == "h" else 1)
+        if not 1 <= minutes <= 7 * 24 * 60:
+            raise ValueError("every: 1 minute to 7 days")
+        return ("every", minutes)
+    for rx, kind in ((_AT, None), (_WEEKLY, "weekly"), (_ONCE, "once")):
+        if m := rx.match(s):
+            hh, mm = int(m[2]), int(m[3])
+            if hh > 23 or mm > 59:
+                raise ValueError("time must be HH:MM, 00:00 to 23:59")
+            if kind == "once":
+                return ("once", datetime.datetime.fromisoformat(m[1]).replace(hour=hh, minute=mm))
+            return (kind or m[1], m[1] if kind == "weekly" else None, hh, mm)
+    raise ValueError("schedule must look like: every 15m | daily 08:00 | weekdays 21:00 | weekly mon 10:00 | once 2026-12-20 09:00")
+
+
+def next_after(spec: str, after: datetime.datetime) -> datetime.datetime | None:
+    """The first run strictly after `after`; None when a one-off has passed."""
+    p = parse(spec)
+    if p[0] == "every":
+        return after + datetime.timedelta(minutes=p[1])
+    if p[0] == "once":
+        return p[1] if p[1] > after else None
+    kind, day, hh, mm = p
+    t = after.replace(hour=hh, minute=mm, second=0, microsecond=0)
+    for _ in range(8):
+        ok = (kind == "daily" or (kind == "weekdays" and t.weekday() < 5) or (kind == "weekly" and DAYS[t.weekday()] == day))
+        if ok and t > after:
+            return t
+        t += datetime.timedelta(days=1)
+    return None
+
+
+def quiet(now: datetime.datetime, span: str | None = None) -> bool:
+    span = span if span is not None else os.environ.get("SHANI_QUIET", "23-7")
+    try:
+        start, end = (int(x) for x in span.split("-"))
+    except ValueError:
+        return False
+    h = now.hour
+    return start <= h < end if start < end else (h >= start or h < end)
+
+
+# ── storage ──
+
+@dataclass
+class Chore:
+    id: str
+    name: str
+    schedule: str
+    kind: str
+    target: str
+    notify: str
+    status: str
+    next_run: str | None
+    last_run: str | None
+    last_result: str
+    fails: int
+    state: dict
+
+
+def _db(path: pathlib.Path) -> sqlite3.Connection:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    c = sqlite3.connect(path, timeout=10)
+    c.row_factory = sqlite3.Row
+    c.execute("""CREATE TABLE IF NOT EXISTS chores (id TEXT PRIMARY KEY, name TEXT UNIQUE, schedule TEXT, kind TEXT,
+                 target TEXT, notify TEXT, status TEXT, next_run TEXT, last_run TEXT, last_result TEXT DEFAULT '',
+                 fails INTEGER DEFAULT 0, state TEXT DEFAULT '{}')""")
+    c.execute("CREATE TABLE IF NOT EXISTS runs (chore TEXT, at TEXT, ok INTEGER, result TEXT)")
+    return c
+
+
+def _row(r) -> Chore:
+    return Chore(**{**dict(r), "state": json.loads(r["state"] or "{}")})
+
+
+def add(db: pathlib.Path, name: str, schedule: str, kind: str, target: str, notify: str = "alert",
+        now: datetime.datetime | None = None) -> Chore:
+    name = name.strip().lower()
+    if not re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,39}", name):
+        raise ValueError("name: letters, digits, - and _, up to 40")
+    if kind not in KINDS:
+        raise ValueError(f"kind must be one of {KINDS}")
+    if notify not in NOTIFY:
+        raise ValueError(f"notify must be one of {NOTIFY}")
+    if kind == "builtin" and target not in BUILTINS:
+        raise ValueError(f"builtin must be one of {sorted(BUILTINS)}")
+    if not target.strip() or len(target) > 2000:
+        raise ValueError("target is empty or too long")
+    nxt = next_after(schedule, now or datetime.datetime.now())
+    if nxt is None:
+        raise ValueError("that time has already passed")
+    with _db(db) as c:
+        if c.execute("SELECT 1 FROM chores WHERE name=?", (name,)).fetchone():
+            raise ValueError(f"a chore named {name} already exists")
+        cid = uuid.uuid4().hex[:8]
+        c.execute("INSERT INTO chores (id,name,schedule,kind,target,notify,status,next_run) VALUES (?,?,?,?,?,?,?,?)",
+                  (cid, name, " ".join(schedule.lower().split()), kind, target.strip(), notify, "active", nxt.isoformat()))
+    return get(db, name)
+
+
+def get(db: pathlib.Path, name: str) -> Chore | None:
+    with _db(db) as c:
+        r = c.execute("SELECT * FROM chores WHERE name=? OR id=?", (name.lower(), name)).fetchone()
+    return _row(r) if r else None
+
+
+def all_chores(db: pathlib.Path) -> list[Chore]:
+    with _db(db) as c:
+        return [_row(r) for r in c.execute("SELECT * FROM chores ORDER BY next_run")]
+
+
+def remove(db: pathlib.Path, name: str) -> bool:
+    with _db(db) as c:
+        return c.execute("DELETE FROM chores WHERE name=? OR id=?", (name.lower(), name)).rowcount > 0
+
+
+def set_status(db: pathlib.Path, name: str, status: str, now: datetime.datetime | None = None) -> bool:
+    ch = get(db, name)
+    if not ch:
+        return False
+    nxt = ch.next_run
+    if status == "active":  # resuming starts from now, it doesn't replay what was missed
+        n = next_after(ch.schedule, now or datetime.datetime.now())
+        nxt = n.isoformat() if n else None
+    with _db(db) as c:
+        c.execute("UPDATE chores SET status=?, next_run=?, fails=0 WHERE id=?", (status, nxt, ch.id))
+    return True
+
+
+def recent_runs(db: pathlib.Path, limit: int = 20) -> list[dict]:
+    with _db(db) as c:
+        return [dict(r) for r in c.execute("SELECT * FROM runs ORDER BY at DESC LIMIT ?", (limit,))]
+
+
+def seed(db: pathlib.Path, now: datetime.datetime | None = None) -> list[str]:
+    made = []
+    for name, sched, kind, target, how in DEFAULTS:
+        if not get(db, name):
+            add(db, name, sched, kind, target, how, now)
+            made.append(name)
+    return made
+
+
+# ── checks (report only) ──
+
+@dataclass
+class Ctx:
+    data: pathlib.Path
+    workdir: pathlib.Path
+    state: dict
+    now: datetime.datetime
+
+
+def _gb(n: float) -> str:
+    return f"{n / 1e9:.1f} GB"
+
+
+def check_disk(ctx: Ctx) -> tuple[str, bool]:
+    import psutil
+
+    lines, alert = [], False
+    for p in psutil.disk_partitions(all=False):
+        if "cdrom" in p.opts or not p.fstype:
+            continue
+        try:
+            u = psutil.disk_usage(p.mountpoint)
+        except OSError:
+            continue
+        low = u.free < 15e9 or u.percent > 90
+        alert |= low
+        lines.append(f"{p.mountpoint} {_gb(u.free)} khaali ({100 - u.percent:.0f}%)" + (" - kam hai" if low else ""))
+    return ("Disk: " + "; ".join(lines) if lines else "Disk: kuch nahi mila"), alert
+
+
+def check_battery(ctx: Ctx) -> tuple[str, bool]:
+    import psutil
+
+    b = psutil.sensors_battery()
+    if b is None:
+        return "Battery: is machine pe nahi", False
+    if b.power_plugged:
+        ctx.state["warned"] = False
+        return f"Battery {b.percent:.0f}%, charger laga hai", False
+    low = b.percent < 20
+    first = low and not ctx.state.get("warned")  # one ping per drop, not one every 15 minutes
+    ctx.state["warned"] = low
+    return f"Battery {b.percent:.0f}%, charger nahi laga" + (" - charger laga lo" if low else ""), first
+
+
+def _size(folder: pathlib.Path, cap: int = 200_000, older_than: float | None = None) -> tuple[int, int]:
+    total = count = 0
+    for root, _dirs, files in os.walk(folder):
+        for f in files:
+            count += 1
+            if count > cap:
+                return total, count
+            try:
+                st = os.stat(os.path.join(root, f))
+            except OSError:
+                continue
+            if older_than is None or st.st_mtime < older_than:
+                total += st.st_size
+    return total, count
+
+
+def check_temp(ctx: Ctx) -> tuple[str, bool]:
+    size, _ = _size(pathlib.Path(tempfile.gettempdir()))
+    return f"Temp folder {_gb(size)}" + (" - Storage settings se saaf kar sakte ho" if size > 5e9 else ""), size > 5e9
+
+
+def check_downloads(ctx: Ctx) -> tuple[str, bool]:
+    folder = pathlib.Path.home() / "Downloads"
+    if not folder.is_dir():
+        return "Downloads folder nahi mila", False
+    cutoff = ctx.now.timestamp() - 30 * 86400
+    old = [p for p in folder.iterdir() if p.is_file() and p.stat().st_mtime < cutoff]
+    size = sum(p.stat().st_size for p in old)
+    msg = f"Downloads: {len(old)} files 30 din se purani, {_gb(size)}"
+    return msg + (" - kaho to inhe ek _old folder me rakh du" if size > 2e9 else ""), size > 2e9
+
+
+def _git(repo: pathlib.Path, *args: str) -> str:
+    r = subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True, timeout=20,
+                       creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    return r.stdout if r.returncode == 0 else ""
+
+
+def check_git(ctx: Ctx) -> tuple[str, bool]:
+    unpushed, dirty = [], []
+    if not ctx.workdir.is_dir():
+        return f"Git: {ctx.workdir} nahi mila", False
+    for repo in sorted(p for p in ctx.workdir.iterdir() if (p / ".git").exists()):
+        try:
+            head = _git(repo, "status", "--porcelain", "-b")
+        except (OSError, subprocess.TimeoutExpired):
+            continue
+        first, *rest = head.splitlines() or [""]
+        if m := re.search(r"ahead (\d+)", first):
+            unpushed.append(f"{repo.name} ({m[1]} commit push baaki)")
+        if rest:
+            dirty.append(f"{repo.name} ({len(rest)} file badli)")
+    parts = []
+    if unpushed:
+        parts.append("Push baaki: " + ", ".join(unpushed))
+    if dirty:
+        parts.append("Bina commit: " + ", ".join(dirty))
+    return ("Git: " + "; ".join(parts)) if parts else "Git: sab saaf, sab push", bool(unpushed)
+
+
+def check_brief(ctx: Ctx) -> tuple[str, bool]:
+    import brief
+
+    return brief.build(ctx), True
+
+
+BUILTINS: dict[str, Callable[[Ctx], tuple[str, bool]]] = {
+    "disk": check_disk, "battery": check_battery, "temp": check_temp, "downloads": check_downloads,
+    "git": check_git, "brief": check_brief,
+}
+
+
+# ── held pings (quiet hours) ──
+
+def hold(data: pathlib.Path, text: str, now: datetime.datetime) -> None:
+    f = data / "held.json"
+    items = json.loads(f.read_text(encoding="utf-8")) if f.exists() else []
+    items.append({"at": now.isoformat(timespec="minutes"), "text": text[:500]})
+    f.write_text(json.dumps(items[-30:], ensure_ascii=False), encoding="utf-8")
+
+
+def take_held(data: pathlib.Path) -> list[dict]:
+    f = data / "held.json"
+    if not f.exists():
+        return []
+    items = json.loads(f.read_text(encoding="utf-8"))
+    f.unlink()
+    return items
+
+
+# ── the runner ──
+
+class Runner:
+    """Runs due chores. server.py starts one in a thread; `python shani/chores.py run NAME` uses the same code."""
+
+    def __init__(self, data: pathlib.Path, workdir: pathlib.Path, ask: Callable[[str], str] | None = None,
+                 send: Callable[[str], bool] = notify.send, clock: Callable[[], datetime.datetime] = datetime.datetime.now):
+        self.data, self.workdir, self.ask, self.send, self.clock = data, pathlib.Path(workdir), ask, send, clock
+        self.db = data / "chores.db"
+        self._stop = threading.Event()
+        self._thread: threading.Thread | None = None
+
+    def _exec(self, ch: Chore, now: datetime.datetime) -> tuple[str, bool]:
+        if ch.kind == "fast":
+            import system
+
+            a = system.match(ch.target)
+            if not a:
+                raise ValueError(f"'{ch.target}' fast command nahi hai")
+            return system.run(a, str(self.workdir)), False
+        if ch.kind == "builtin":
+            ctx = Ctx(self.data, self.workdir, ch.state, now)
+            return BUILTINS[ch.target](ctx)
+        if self.ask is None:
+            raise RuntimeError("brain abhi chalu nahi")
+        return self.ask(ch.target), True
+
+    def run_one(self, ch: Chore, now: datetime.datetime | None = None, *, scheduled: bool = True) -> str:
+        now = now or self.clock()
+        ok, alert = True, False
+        try:
+            text, alert = self._exec(ch, now)
+        except Exception as e:  # a broken chore must never stop the others
+            ok, text = False, f"{ch.name} nahi chala: {e}"
+        fails = 0 if ok else ch.fails + 1
+        status = ch.status
+        nxt = next_after(ch.schedule, now) if scheduled else (datetime.datetime.fromisoformat(ch.next_run) if ch.next_run else None)
+        if fails >= MAX_FAILS:
+            status, alert = "paused", True
+            text += f" (lagatar {fails} baar fail, isliye rok diya; `chores.py resume {ch.name}` se chalu karo)"
+        if nxt is None:
+            status = "done"
+        with _db(self.db) as c:
+            c.execute("UPDATE chores SET last_run=?, last_result=?, fails=?, status=?, next_run=?, state=? WHERE id=?",
+                      (now.isoformat(timespec="seconds"), text[:2000], fails, status, nxt.isoformat() if nxt else None,
+                       json.dumps(ch.state), ch.id))
+            c.execute("INSERT INTO runs VALUES (?,?,?,?)", (ch.name, now.isoformat(timespec="seconds"), int(ok), text[:2000]))
+        if ch.notify == "always" or (alert and ch.notify == "alert") or fails >= MAX_FAILS:
+            if quiet(now) and ch.target != "brief":
+                hold(self.data, f"{ch.name}: {text}", now)
+            else:
+                self.send(text)
+        return text
+
+    def tick(self) -> list[str]:
+        now, done = self.clock(), []
+        for ch in all_chores(self.db):
+            if ch.status != "active" or not ch.next_run:
+                continue
+            due = datetime.datetime.fromisoformat(ch.next_run)
+            if due > now:
+                continue
+            if now - due > CATCH_UP:  # slept through it long ago: skip, don't replay
+                nxt = next_after(ch.schedule, now)
+                with _db(self.db) as c:
+                    c.execute("UPDATE chores SET next_run=?, status=? WHERE id=?",
+                              (nxt.isoformat() if nxt else None, ch.status if nxt else "done", ch.id))
+                    c.execute("INSERT INTO runs VALUES (?,?,?,?)", (ch.name, now.isoformat(timespec="seconds"), 1,
+                                                                   f"skipped: due {due:%d %b %H:%M}, laptop band tha"))
+                continue
+            done.append(self.run_one(ch, now))
+        return done
+
+    def start(self, every: float = 30) -> None:
+        def loop():
+            while not self._stop.wait(every):
+                try:
+                    self.tick()
+                except Exception:  # keep the loop alive; the next tick tries again
+                    pass
+
+        self._thread = threading.Thread(target=loop, name="shani-chores", daemon=True)
+        self._thread.start()
+
+    def stop(self) -> None:
+        self._stop.set()
+
+
+# ── CLI and MCP server ──
+
+def _show(ch: Chore) -> str:
+    nxt = ch.next_run[:16].replace("T", " ") if ch.next_run else "-"
+    return f"{ch.name:<12} {ch.status:<7} {ch.schedule:<18} {ch.kind}:{ch.target[:40]:<42} next {nxt}  notify {ch.notify}"
+
+
+def _cli(argv: list[str]) -> int:
+    workdir = pathlib.Path(os.environ.get("SHANI_WORKDIR", r"C:\Users\DELL\project"))
+    db = DATA / "chores.db"
+    cmd, *rest = argv or ["list"]
+    if cmd == "seed":
+        print("added:", ", ".join(seed(db)) or "nothing new")
+    elif cmd == "list":
+        for ch in all_chores(db):
+            print(_show(ch))
+    elif cmd == "add" and len(rest) >= 4:
+        print(_show(add(db, rest[0], rest[1], rest[2], rest[3], rest[4] if len(rest) > 4 else "alert")))
+    elif cmd in ("pause", "resume") and rest:
+        print("ok" if set_status(db, rest[0], "paused" if cmd == "pause" else "active") else "no such chore")
+    elif cmd == "remove" and rest:
+        print("removed" if remove(db, rest[0]) else "no such chore")
+    elif cmd == "run" and rest:
+        ch = get(db, rest[0])
+        if not ch:
+            print("no such chore")
+            return 1
+        print(Runner(DATA, workdir).run_one(ch, scheduled=False))
+    elif cmd == "history":
+        for r in recent_runs(db):
+            print(r["at"], r["chore"], "ok" if r["ok"] else "FAIL", r["result"][:100])
+    else:
+        print(__doc__)
+        return 1
+    return 0
+
+
+def _mcp() -> None:
+    from mcp.server.mcpserver import MCPServer
+
+    db = DATA / "chores.db"
+    mcp = MCPServer("chores", instructions="Shani's background chores: scheduled laptop commands, checks and the morning brief.")
+
+    @mcp.tool()
+    def list_chores() -> list[dict]:
+        """Every chore with its schedule, next run and last result."""
+        return [{"name": c.name, "schedule": c.schedule, "kind": c.kind, "target": c.target, "status": c.status,
+                 "next_run": c.next_run, "last_result": c.last_result[:300]} for c in all_chores(db)]
+
+    @mcp.tool()
+    def brief_today() -> str:
+        """Today's morning brief (made now if it hasn't been made yet)."""
+        import brief
+
+        return brief.today(DATA, pathlib.Path(os.environ.get("SHANI_WORKDIR", r"C:\Users\DELL\project")))
+
+    @mcp.tool()
+    def add_chore(name: str, schedule: str, kind: str, target: str, notify: str = "alert") -> str:
+        """Add a chore. schedule: 'every 15m' | 'daily 08:00' | 'weekdays 21:00' | 'weekly mon 10:00' | 'once 2026-12-20 09:00'.
+        kind: 'fast' (a laptop command like 'volume 20%'), 'builtin' (disk, battery, temp, downloads, git, brief) or
+        'ask' (a question for Shani's limited brain). notify: alert | always | never."""
+        try:
+            return "Chore add ho gaya: " + _show(add(db, name, schedule, kind, target, notify))
+        except ValueError as e:
+            return f"Nahi hua: {e}"
+
+    @mcp.tool()
+    def pause_chore(name: str, paused: bool = True) -> str:
+        """Pause or resume a chore by name."""
+        return "ok" if set_status(db, name, "paused" if paused else "active") else "Is naam ka chore nahi hai"
+
+    @mcp.tool()
+    def remove_chore(name: str) -> str:
+        """Delete a chore by name."""
+        return "Hata diya" if remove(db, name) else "Is naam ka chore nahi hai"
+
+    mcp.run()
+
+
+if __name__ == "__main__":
+    if len(sys.argv) > 1 and sys.argv[1] == "mcp":
+        _mcp()
+    else:
+        raise SystemExit(_cli(sys.argv[1:]))

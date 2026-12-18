@@ -5,7 +5,7 @@ Power depends on the channel. Requests from this laptop or over Tailscale (encry
 in Claude Code's auto mode, whose classifier still blocks destructive actions. Plain Wi-Fi/LAN requests, whose
 token could be sniffed, only get Shani's own tools. Never expose this with `tailscale funnel`.
 """
-import atexit, datetime, io, ipaddress, json, os, pathlib, secrets, shutil, subprocess, time
+import atexit, datetime, io, ipaddress, json, os, pathlib, re, secrets, shutil, subprocess, time
 import psutil
 from fastapi import FastAPI, Header, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -20,10 +20,12 @@ from redact import redact  # keys and tokens never reach the audit log
 import system  # "volume 40%", "Chrome kholo": done instantly, no tokens
 import runtime  # writes the shared configs
 import devices  # one token per phone, revocable
+import config  # secrets from Credential Manager first, then env
+import chores, brief  # background chores and the morning brief
 
 HERE = pathlib.Path(__file__).parent
 WORKDIR = os.environ.get("SHANI_WORKDIR", r"C:\Users\DELL\project")  # sees all projects
-TOKEN = os.environ.get("SHANI_TOKEN") or exit("Set SHANI_TOKEN first")
+TOKEN = config.secret("SHANI_TOKEN") or exit("Set SHANI_TOKEN first (Credential Manager service 'shani', or env)")
 DATA = HERE / "data"  # runtime files only (gitignored): audit log, MCP config, the built APK
 DATA.mkdir(exist_ok=True)
 LOG = DATA / "audit.log"
@@ -80,7 +82,7 @@ def _cmd(full: bool) -> list[str]:
         if os.environ.get("SHANI_CHROME", "1") == "1":
             cmd.append("--chrome")  # Claude in Chrome: your real Chrome with your sign-ins (guarded like every tool)
         # links + system (+ windows-mcp); last, because the flags are variadic
-        return cmd + ["--mcp-config", str(MCP_FULL), "--allowedTools", "mcp__links", "mcp__system", "WebSearch"]
+        return cmd + ["--mcp-config", str(MCP_FULL), "--allowedTools", "mcp__links", "mcp__system", "mcp__chores", "WebSearch"]
     # allow-lists, not the user's settings: no shell, no files, none of the user's other MCP servers
     cmd += ["--tools", "WebSearch", "--strict-mcp-config"]
     return cmd + ["--mcp-config", str(MCP), "--allowedTools", "mcp__links", "WebSearch"]
@@ -92,6 +94,26 @@ BRAINS = {mode: Brain(_cmd(mode == "full"), WORKDIR, DATA / f"session-{mode}.jso
 
 
 atexit.register(lambda: [b.close() for b in BRAINS.values()])
+
+
+def _chore_ask(prompt: str) -> str:
+    """An 'ask' chore goes to the limited brain (Shani's links + web search only), never the full-power one."""
+    b = BRAINS["limited"]
+    for _ in range(10):  # someone may be using it from the phone; wait up to ~5 minutes
+        if not b.busy:
+            break
+        time.sleep(30)
+    text, err = b.ask_text(prompt)
+    if err and not text:
+        raise RuntimeError(err)
+    return text.strip()
+
+
+CHORES = chores.Runner(DATA, pathlib.Path(WORKDIR), ask=_chore_ask)
+if os.environ.get("SHANI_CHORES", "1") == "1":
+    chores.seed(CHORES.db)  # adds only the defaults that aren't there; your edits stay
+    CHORES.start()
+    atexit.register(CHORES.stop)
 
 
 def _brain(q: "Ask", request: Request) -> tuple[str, Brain]:
@@ -110,9 +132,18 @@ def _log(mode: str, host: str, text: str, reply: str) -> None:
 REPLIES = {"timeout": "Bahut time lag gaya, kaam rok diya.", "stopped": "Theek hai, kaam rok diya."}
 
 
+BRIEF_ASK = re.compile(r"\b(brief|briefing)\b.*\b(sunao|batao|padho|dikhao)\b|\b(aaj ka|morning|subah ka) brief\b", re.I)
+
+
 def _fast(q: "Ask", request: Request) -> str | None:
-    """Volume, apps, folders, settings, media, lock: done at once without the model, only from laptop/Tailscale."""
-    if not trusted(request) or not (a := system.match(q.text)):
+    """Volume, apps, folders, settings, media, lock, "brief sunao": done at once without the model, only from laptop/Tailscale."""
+    if not trusted(request):
+        return None
+    if BRIEF_ASK.search(q.text):
+        reply = brief.today(DATA, pathlib.Path(WORKDIR))
+        _log("full", request.client.host, q.text, reply)
+        return reply
+    if not (a := system.match(q.text)):
         return None
     reply = system.run(a, WORKDIR)
     audit.log(DATA / "audit.db", "fast", tool=f"system:{a.kind}", level="green", decision="done", detail=f"{q.text} -> {a.arg}")
@@ -196,6 +227,59 @@ def stop(x_token: str = Header(None)):
     for b in BRAINS.values():
         b.stop()
     return {"stopped": True}
+
+
+class NewChore(BaseModel):
+    name: str
+    schedule: str
+    kind: str
+    target: str
+    notify: str = "alert"
+
+
+@app.get("/chores")
+def chores_list(x_token: str = Header(None)):
+    auth(x_token)
+    return {"chores": [c.__dict__ for c in chores.all_chores(CHORES.db)], "runs": chores.recent_runs(CHORES.db, 30)}
+
+
+@app.post("/chores")
+def chores_add(c: NewChore, request: Request, x_token: str = Header(None)):
+    owner(request, x_token)  # a chore keeps running later, so only from this laptop or Tailscale
+    try:
+        made = chores.add(CHORES.db, c.name, c.schedule, c.kind, c.target, c.notify)
+    except ValueError as e:
+        raise HTTPException(400, str(e)) from None
+    audit.log(DATA / "audit.db", "chore", tool=f"add:{made.name}", level="yellow", decision="added",
+              detail=f"{made.schedule} {made.kind}:{made.target}")
+    return made.__dict__
+
+
+@app.post("/chores/{name}/run")
+def chores_run(name: str, request: Request, x_token: str = Header(None)):
+    owner(request, x_token)
+    if not (ch := chores.get(CHORES.db, name)):
+        raise HTTPException(404, "no such chore")
+    return {"result": CHORES.run_one(ch, scheduled=False)}
+
+
+@app.post("/chores/{name}/{action}")
+def chores_state(name: str, action: str, request: Request, x_token: str = Header(None)):
+    owner(request, x_token)
+    if action not in ("pause", "resume", "remove"):
+        raise HTTPException(400, "action: pause | resume | remove")
+    done = chores.remove(CHORES.db, name) if action == "remove" else \
+        chores.set_status(CHORES.db, name, "paused" if action == "pause" else "active")
+    if not done:
+        raise HTTPException(404, "no such chore")
+    audit.log(DATA / "audit.db", "chore", tool=f"{action}:{name}", level="yellow", decision="done")
+    return {"status": action}
+
+
+@app.get("/brief")
+def brief_today(x_token: str = Header(None)):
+    auth(x_token)
+    return {"text": brief.today(DATA, pathlib.Path(WORKDIR))}
 
 
 NIFTY = {"at": 0.0, "data": None}  # the ticker is fetched at most once a minute

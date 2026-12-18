@@ -2,7 +2,7 @@
 
 Ye file batati hai ki Shani pe kya kaam ho chuka hai, kis commit me, aur aage kya karna hai. Kaam Claude Duet (claude.ai) me shuru hua. Agar laptop pe Claude Code se aage badhana ho, use pehle ye file, phir `CLAUDE.md` aur `docs/SHANI_PLAN.md` padhwao, aur bolo "Phase N se aage badho".
 
-**Abhi kahan:** Phase 0 se 4 ho gaye. Agla: Phase 5 (Background me apne aap kaam).
+**Abhi kahan:** Phase 0 se 5 ho gaye. Agla: Phase 6 (Radar, Shiori, Vettly ke links).
 
 ## Shailesh ke niyam (har phase me)
 
@@ -23,9 +23,9 @@ Ye file batati hai ki Shani pe kya kaam ho chuka hai, kis commit me, aur aage ky
 | 1 | Safety core | ho gaya | dbe9124 |
 | 2 | Tez dimaag (chalu session) | ho gaya | 35b6855 |
 | 3 | Poora laptop (Windows-MCP + Chrome) | ho gaya | 37badae |
-| 4 | Phone se poora laptop | ho gaya | dekho neeche |
-| 5 | Background me apne aap kaam | agla | |
-| 6 | Radar, Shiori, Vettly ke links | | |
+| 4 | Phone se poora laptop | ho gaya | 85a9d77 |
+| 5 | Background me apne aap kaam | ho gaya | dekho neeche |
+| 6 | Radar, Shiori, Vettly ke links | agla | |
 | 7 | Interview mail verify + personal data vault | | |
 | 8 | Claude usage tracker | | |
 | 9 | Awaaz (wake word) | | |
@@ -144,3 +144,34 @@ Laptop pe karna: `docs/PHONE.md` ke steps (BotFather bot, plugin install, pairin
 Baaki: openjarvis ke extra features (local model fallback, agent templates, skills import, aur data sources, savings dashboard, sandbox,
 awaaz wala brief) Shailesh ko bataye; jo wo chunenge wo plan me judenge.
 Atka: kuch nahi.
+
+### Phase 5: Background me apne aap kaam (19 Dec 2026)
+
+Research: openjarvis ka `scheduler/scheduler.py` (cron/interval/once, SQLite store) aur `agents/morning_digest.py` (sirf data se brief,
+"zero hallucination"); Claude Desktop ke local scheduled tasks (app band ho ya laptop sleep me ho to run skip, jaagne pe sirf ek catch-up);
+Windows Task Scheduler `Register-ScheduledTask` aur `New-ScheduledTaskSettingsSet` (AtLogOn, restart on failure, battery pe bhi, time limit nahi).
+
+Kiya:
+- `shani/chores.py`: chhota scheduler (stdlib + SQLite, koi naya package nahi). Teen tarah ke chore: `fast` (system.py wala command, bina model),
+  `builtin` (disk, battery, temp, downloads, git, brief) aur `ask` (limited brain se sawaal, shell/files nahi). Schedule: `every 15m`,
+  `daily 08:00`, `weekdays 21:30`, `weekly sun 11:00`, `once 2026-12-20 09:00`. Laptop sleep ke baad 12 ghante tak ek catch-up, usse purana skip.
+  Lagatar 5 fail pe chore ruk jata hai aur ek ping. Quiet hours (`SHANI_QUIET`, default 23-7) me ping rukti hai aur subah ke brief me aati hai.
+  Checks sirf batate hain, kuch delete ya move nahi karte. CLI (`seed/list/add/run/pause/resume/remove/history`) aur MCP server `chores`.
+- `shani/brief.py`: subah ka brief data se (tokens nahi, kuch banaya hua nahi): Shiori ke aaj ke kaam (today stack, aaj ki ya nikli date, p1 pehle),
+  Radar ke naye 75+ match, raat ki ruki khabar, disk/battery kam ho to, push baaki repos, market 9:15 aur Nifty. `data/briefs/` me save, Telegram pe.
+  HUD pe "brief sunao" turant (fast path).
+- `server.py`: chores runner thread (pehli baar default chores add), `/chores` (dekhna), `POST /chores`, `/chores/{name}/run|pause|resume|remove`
+  (sirf laptop/Tailscale se, audit me), `/brief`. Token ab Credential Manager se bhi (`config.secret`).
+- Guard: `add_chore/pause_chore/remove_chore` peela (tainted session me laal, PIN), kyunki chore baad me bhi chalta rehta hai. `list_chores`, `brief_today` hara.
+- `shani/tasks/autostart.ps1`: login pe server chupchaap start, crash pe restart, admin nahi. `-Remove` se band.
+- Tests: `test_chores.py` (schedules, catch-up, purane skip, 5 fail pe ruk, quiet hours, validation, git check, Shiori kaam ka order, brief, guard). 83 tests pass.
+
+Kharcha: ₹0 (Task Scheduler Windows me hai, brief me tokens nahi; sirf `ask` wale chore Claude plan se chalte hain).
+
+Laptop pe karna: token Credential Manager me (`keyring.set_password('shani','SHANI_TOKEN',...)`), phir `shani\tasks\autostart.ps1` ek baar.
+Brief Telegram pe chahiye to Phase 4 wala bot. Laptop sleep me ho to chores nahi chalte; "Keep awake" ya plug me rakhna behtar.
+
+Baaki: proactive agent (raat me kaam propose, subah approve) abhi nahi; Phase 7 ke vault aur interview mail ke baad brief me judega.
+Interview mails (Phase 7) aur Claude usage (Phase 8) brief me tab judenge.
+Atka: kuch nahi. Windows pe asli run (Task Scheduler, battery, Downloads) laptop pe check karna baaki, yahan Linux pe tests hue.
+

@@ -1,0 +1,114 @@
+"""The morning brief: what's on today, in a few lines Shani can speak and send to your phone.
+
+Built from data, not written by the model, so it costs no tokens and can't make things up. Each part is tried on its
+own; a part that fails or has nothing to say is left out:
+
+  Shiori     tasks in today's stack, due today or overdue (must-do first)
+  Radar      new strong matches (75+) and the best three
+  Overnight  pings held back during quiet hours
+  Laptop     disk and battery, only when something is low
+  Git        repos with commits not pushed yet
+  Market     NSE open time on weekdays and Nifty's last close (analysis only)
+
+Saved to data/briefs/YYYY-MM-DD.md. Say "brief sunao" on the HUD to hear it. Interview mails (Phase 7) and Claude
+usage (Phase 8) join this list when those phases land.
+"""
+import datetime
+import pathlib
+from collections.abc import Callable
+
+DAYS = ["Somvaar", "Mangalvaar", "Budhvaar", "Guruvaar", "Shukravaar", "Shanivaar", "Ravivaar"]
+
+
+def _links():
+    import links  # imported late: it reads each project's .env.local and needs the network
+
+    return links
+
+
+def open_tasks(rows: list[dict], day: str) -> list[dict]:
+    """Shiori tasks still to do that matter today: in today's stack, due today or overdue. Must (p1) first."""
+    tasks = [r for r in rows if not r.get("done") and r.get("title")]
+    hot = [t for t in tasks if t.get("today") or (t.get("due") and t["due"] <= day)]
+    return sorted(hot, key=lambda t: (t.get("priority") or 2, t.get("due") or "9999"))
+
+
+def shiori(now: datetime.datetime) -> str | None:
+    rows = _links().shiori_rows(params={"select": "data", "tbl": "eq.tasks", "deleted": "eq.false"})
+    day = now.date().isoformat()
+    tasks = open_tasks([r["data"] for r in rows], day)
+    if not tasks:
+        return None
+    late = sum(1 for t in tasks if t.get("due") and t["due"] < day)
+    more = f" aur {len(tasks) - 3} aur" if len(tasks) > 3 else ""
+    tail = f" ({late} ki date nikal chuki)" if late else ""
+    return f"Aaj ke kaam {len(tasks)}{tail}: " + ", ".join(t["title"] for t in tasks[:3]) + more + "."
+
+
+def radar(now: datetime.datetime) -> str | None:
+    jobs = _links().radar_matches(min_score=75, status="new", limit=10)
+    if not jobs:
+        return None
+    top = ", ".join(f"{j.get('title')} ({j.get('company') or j.get('employer') or '?'})" for j in jobs[:3])
+    return f"Radar me {len(jobs)} naye achhe match: {top}."
+
+
+def market(now: datetime.datetime) -> str | None:
+    if now.weekday() >= 5:
+        return None
+    m = _links().chart("^NSEI")[0]
+    close, pct = m.get("chartPreviousClose") or m.get("regularMarketPrice"), m.get("regularMarketChangePercent")
+    tail = f", pichhla din {pct:+.1f}%" if isinstance(pct, (int, float)) else ""
+    return f"Market 9:15 pe khulega. Nifty {close:,.0f}{tail}." if close else "Market 9:15 pe khulega."
+
+
+SECTIONS: list[tuple[str, Callable]] = [("shiori", shiori), ("radar", radar), ("market", market)]
+
+
+def build(ctx) -> str:
+    """ctx: chores.Ctx (data, workdir, state, now)."""
+    import chores
+
+    now = ctx.now
+    lines = [f"Good morning Shailesh. Aaj {DAYS[now.weekday()]}, {now:%d %b}."]
+    if now.hour >= 12:
+        lines[0] = f"Aaj ka brief der se (laptop band tha). {DAYS[now.weekday()]}, {now:%d %b}."
+    for _name, fn in SECTIONS:
+        try:
+            if line := fn(now):
+                lines.append(line)
+        except Exception:  # Shiori signed out, Radar down, no network: skip that part
+            continue
+    if held := chores.take_held(ctx.data):
+        lines.append("Raat ki khabar: " + " | ".join(h["text"][:120] for h in held[-5:]))
+    for check in (chores.check_disk, chores.check_battery):
+        try:
+            text, alert = check(chores.Ctx(ctx.data, ctx.workdir, {}, now))
+            if alert or "kam hai" in text:
+                lines.append(text)
+        except Exception:
+            continue
+    try:
+        text, alert = chores.check_git(chores.Ctx(ctx.data, ctx.workdir, {}, now))
+        if alert:
+            lines.append(text)
+    except Exception:
+        pass
+    if len(lines) == 1:
+        lines.append("Aaj koi naya kaam ya khabar nahi hai.")
+    text = "\n".join(lines)
+    out = ctx.data / "briefs"
+    out.mkdir(parents=True, exist_ok=True)
+    (out / f"{now:%Y-%m-%d}.md").write_text(text + "\n", encoding="utf-8")
+    return text
+
+
+def today(data: pathlib.Path, workdir: pathlib.Path, now: datetime.datetime | None = None) -> str:
+    """Today's brief from disk, or a fresh one if it hasn't been made yet."""
+    import chores
+
+    now = now or datetime.datetime.now()
+    f = data / "briefs" / f"{now:%Y-%m-%d}.md"
+    if f.exists():
+        return f.read_text(encoding="utf-8").strip()
+    return build(chores.Ctx(data, workdir, {}, now))

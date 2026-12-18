@@ -5,7 +5,7 @@ so the guard and the tools are the same whichever way you reach her from your ph
 
   data/settings.json      the guard hook (fails closed)
   data/mcp.json           Shani's links only (plain Wi-Fi requests)
-  data/mcp-full.json      links + fast system tools (+ Windows-MCP when SHANI_WINDOWS_MCP=1)
+  data/mcp-full.json      links + fast system tools + chores (+ Windows-MCP when SHANI_WINDOWS_MCP=1)
   data/system-prompt.txt  who Shani is and her rules
 
 Run `python shani/runtime.py` to write them without starting the server (the phone scripts do this).
@@ -27,7 +27,8 @@ SYSTEM = (
     "Radar (jobs), Shiori (diary, tasks) aur Vettly (interview prep, lessons) ke liye links tools use karo. "
     "Share market: abhi sirf paper trading hai (virtual paisa); analysis me data ke saath risk bhi batao, guarantee kabhi nahi. "
     "Ye Windows laptop hai: app, folder, settings, volume, brightness, media aur lock ke liye pehle mcp__system__do use karo; "
-    "click, type ya screen padhna ho to Windows-MCP (agar hai), web ke liye Chrome; baaki PowerShell se. Baad me ek line me batao kya kiya."
+    "click, type ya screen padhna ho to Windows-MCP (agar hai), web ke liye Chrome; baaki PowerShell se. Baad me ek line me batao kya kiya. "
+    "Roz ya baar baar hone wale kaam (brief, volume, check) ke liye mcp__chores__add_chore; aaj ka brief mcp__chores__brief_today se."
 )
 
 
@@ -36,7 +37,8 @@ def write(data: pathlib.Path) -> dict:
     data.mkdir(parents=True, exist_ok=True)
     py = sys.executable
     links = {"links": {"command": py, "args": [str(HERE / "links.py")]}}
-    full = {**links, "system": {"command": py, "args": [str(HERE / "system.py")]}}
+    full = {**links, "system": {"command": py, "args": [str(HERE / "system.py")]},
+            "chores": {"command": py, "args": [str(HERE / "chores.py"), "mcp"]}}
     if os.environ.get("SHANI_WINDOWS_MCP") == "1":
         full["windows-mcp"] = {"command": shutil.which("uvx") or "uvx", "args": ["windows-mcp", "serve"]}
     hook = {"type": "command", "command": py, "args": [str(HERE / "guard" / "hook.py")],
