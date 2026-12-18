@@ -1,18 +1,19 @@
-"""Shani brain: voice HUD + Claude Code as the brain + laptop screen for phone.
+"""Shani's server: voice HUD + one live Claude Code session as the brain + laptop screen for the phone.
 Run:  python shani/server.py   (needs SHANI_TOKEN env var)
 
 Power depends on the channel. Requests from this laptop or over Tailscale (encrypted) manage the whole laptop
 in Claude Code's auto mode, whose classifier still blocks destructive actions. Plain Wi-Fi/LAN requests, whose
 token could be sniffed, only get Shani's own tools. Never expose this with `tailscale funnel`.
 """
-import datetime, io, ipaddress, json, os, pathlib, secrets, shutil, subprocess, sys, time
+import atexit, datetime, io, ipaddress, json, os, pathlib, secrets, shutil, subprocess, sys, time
 import psutil
 from fastapi import FastAPI, Header, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, Response
+from fastapi.responses import FileResponse, Response, StreamingResponse
 from pydantic import BaseModel
 from PIL import ImageGrab
 
+from brain import Brain  # the one live Claude Code session per mode
 import links  # Shani's own tools; the HUD's market ticker reuses its Yahoo chart call
 from guard import approvals, audit  # every tool call passes the guard hook; answers come back through here
 from redact import redact  # keys and tokens never reach the audit log
@@ -34,7 +35,6 @@ SETTINGS.write_text(json.dumps({"hooks": {"PreToolUse": [{"matcher": "*", "hooks
 os.environ["SHANI_APPROVAL_WAIT"] = str(APPROVAL_WAIT)
 os.environ.setdefault("SHANI_WORKDIR", WORKDIR)
 TRUSTED = [ipaddress.ip_network(n) for n in ("127.0.0.0/8", "::1/128", "100.64.0.0/10")]  # this laptop, Tailscale
-RUNNING = {}  # pid -> Popen of every request still working, so /stop can end them
 
 SYSTEM = (
     "Tum Shani ho (Ben10), Shailesh ke personal JARVIS. Hinglish me chhota, bolne layak jawab do "
@@ -82,38 +82,69 @@ def templates():
     return FileResponse(HERE / "web" / "templates.html", headers=NO_CACHE)
 
 
-@app.post("/ask")
-def ask(q: Ask, request: Request, x_token: str = Header(None)):
-    auth(x_token)
-    full = trusted(request)
-    cmd = [shutil.which("claude"), "-p", "--append-system-prompt", SYSTEM, "--settings", str(SETTINGS)]
-    if not q.new:
-        cmd.append("-c")  # remembers the conversation
+def _cmd(full: bool) -> list[str]:
+    cmd = [shutil.which("claude") or "claude", "-p", "--append-system-prompt", SYSTEM, "--settings", str(SETTINGS)]
     if full:
         cmd += ["--permission-mode", "auto"]
     else:  # allow-lists, not the user's settings: no shell, no files, none of the user's other MCP servers
         cmd += ["--tools", "WebSearch", "--strict-mcp-config"]
     # Radar/Shiori/Vettly/market tools + web search for news; last, because the flag is variadic
-    cmd += ["--mcp-config", str(MCP), "--allowedTools", "mcp__links", "WebSearch"]
-    # User text goes via stdin, never the command line (claude is a .cmd -> cmd.exe would parse it).
-    p = subprocess.Popen(cmd, cwd=WORKDIR, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                         text=True, encoding="utf-8")
-    RUNNING[p.pid] = p
-    try:
-        out, err = p.communicate(q.text, timeout=900)
-        if p.pid in RUNNING:
-            reply = (out or err).strip() or "Kuch jawab nahi aaya."
-        else:
-            reply = "Theek hai, kaam rok diya."
-    except subprocess.TimeoutExpired:
-        kill(p)
-        p.communicate()
-        reply = "Bahut time lag gaya, kaam rok diya."
-    RUNNING.pop(p.pid, None)
-    mode = "full" if full else "limited"
+    return cmd + ["--mcp-config", str(MCP), "--allowedTools", "mcp__links", "WebSearch"]
+
+
+# One live session per mode, so a Wi-Fi request never lands in the full-power session.
+BRAINS = {mode: Brain(_cmd(mode == "full"), WORKDIR, DATA / f"session-{mode}.json", kill=kill, log_file=DATA / "brain.log")
+          for mode in ("full", "limited")}
+
+
+atexit.register(lambda: [b.close() for b in BRAINS.values()])
+
+
+def _brain(q: "Ask", request: Request) -> tuple[str, Brain]:
+    mode = "full" if trusted(request) else "limited"
+    b = BRAINS[mode]
+    if q.new:
+        b.reset()
+    return mode, b
+
+
+def _log(mode: str, host: str, text: str, reply: str) -> None:
     with LOG.open("a", encoding="utf-8") as f:
-        f.write(f"{datetime.datetime.now():%F %T} | {mode} {request.client.host} | {redact(q.text)!r} -> {redact(reply[:300])!r}\n")
+        f.write(f"{datetime.datetime.now():%F %T} | {mode} {host} | {redact(text)!r} -> {redact(reply[:300])!r}\n")
+
+
+REPLIES = {"timeout": "Bahut time lag gaya, kaam rok diya.", "stopped": "Theek hai, kaam rok diya."}
+
+
+@app.post("/ask")
+def ask(q: Ask, request: Request, x_token: str = Header(None)):
+    auth(x_token)
+    mode, b = _brain(q, request)
+    if b.busy:
+        raise HTTPException(409, "Ek kaam pehle se chal raha hai. Ruko ya STOP dabao.")
+    text, err = b.ask_text(q.text)
+    reply = text.strip() or REPLIES.get(err or "", "Kuch jawab nahi aaya.")
+    _log(mode, request.client.host, q.text, reply)
     return {"reply": reply, "mode": mode}
+
+
+@app.post("/ask/stream")
+def ask_stream(q: Ask, request: Request, x_token: str = Header(None)):
+    """Same as /ask, but the reply arrives word by word (server-sent events), so speech can start sooner."""
+    auth(x_token)
+    mode, b = _brain(q, request)
+    if b.busy:
+        raise HTTPException(409, "Ek kaam pehle se chal raha hai. Ruko ya STOP dabao.")
+    host = request.client.host
+
+    def events():
+        for ev in b.ask(q.text):
+            if ev["type"] == "done":
+                ev["text"] = ev["text"].strip() or REPLIES.get(ev.get("error") or "", "Kuch jawab nahi aaya.")
+                _log(mode, host, q.text, ev["text"])
+            yield f"data: {json.dumps({**ev, 'mode': mode}, ensure_ascii=False)}\n\n"
+
+    return StreamingResponse(events(), media_type="text/event-stream", headers={"Cache-Control": "no-cache"})
 
 
 class Answer(BaseModel):
@@ -153,9 +184,8 @@ def audit_recent(request: Request, x_token: str = Header(None), limit: int = 50)
 @app.post("/stop")
 def stop(x_token: str = Header(None)):
     auth(x_token)
-    for pid in list(RUNNING):
-        if p := RUNNING.pop(pid, None):
-            kill(p)
+    for b in BRAINS.values():
+        b.stop()
     return {"stopped": True}
 
 

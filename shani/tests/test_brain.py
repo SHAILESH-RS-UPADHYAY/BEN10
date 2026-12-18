@@ -1,0 +1,43 @@
+"""The live session: streams words, keeps the session id, resumes after a restart, and can be stopped."""
+import json
+import pathlib
+import sys
+import time
+
+SHANI = pathlib.Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(SHANI))
+
+from brain import Brain  # noqa: E402
+
+FAKE = [sys.executable, str(SHANI / "tests" / "fakes" / "fake_claude.py")]
+
+
+def test_streams_and_answers(tmp_path):
+    b = Brain(FAKE, str(tmp_path), tmp_path / "s.json")
+    events = list(b.ask("volume badhao"))
+    deltas = [e["text"] for e in events if e["type"] == "delta"]
+    assert "".join(deltas).strip() == "you said volume badhao"
+    assert events[-1] == {"type": "done", "text": "you said volume badhao", "cost": 0.0, "error": None}
+    assert b.ask_text("dusra sawaal") == ("you said dusra sawaal", None)  # same process, second turn
+    b.close()
+
+
+def test_session_survives_restart(tmp_path):
+    state = tmp_path / "s.json"
+    b = Brain(FAKE, str(tmp_path), state)
+    b.ask_text("hi")
+    assert json.loads(state.read_text())["session_id"] == "sess-new"
+    b.close()
+    b2 = Brain(FAKE, str(tmp_path), state)
+    b2.ask_text("again")
+    assert "--resume" in b2.proc.args and "sess-new" in b2.proc.args
+    b2.reset()
+    assert not state.exists()
+
+
+def test_timeout_stops_the_turn(tmp_path):
+    b = Brain(FAKE, str(tmp_path), tmp_path / "s.json")
+    t = time.monotonic()
+    text, err = b.ask_text("hang", timeout=1)
+    assert err == "timeout" and time.monotonic() - t < 10
+    b.close()

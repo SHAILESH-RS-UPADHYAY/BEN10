@@ -2,7 +2,7 @@
 
 Ye file batati hai ki Shani pe kya kaam ho chuka hai, kis commit me, aur aage kya karna hai. Kaam Claude Duet (claude.ai) me shuru hua. Agar laptop pe Claude Code se aage badhana ho, use pehle ye file, phir `CLAUDE.md` aur `docs/SHANI_PLAN.md` padhwao, aur bolo "Phase N se aage badho".
 
-**Abhi kahan:** Phase 0 aur 1 ho gaye. Agla: Phase 2 (Tez dimaag, chalu session).
+**Abhi kahan:** Phase 0, 1 aur 2 ho gaye. Agla: Phase 3 (Poora laptop: Windows-MCP + Chrome + "kuch bhi kholo").
 
 ## Shailesh ke niyam (har phase me)
 
@@ -18,9 +18,9 @@ Ye file batati hai ki Shani pe kya kaam ho chuka hai, kis commit me, aur aage ky
 | Phase | Kya | Haal | Commit |
 |---|---|---|---|
 | 0 | Neev saaf (foundation) | ho gaya | b919e9f |
-| 1 | Safety core | ho gaya | dekho neeche |
-| 2 | Tez dimaag (chalu session) | agla | |
-| 3 | Poora laptop (Windows-MCP + Chrome) | | |
+| 1 | Safety core | ho gaya | dbe9124 |
+| 2 | Tez dimaag (chalu session) | ho gaya | dekho neeche |
+| 3 | Poora laptop (Windows-MCP + Chrome) | agla | |
 | 4 | Phone se poora laptop | | |
 | 5 | Background me apne aap kaam | | |
 | 6 | Radar, Shiori, Vettly ke links | | |
@@ -75,4 +75,25 @@ Kharcha: ₹0 (sirf Python stdlib: sqlite3, hashlib.scrypt).
 Laptop pe karna (pull ke baad): `python shani/guard/approvals.py set-pin` (6-12 digit PIN). Claude Code v2.1.295+ chahiye (`claude --version`).
 
 Baaki: Telegram pe approval notification Phase 4 me.
+Atka: kuch nahi.
+
+### Phase 2: Tez dimaag (19 Dec 2026)
+
+Research: Claude Code headless docs (stream-json input/output, `--include-partial-messages`, `result` event, `--resume`,
+interrupt, SIGTERM vs SIGINT, `-p` ab default Manual mode me chalta hai jab mode set na ho). Agent SDK ki zaroorat nahi padi,
+CLI ka stream-json kaafi hai, isliye koi naya package nahi.
+
+Kiya:
+- `shani/brain.py`: ek chalu Claude Code session (har mode ka alag: full aur limited, taaki Wi-Fi wala sawaal full session me kabhi na jaye).
+  Jawab word by word aata hai, session id `data/session-<mode>.json` me, restart ke baad `--resume`. STOP pe pehle interrupt, 3 sec me na ruke to process tree band.
+- `server.py`: `/ask` ab chalu session se (APK/HUD jaise the waise chalte hain), naya `/ask/stream` (server-sent events, word by word).
+  Ek kaam chal raha ho to doosra 409 deta hai. Server band hone pe sessions band.
+- Tests: `test_brain.py` ek nakli claude (`tests/fakes/fake_claude.py`) se: streaming, doosra turn, restart ke baad resume, timeout pe stop. 45 tests pass.
+
+Kharcha: ₹0 (aapka Claude plan, koi naya package nahi).
+
+Laptop pe check karna: pehla shabd bolne me kitna time laga, pehle aur ab (yahan asli claude nahi chal sakta, isliye naap laptop pe hoga).
+HUD abhi `/ask` hi use karta hai; awaaz wale phase (9) me HUD `/ask/stream` pe jayega taaki bolna jaldi shuru ho.
+
+Baaki: kuch nahi.
 Atka: kuch nahi.

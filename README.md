@@ -34,7 +34,7 @@ Four things, in this order:
 |---|---|
 | Voice HUD | Talk to Shani in the browser at `localhost:8010`. Thirty-odd looks in a gallery. |
 | Android app | The same HUD as an APK, built by GitHub Actions, reaching the laptop over Tailscale. |
-| Claude Code brain | Every request runs Claude Code with Shani's tools. Trusted channels get the whole laptop, plain Wi-Fi gets only safe tools. |
+| Claude Code brain | One live Claude Code session per mode (`shani/brain.py`), so there's no start-up wait per question. `/ask/stream` sends the reply word by word. Trusted channels get the whole laptop, plain Wi-Fi gets only safe tools. |
 | Links | RADAR (job matches, mark applied), Shiori (diary, tasks, money), Vettly (interview prep). |
 | Market | NSE/BSE quotes with SMA, RSI and returns, plus paper trading with virtual cash. |
 | Phone screen | A live screenshot of the laptop and a kill switch. |
@@ -48,7 +48,7 @@ The full plan, with the tools and cost for each step, is in [docs/SHANI_PLAN.md]
 |---|---|
 | 0 | Foundation: lint, tests, secret scan, secrets in Windows Credential Manager ✅ |
 | 1 | Safety core: a guard on every tool call, phone approvals with a PIN, a tamper-evident audit log ✅ |
-| 2 | One live Claude Code session instead of a new process per question |
+| 2 | One live Claude Code session instead of a new process per question ✅ |
 | 3 | The whole laptop: apps, Chrome, terminal, screen (Windows-MCP, Claude in Chrome) |
 | 4 | Phone control: Telegram channel, Claude Remote Control, the Shani app |
 | 5 | Background chores and a morning brief |
@@ -134,7 +134,8 @@ python shani/guard/approvals.py set-pin
 ```
 BEN10/
 ├── shani/
-│   ├── server.py        FastAPI: HUD, /ask, /stop, /stats, /screen, /shani.apk
+│   ├── server.py        FastAPI: HUD, /ask, /ask/stream, /stop, /approvals, /audit, /stats, /screen, /shani.apk
+│   ├── brain.py         the live Claude Code session (stream-json), resumed after restarts
 │   ├── links.py         MCP server: RADAR, Shiori, Vettly, market, paper trading
 │   ├── config.py        settings and secret() (Credential Manager, then env)
 │   ├── redact.py        hides keys and tokens before anything is logged

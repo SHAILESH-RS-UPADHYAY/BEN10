@@ -1,0 +1,153 @@
+"""Shani's brain: one Claude Code session that stays running, instead of a new `claude -p` for every question.
+
+It talks to Claude Code's stream-json mode (`--input-format stream-json --output-format stream-json`): each question is
+one JSON line on stdin, and the answer streams back as events, so Shani can start speaking before the reply is finished.
+The session id is saved, so after a restart the conversation picks up where it was (`--resume`).
+
+Runs on your Claude plan's login, so there's no separate API bill.
+"""
+import json
+import pathlib
+import queue
+import secrets
+import subprocess
+import threading
+import time
+from collections.abc import Iterator
+
+STREAM_FLAGS = ["--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "--include-partial-messages"]
+
+
+class BrainError(RuntimeError):
+    pass
+
+
+class Brain:
+    def __init__(self, base_cmd: list[str], cwd: str, state_file: pathlib.Path, kill=None, log_file: pathlib.Path | None = None):
+        self.base_cmd, self.cwd, self.state_file = base_cmd, cwd, state_file
+        self.kill = kill or (lambda p: p.kill())
+        self.log_file = log_file
+        self.proc: subprocess.Popen | None = None
+        self.events: queue.Queue = queue.Queue()
+        self.lock = threading.Lock()  # one question at a time
+        self.busy = False
+
+    # ── session id kept across restarts ──
+    def _sid(self) -> str:
+        try:
+            return json.loads(self.state_file.read_text())["session_id"]
+        except (OSError, ValueError, KeyError):
+            return ""
+
+    def _save_sid(self, sid: str) -> None:
+        self.state_file.parent.mkdir(parents=True, exist_ok=True)
+        self.state_file.write_text(json.dumps({"session_id": sid}))
+
+    # ── process ──
+    def _alive(self) -> bool:
+        return self.proc is not None and self.proc.poll() is None
+
+    def _start(self) -> None:
+        cmd = self.base_cmd + STREAM_FLAGS
+        if sid := self._sid():
+            cmd += ["--resume", sid]
+        err = open(self.log_file, "a", encoding="utf-8") if self.log_file else subprocess.DEVNULL  # noqa: SIM115
+        self.proc = subprocess.Popen(cmd, cwd=self.cwd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=err,
+                                     text=True, encoding="utf-8", bufsize=1)
+        self.events = queue.Queue()
+        threading.Thread(target=self._read, args=(self.proc, self.events), daemon=True).start()
+
+    @staticmethod
+    def _read(proc: subprocess.Popen, out: queue.Queue) -> None:
+        for line in proc.stdout:
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                out.put(json.loads(line))
+            except ValueError:
+                continue
+        out.put({"type": "_exit"})
+
+    def _send(self, obj: dict) -> None:
+        self.proc.stdin.write(json.dumps(obj, ensure_ascii=False) + "\n")
+        self.proc.stdin.flush()
+
+    # ── public ──
+    def ask(self, text: str, timeout: float = 900) -> Iterator[dict]:
+        """Yield {"type": "delta", "text"} while the answer streams, then {"type": "done", "text", "cost", "error"}."""
+        with self.lock:
+            self.busy = True
+            try:
+                if not self._alive():
+                    self._start()
+                self._send({"type": "user", "message": {"role": "user", "content": [{"type": "text", "text": text}]}})
+                yield from self._collect(time.monotonic() + timeout)
+            finally:
+                self.busy = False
+
+    def _collect(self, deadline: float) -> Iterator[dict]:
+        parts: list[str] = []
+        while True:
+            left = deadline - time.monotonic()
+            if left <= 0:
+                self.stop()
+                yield {"type": "done", "text": "".join(parts), "error": "timeout", "cost": None}
+                return
+            try:
+                ev = self.events.get(timeout=min(left, 1.0))
+            except queue.Empty:
+                continue
+            kind = ev.get("type")
+            if kind == "system" and ev.get("subtype") == "init" and ev.get("session_id"):
+                self._save_sid(ev["session_id"])
+            elif kind == "stream_event" and ev.get("parent_tool_use_id") is None:
+                delta = (ev.get("event") or {}).get("delta") or {}
+                if delta.get("type") == "text_delta" and delta.get("text"):
+                    parts.append(delta["text"])
+                    yield {"type": "delta", "text": delta["text"]}
+            elif kind == "result":
+                if ev.get("session_id"):
+                    self._save_sid(ev["session_id"])
+                final = ev.get("result") if isinstance(ev.get("result"), str) else "".join(parts)
+                yield {"type": "done", "text": final or "".join(parts), "cost": ev.get("total_cost_usd"),
+                       "error": "error" if ev.get("is_error") else None}
+                return
+            elif kind == "_exit":
+                yield {"type": "done", "text": "".join(parts), "error": "stopped", "cost": None}
+                return
+
+    def ask_text(self, text: str, timeout: float = 900) -> tuple[str, str | None]:
+        done = {}
+        for ev in self.ask(text, timeout):
+            if ev["type"] == "done":
+                done = ev
+        return done.get("text", ""), done.get("error")
+
+    def stop(self, grace: float = 3.0) -> None:
+        """Ask Claude Code to stop the current turn; if it doesn't within `grace` seconds, end the whole process tree."""
+        if not self._alive():
+            return
+        try:
+            self._send({"type": "control_request", "request_id": secrets.token_hex(4), "request": {"subtype": "interrupt"}})
+        except OSError:
+            pass
+        end = time.monotonic() + grace
+        while self.busy and time.monotonic() < end:
+            time.sleep(0.1)
+        if self.busy and self._alive():
+            self.kill(self.proc)
+
+    def reset(self) -> None:
+        """Start a fresh conversation next time."""
+        self.close()
+        self.state_file.unlink(missing_ok=True)
+
+    def close(self) -> None:
+        if self._alive():
+            try:
+                self.proc.stdin.close()
+                self.proc.wait(timeout=5)
+            except (OSError, subprocess.TimeoutExpired):
+                self.kill(self.proc)
+        self.proc = None
