@@ -58,6 +58,7 @@ DEFAULTS = [  # name, schedule, kind, target, notify
     ("downloads", "weekly sun 11:00", "builtin", "downloads", "alert"),
     ("mail", "every 15m", "builtin", "mail", "alert"),
     ("usage", "every 30m", "builtin", "usage", "alert"),
+    ("market", "every 15m", "builtin", "market", "alert"),
 ]
 
 
@@ -377,6 +378,26 @@ def check_usage(ctx: Ctx) -> tuple[str, bool]:
     return tip or "Claude usage: sab accounts me jagah hai", first
 
 
+def check_market(ctx: Ctx, history=None) -> tuple[str, bool]:
+    """Price alerts (market.py), only while NSE is open. Each alert pings at most once a day. Nothing is traded."""
+    import market
+
+    t = ctx.now  # the laptop's own clock, which is IST
+    if t.weekday() >= 5 or not datetime.time(9, 15) <= t.time() <= datetime.time(15, 30):
+        return "Market band hai", False
+    alerts = market.Alerts(ctx.data / "alerts.json")
+    if not alerts.load():
+        return "Koi price alert nahi laga", False
+    if history is None:
+        import links
+
+        def history(sym):
+            closes, change, _ = links.history(sym)
+            return closes, change
+    hits = alerts.check(history, t.date())
+    return ("\n".join(hits), True) if hits else ("Koi alert nahi bajaa", False)
+
+
 def check_brief(ctx: Ctx) -> tuple[str, bool]:
     import brief
 
@@ -385,7 +406,7 @@ def check_brief(ctx: Ctx) -> tuple[str, bool]:
 
 BUILTINS: dict[str, Callable[[Ctx], tuple[str, bool]]] = {
     "disk": check_disk, "battery": check_battery, "temp": check_temp, "downloads": check_downloads,
-    "git": check_git, "brief": check_brief, "mail": check_mail, "usage": check_usage,
+    "git": check_git, "brief": check_brief, "mail": check_mail, "usage": check_usage, "market": check_market,
 }
 
 

@@ -26,7 +26,7 @@ The full plan is `docs/SHANI_PLAN.md`. Older research is in `docs/ROADMAP.md`.
 
 `shani/server.py` (FastAPI, port 8010), `shani/brain.py` (live Claude Code session), `shani/system.py` (fast laptop commands, also an MCP server), `shani/links.py` (MCP tools), `shani/config.py`, `shani/redact.py`,
 `shani/guard/` (hook, rules, approvals, audit; every tool call passes it, see README > Security),
-`shani/runtime.py` (shared configs), `shani/chores.py` (background chores, CLI + MCP), `shani/brief.py` (morning brief), `shani/mailcheck.py` (interview mail check), `shani/speak.py`, `shani/vault.py` (personal facts), `shani/usage.py` (Claude usage per account; never switches accounts), `shani/voice.py` (wake word, optional deps in requirements-voice.txt), `shani/tasks/autostart.ps1`, `shani/devices.py`, `shani/notify.py`, `shani/phone/` (Telegram, Remote Control; see docs/PHONE.md),
+`shani/runtime.py` (shared configs), `shani/chores.py` (background chores, CLI + MCP), `shani/brief.py` (morning brief), `shani/mailcheck.py` (interview mail check), `shani/speak.py`, `shani/vault.py` (personal facts), `shani/usage.py` (Claude usage per account; never switches accounts), `shani/voice.py` (wake word, optional deps in requirements-voice.txt), `shani/market.py` (backtests, alerts; never orders), `shani/tasks/autostart.ps1`, `shani/devices.py`, `shani/notify.py`, `shani/phone/` (Telegram, Remote Control; see docs/PHONE.md),
 `shani/web/` (HUD), `shani/app/` (Android shell), `shani/tests/`, `shani/data/` (runtime, gitignored).
 
 ## Don't touch

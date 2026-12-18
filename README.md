@@ -36,7 +36,7 @@ Four things, in this order:
 | Android app | The same HUD as an APK, built by GitHub Actions, reaching the laptop over Tailscale. |
 | Claude Code brain | One live Claude Code session per mode (`shani/brain.py`), so there's no start-up wait per question. `/ask/stream` sends the reply word by word. Trusted channels get the whole laptop, plain Wi-Fi gets only safe tools. |
 | Links | RADAR (matches, today's Zero-day queue, NEEDS YOU, C2 Ops stages, mark applied), Shiori (diary, money, tasks with priority and today's stack), Vettly (job-grounded questions with answers, practice questions, lessons). See [docs/LINKS.md](docs/LINKS.md). |
-| Market | NSE/BSE quotes with SMA, RSI and returns, plus paper trading with virtual cash. |
+| Market | NSE/BSE quotes with SMA, RSI and returns; honest backtests (next-day fills, costs, buy-and-hold and drawdown beside them); price alerts on the phone while NSE is open; paper trading with a Shiori journal; optional read-only Zerodha Kite MCP. Never a real order. See [docs/TRADING.md](docs/TRADING.md). |
 | Open anything | "volume 40%", "Chrome kholo", "terminal kholo", "WiFi settings", "Downloads kholo", "gaana roko", "brightness 60", "lock karo": done instantly from the laptop or Tailscale, no tokens spent (`shani/system.py`). |
 | Whole laptop | Claude in Chrome for the web with your sign-ins, and Windows-MCP for clicks, typing and reading the screen once you turn it on. |
 | Chores | Scheduled jobs that run by themselves: laptop commands, disk/battery/temp/downloads/git checks, and your own questions for Shani. One catch-up after the laptop sleeps, quiet hours, auto-pause on repeated failure (`shani/chores.py`). |
@@ -64,7 +64,7 @@ The full plan, with the tools and cost for each step, is in [docs/SHANI_PLAN.md]
 | 7 | Interview mail checks and a private, encrypted personal data vault ✅ |
 | 8 | Claude usage per account ✅ (HUD panel comes with the new look) |
 | 9 | Wake word and voice on the laptop ✅ ("Hey Jarvis" for now; a "Hey Shani" model can be trained) |
-| 10 | Trading: analysis, signals, alerts and paper trades. Never real orders |
+| 10 | Trading: analysis, signals, alerts and paper trades. Never real orders ✅ |
 
 ## How it fits together
 
@@ -174,6 +174,7 @@ BEN10/
 │   ├── vault.py         personal facts, searchable, optionally encrypted (MCP server "vault")
 │   ├── usage.py         Claude limits and tokens per account; also the status line command
 │   ├── voice.py         "Hey Jarvis" on the laptop: wake word, speech to text, streamed spoken replies
+│   ├── market.py        indicators, backtests and price alerts (analysis only)
 │   ├── tasks/           autostart.ps1 (Task Scheduler at login), claude-as.ps1 (Claude Code as one account)
 │   ├── phone/           telegram.ps1 and remote-control.ps1
 │   ├── links.py         MCP server: RADAR, Shiori, Vettly, market, paper trading
@@ -184,7 +185,7 @@ BEN10/
 │   ├── app/             Capacitor shell for the Android app
 │   ├── tests/           offline tests (pytest)
 │   └── data/            runtime files, never committed
-├── docs/                SHANI_PLAN.md, TRACKER.md, PHONE.md, LINKS.md, MAIL.md, USAGE.md, VOICE.md, REDTEAM.md, ROADMAP.md
+├── docs/                SHANI_PLAN.md, TRACKER.md, PHONE.md, LINKS.md, MAIL.md, USAGE.md, VOICE.md, TRADING.md, REDTEAM.md, ROADMAP.md
 ├── extension/           the first BEN10 idea, a Chrome extension stub
 └── .github/workflows/   tests + secret scan, Android build
 ```

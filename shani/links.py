@@ -373,8 +373,8 @@ def ticker(s):
     return s if s.startswith("^") or "." in s else s + ".NS"
 
 
-def chart(sym):
-    r = ok(httpx.get(f"https://query1.finance.yahoo.com/v8/finance/chart/{sym}", params={"range": "1y", "interval": "1d"},
+def chart(sym, span="1y"):
+    r = ok(httpx.get(f"https://query1.finance.yahoo.com/v8/finance/chart/{sym}", params={"range": span, "interval": "1d"},
                      headers={"User-Agent": "Mozilla/5.0"}, timeout=20))
     res = r["chart"]["result"][0]
     return res["meta"], res["indicators"]["quote"][0]
@@ -423,6 +423,56 @@ def market_quote(symbols: list[str]) -> list[dict]:
     return out
 
 
+def history(symbol: str, span: str = "1y") -> tuple[list[float], float | None, list[str]]:
+    """Daily closes (today's price last), today's change %, and the dates."""
+    sym = ticker(symbol)
+    r = ok(httpx.get(f"https://query1.finance.yahoo.com/v8/finance/chart/{sym}", params={"range": span, "interval": "1d"},
+                     headers={"User-Agent": "Mozilla/5.0"}, timeout=20))["chart"]["result"][0]
+    pairs = [(t, c) for t, c in zip(r["timestamp"], r["indicators"]["quote"][0]["close"], strict=False) if c is not None]
+    dates = [datetime.datetime.fromtimestamp(t, IST).date().isoformat() for t, _ in pairs]
+    return [c for _, c in pairs], r["meta"].get("regularMarketChangePercent"), dates
+
+
+@mcp.tool()
+def market_backtest(symbol: str, strategy: Literal["sma", "rsi"] = "sma", years: int = 3) -> dict:
+    """Test a simple strategy on past daily prices, honestly: acts on the next day's close, 0.1% cost each side, and
+    shows buy-and-hold and the worst fall (max drawdown) beside it. sma = 20/50 day crossover, rsi = buy under 30, sell
+    over 70. years: 1 to 5. Analysis only; past results promise nothing."""
+    import market
+
+    closes, _, dates = history(symbol, f"{min(max(years, 1), 5)}y")
+    return {"symbol": ticker(symbol), **market.backtest(closes, dates, strategy)}
+
+
+def _alerts():
+    import market
+
+    return market.Alerts(DATA / "alerts.json")
+
+
+@mcp.tool()
+def alert_add(rule: str) -> str:
+    """A price alert sent to the phone (once a day) while NSE is open. Examples: 'RELIANCE rsi < 30',
+    'TCS price > 4000', '^NSEI change < -1.5', 'INFY sma50 cross_above sma200'. Alerts only; nothing is traded."""
+    try:
+        a = _alerts().add(rule)
+    except ValueError as e:
+        return f"Nahi hua: {e}"
+    return f"Alert #{a['id']} laga diya: {a['rule']}"
+
+
+@mcp.tool()
+def alert_list() -> list[dict]:
+    """Every price alert, with the day it last fired."""
+    return [{"id": a["id"], "rule": a["rule"], "fired": a.get("fired") or None} for a in _alerts().load()]
+
+
+@mcp.tool()
+def alert_remove(alert_id: int) -> str:
+    """Remove a price alert by its id."""
+    return "Hata diya" if _alerts().remove(alert_id) else "Is id ka alert nahi hai"
+
+
 def paper():
     return json.loads(PAPER.read_text()) if PAPER.exists() else \
         {"start": START_CASH, "cash": START_CASH, "holdings": {}, "trades": []}
@@ -457,6 +507,10 @@ def paper_trade(symbol: str, qty: int) -> str:
     book = fill(paper(), sym, qty, px)
     PAPER.write_text(json.dumps(book, indent=1))
     closed = "" if market_open() else " (market band hai, last price pe)"
+    try:  # the paper journal lives in Shiori, next to the day's notes
+        shiori_put("entries", entry(kind="note", text=f"Paper {'buy' if qty > 0 else 'sell'} {abs(qty)} {sym} @ {px:,.2f}"))
+    except Exception:
+        pass
     return f"Paper {'buy' if qty > 0 else 'sell'}: {abs(qty)} {sym} @ ₹{px:,.2f}{closed}. Cash bacha ₹{book['cash']:,.0f}."
 
 

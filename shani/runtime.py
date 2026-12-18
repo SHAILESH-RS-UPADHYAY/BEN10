@@ -5,7 +5,7 @@ so the guard and the tools are the same whichever way you reach her from your ph
 
   data/settings.json      the guard hook (fails closed)
   data/mcp.json           Shani's links only (plain Wi-Fi requests)
-  data/mcp-full.json      links + fast system tools + chores + vault (+ Windows-MCP when SHANI_WINDOWS_MCP=1)
+  data/mcp-full.json      links + fast system tools + chores + vault (+ Windows-MCP when SHANI_WINDOWS_MCP=1, Kite when SHANI_KITE=1)
   data/system-prompt.txt  who Shani is and her rules
 
 Run `python shani/runtime.py` to write them without starting the server (the phone scripts do this).
@@ -29,6 +29,7 @@ SYSTEM = (
     "sponsorship, terms aur age wale box Shailesh ke hain, unhe kabhi mat tick karna. Video maangne wali ya login/sign-up "
     "maangne wali job skip karo. Submit ke baad tab band karo. "
     "Share market: abhi sirf paper trading hai (virtual paisa); analysis me data ke saath risk bhi batao, guarantee kabhi nahi. "
+    "Strategy jaanchni ho to market_backtest (buy-and-hold aur drawdown bhi batao), alert ke liye alert_add; Kite (agar juda) sirf padhne ke liye. "
     "Ye Windows laptop hai: app, folder, settings, volume, brightness, media aur lock ke liye pehle mcp__system__do use karo; "
     "click, type ya screen padhna ho to Windows-MCP (agar hai), web ke liye Chrome; baaki PowerShell se. Baad me ek line me batao kya kiya. "
     "Roz ya baar baar hone wale kaam (brief, volume, check) ke liye mcp__chores__add_chore; aaj ka brief mcp__chores__brief_today se. "
@@ -46,6 +47,8 @@ def write(data: pathlib.Path) -> dict:
     full = {**links, "system": {"command": py, "args": [str(HERE / "system.py")]},
             "chores": {"command": py, "args": [str(HERE / "chores.py"), "mcp"]},
             "vault": {"command": py, "args": [str(HERE / "vault.py"), "mcp"]}}
+    if os.environ.get("SHANI_KITE") == "1":  # Zerodha's hosted Kite MCP: read-only (no order tools), login inside it
+        full["kite"] = {"type": "http", "url": "https://mcp.kite.trade/mcp"}
     if os.environ.get("SHANI_WINDOWS_MCP") == "1":
         full["windows-mcp"] = {"command": shutil.which("uvx") or "uvx", "args": ["windows-mcp", "serve"]}
     hook = {"type": "command", "command": py, "args": [str(HERE / "guard" / "hook.py")],

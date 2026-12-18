@@ -2,7 +2,7 @@
 
 Ye file batati hai ki Shani pe kya kaam ho chuka hai, kis commit me, aur aage kya karna hai. Kaam Claude Duet (claude.ai) me shuru hua. Agar laptop pe Claude Code se aage badhana ho, use pehle ye file, phir `CLAUDE.md` aur `docs/SHANI_PLAN.md` padhwao, aur bolo "Phase N se aage badho".
 
-**Abhi kahan:** Phase 0 se 9 ho gaye (Phase 6 ka Radar wala hissa push hona baaki). Agla: Phase 10 (Trading analysis).
+**Abhi kahan:** Saare 11 phase (0 se 10) ho gaye. Baaki: Radar route ka push (Shailesh ki haan), look chunna, laptop pe setup aur asli Windows test.
 
 ## Shailesh ke niyam (har phase me)
 
@@ -28,8 +28,8 @@ Ye file batati hai ki Shani pe kya kaam ho chuka hai, kis commit me, aur aage ky
 | 6 | Radar, Shiori, Vettly ke links | ho gaya (Radar route push baaki) | f1c656e |
 | 7 | Interview mail verify + personal data vault | ho gaya | aa87e3d |
 | 8 | Claude usage tracker | ho gaya | a0ff6c1 |
-| 9 | Awaaz (wake word) | ho gaya | dekho neeche |
-| 10 | Trading (analysis, signals, alerts) | agla | |
+| 9 | Awaaz (wake word) | ho gaya | 0f52a9a |
+| 10 | Trading (analysis, signals, alerts) | ho gaya | dekho neeche |
 
 ## Log
 
@@ -268,4 +268,23 @@ Kharcha: ₹0 (sab local ya free; whisper model ~500 MB ek baar download).
 Laptop pe karna: `pip install -r shani\requirements-voice.txt`, `python shani\voice.py --test`, phir `autostart.ps1 -Voice`.
 Baaki: "Hey Shani" ka apna wake model (openWakeWord training, ek baar). Ek ghante ka false-wake aur 20 Hinglish vaakya wala check laptop pe.
 Atka: kuch nahi. Mic/awaaz yahan test nahi ho sakti, sirf logic ke tests.
+
+### Phase 10: Trading analysis, alerts, paper (19 Dec 2026)
+
+Research: Zerodha Kite MCP (hosted `https://mcp.kite.trade/mcp`, "destructive trading operations" hate hue, `login` tool),
+honest backtest ke niyam (lookahead nahi: agle din ke close pe; kharcha; buy-and-hold aur drawdown saath), Wilder RSI.
+
+Kiya:
+- `shani/market.py`: SMA/RSI series, `backtest` (sma 20/50 crossover ya rsi 30/70, long only, 0.1% har side, max drawdown,
+  win rate, buy-and-hold), alert rules (`price/rsi/change/sma20/50/200` `<`, `>`, `cross_above`, `cross_below`), din me ek baar fire.
+- `links.py`: `history`, `market_backtest`, `alert_add/list/remove`; har `paper_trade` Shiori me note (journal).
+- Chore `market` har 15 min sirf NSE khula ho tab; alert phone pe.
+- `SHANI_KITE=1` se hosted Kite MCP (read-only) full session me; order tools guard me hamesha NEVER.
+- `docs/TRADING.md`. Tests: `test_trading.py` (indicators, backtest imaandari aur kharcha, rules, din me ek baar, market hours, guard, Kite). 123 tests pass.
+
+Kharcha: ₹0 (Yahoo data free, Kite MCP hosted free; Kite Connect ka paid plan nahi chahiye kyunki read-only hosted hai).
+
+Laptop pe karna: chahiye to `setx SHANI_KITE 1` aur Kite login. Alerts bolke laga sakte ho: "Shani, RELIANCE RSI 30 se neeche jaye to batana".
+Baaki: Vettly me market lessons/quiz.
+Atka: kuch nahi.
 
