@@ -284,6 +284,16 @@ def mail_recent(request: Request, x_token: str = Header(None), hours: int = 24):
     return {"mails": mailcheck.recent(DATA / "mail.db", min(hours, 24 * 14))}
 
 
+@app.get("/usage")
+def claude_usage(x_token: str = Header(None)):
+    """Claude limits per account for the HUD (5-hour and weekly %, resets, today's tokens)."""
+    auth(x_token)
+    import usage
+
+    rows = usage.summary(DATA / "usage")
+    return {"accounts": rows, "advice": usage.advice(rows)}
+
+
 @app.get("/brief")
 def brief_today(x_token: str = Header(None)):
     auth(x_token)

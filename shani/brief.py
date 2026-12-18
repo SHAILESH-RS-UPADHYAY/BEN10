@@ -11,8 +11,9 @@ own; a part that fails or has nothing to say is left out:
   Market     NSE open time on weekdays and Nifty's last close (analysis only)
 
   Mail       job mails from the last day with their verdict (pakka / shak hai / fake lagta hai)
+  Claude     each personal account's weekly use, or which one has room when one is nearly full
 
-Saved to data/briefs/YYYY-MM-DD.md. Say "brief sunao" on the HUD to hear it. Claude usage (Phase 8) joins later.
+Saved to data/briefs/YYYY-MM-DD.md. Say "brief sunao" on the HUD to hear it.
 """
 import datetime
 import pathlib
@@ -76,6 +77,14 @@ def mails(now: datetime.datetime) -> str | None:
     return f"Kal se {len(rows)} job mail aaye. " + "; ".join(parts) + "."
 
 
+def claude(now: datetime.datetime) -> str | None:
+    import config
+    import usage
+
+    rows = usage.summary(config.DATA / "usage")
+    return usage.advice(rows) or usage.brief_line(rows)
+
+
 def market(now: datetime.datetime) -> str | None:
     if now.weekday() >= 5:
         return None
@@ -85,7 +94,7 @@ def market(now: datetime.datetime) -> str | None:
     return f"Market 9:15 pe khulega. Nifty {close:,.0f}{tail}." if close else "Market 9:15 pe khulega."
 
 
-SECTIONS: list[tuple[str, Callable]] = [("shiori", shiori), ("radar", radar), ("needs_you", needs_you), ("mails", mails), ("market", market)]
+SECTIONS: list[tuple[str, Callable]] = [("shiori", shiori), ("radar", radar), ("needs_you", needs_you), ("mails", mails), ("claude", claude), ("market", market)]
 
 
 def build(ctx) -> str:

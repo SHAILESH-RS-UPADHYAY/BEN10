@@ -2,7 +2,7 @@
 
 Ye file batati hai ki Shani pe kya kaam ho chuka hai, kis commit me, aur aage kya karna hai. Kaam Claude Duet (claude.ai) me shuru hua. Agar laptop pe Claude Code se aage badhana ho, use pehle ye file, phir `CLAUDE.md` aur `docs/SHANI_PLAN.md` padhwao, aur bolo "Phase N se aage badho".
 
-**Abhi kahan:** Phase 0 se 7 ho gaye (Phase 6 ka Radar wala hissa push hona baaki). Phase 7 bhi ho gaya. Agla: Phase 8 (Claude usage tracker).
+**Abhi kahan:** Phase 0 se 8 ho gaye (Phase 6 ka Radar wala hissa push hona baaki). Agla: Phase 9 (Awaaz, wake word).
 
 ## Shailesh ke niyam (har phase me)
 
@@ -26,9 +26,9 @@ Ye file batati hai ki Shani pe kya kaam ho chuka hai, kis commit me, aur aage ky
 | 4 | Phone se poora laptop | ho gaya | 85a9d77 |
 | 5 | Background me apne aap kaam | ho gaya | 6467e2c |
 | 6 | Radar, Shiori, Vettly ke links | ho gaya (Radar route push baaki) | f1c656e |
-| 7 | Interview mail verify + personal data vault | ho gaya | dekho neeche |
-| 8 | Claude usage tracker | agla | |
-| 9 | Awaaz (wake word) | | |
+| 7 | Interview mail verify + personal data vault | ho gaya | aa87e3d |
+| 8 | Claude usage tracker | ho gaya | dekho neeche |
+| 9 | Awaaz (wake word) | agla | |
 | 10 | Trading (analysis, signals, alerts) | | |
 
 ## Log
@@ -227,5 +227,25 @@ Kharcha: ₹0 (Gmail IMAP + app password free, Windows voice free; SQLCipher whe
 
 Laptop pe karna: `docs/MAIL.md` ke 5 steps (App password, IMAP on, Credential Manager). Encrypted vault chahiye to `pip install sqlcipher3-wheels`.
 Baaki: phone call ki jaanch nahi (laptop se possible nahi). Gmail se poora personal data vault (kharcha, learning) Shiori me hi rehta hai.
+Atka: kuch nahi.
+
+### Phase 8: Claude usage tracker (19 Dec 2026)
+
+Research: Claude Code status line docs (stdin JSON me `rate_limits.five_hour/seven_day.used_percentage` aur `resets_at`,
+sirf Pro/Max/Ultra pe, pehle jawab ke baad; `refreshInterval`), transcripts `projects/**/*.jsonl` me `message.usage`
+(ccusage ka tareeka: message id + request id se ek hi baar ginna), `CLAUDE_CONFIG_DIR` se har account alag.
+
+Kiya:
+- `shani/usage.py`: accounts list (company flag), status line command (snapshot save + chhoti line, kabhi crash nahi),
+  transcripts se din ke tokens, summary (reset ho chuki window 0%), advice (85% paar pe kis personal account me jagah; company kabhi nahi).
+  `install` us account ki settings.json me status line daalta hai, pehle se ho to nahi chhedta. CLI `add/install/show/days`.
+- `shani/tasks/claude-as.ps1`: kisi bhi account se Claude Code (`CLAUDE_CONFIG_DIR`).
+- Chore `usage` har 30 min (ek hi khabar pe ek ping), brief me hafte ka use, `GET /usage`, MCP tool `claude_usage` (hara).
+- `docs/USAGE.md`. Tests: `test_usage.py`. 111 tests pass.
+
+Kharcha: ₹0.
+
+Laptop pe karna: `docs/USAGE.md` ke steps (har account `add`, `install`, `claude-as.ps1` se ek baar `/login`).
+Baaki: HUD pe usage panel, naye look ke saath (look chunne ke baad, unke templates chhede bina).
 Atka: kuch nahi.
 

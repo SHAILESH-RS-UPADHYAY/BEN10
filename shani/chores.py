@@ -57,6 +57,7 @@ DEFAULTS = [  # name, schedule, kind, target, notify
     ("git", "weekdays 21:30", "builtin", "git", "alert"),
     ("downloads", "weekly sun 11:00", "builtin", "downloads", "alert"),
     ("mail", "every 15m", "builtin", "mail", "alert"),
+    ("usage", "every 30m", "builtin", "usage", "alert"),
 ]
 
 
@@ -363,6 +364,19 @@ def check_mail(ctx: Ctx, fetch=None, speak=None) -> tuple[str, bool]:
     return "\n".join(lines), True
 
 
+def check_usage(ctx: Ctx) -> tuple[str, bool]:
+    """Claude limits per account (usage.py). Pings once when a personal account crosses 85%, with which one has room."""
+    import usage
+
+    rows = usage.summary(ctx.data / "usage")
+    if not rows:
+        return "Claude usage: koi account juda nahi (python shani/usage.py add ...)", False
+    tip = usage.advice(rows)
+    first = bool(tip) and tip != ctx.state.get("last_tip")
+    ctx.state["last_tip"] = tip
+    return tip or "Claude usage: sab accounts me jagah hai", first
+
+
 def check_brief(ctx: Ctx) -> tuple[str, bool]:
     import brief
 
@@ -371,7 +385,7 @@ def check_brief(ctx: Ctx) -> tuple[str, bool]:
 
 BUILTINS: dict[str, Callable[[Ctx], tuple[str, bool]]] = {
     "disk": check_disk, "battery": check_battery, "temp": check_temp, "downloads": check_downloads,
-    "git": check_git, "brief": check_brief, "mail": check_mail,
+    "git": check_git, "brief": check_brief, "mail": check_mail, "usage": check_usage,
 }
 
 
@@ -544,6 +558,14 @@ def _mcp() -> None:
         import mailcheck
 
         return mailcheck.recent(DATA / "mail.db", min(hours, 24 * 14))
+
+    @mcp.tool()
+    def claude_usage() -> list[dict]:
+        """Each Claude account's 5-hour and weekly limit used (%), reset times and today's tokens. The company account is
+        marked company. Only advise; never switch accounts."""
+        import usage
+
+        return usage.summary(DATA / "usage")
 
     @mcp.tool()
     def add_chore(name: str, schedule: str, kind: str, target: str, notify: str = "alert") -> str:
