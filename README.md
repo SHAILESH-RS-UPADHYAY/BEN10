@@ -37,6 +37,8 @@ Four things, in this order:
 | Claude Code brain | One live Claude Code session per mode (`shani/brain.py`), so there's no start-up wait per question. `/ask/stream` sends the reply word by word. Trusted channels get the whole laptop, plain Wi-Fi gets only safe tools. |
 | Links | RADAR (job matches, mark applied), Shiori (diary, tasks, money), Vettly (interview prep). |
 | Market | NSE/BSE quotes with SMA, RSI and returns, plus paper trading with virtual cash. |
+| Open anything | "volume 40%", "Chrome kholo", "terminal kholo", "WiFi settings", "Downloads kholo", "gaana roko", "brightness 60", "lock karo": done instantly from the laptop or Tailscale, no tokens spent (`shani/system.py`). |
+| Whole laptop | Claude in Chrome for the web with your sign-ins, and Windows-MCP for clicks, typing and reading the screen once you turn it on. |
 | Phone screen | A live screenshot of the laptop and a kill switch. |
 | Audit log | Every request and reply, with keys and tokens hidden. |
 
@@ -49,7 +51,7 @@ The full plan, with the tools and cost for each step, is in [docs/SHANI_PLAN.md]
 | 0 | Foundation: lint, tests, secret scan, secrets in Windows Credential Manager ✅ |
 | 1 | Safety core: a guard on every tool call, phone approvals with a PIN, a tamper-evident audit log ✅ |
 | 2 | One live Claude Code session instead of a new process per question ✅ |
-| 3 | The whole laptop: apps, Chrome, terminal, screen (Windows-MCP, Claude in Chrome) |
+| 3 | The whole laptop: apps, Chrome, terminal, screen (Windows-MCP, Claude in Chrome) ✅ |
 | 4 | Phone control: Telegram channel, Claude Remote Control, the Shani app |
 | 5 | Background chores and a morning brief |
 | 6 | Deeper RADAR, Shiori and Vettly links |
@@ -85,7 +87,17 @@ $env:SHANI_TOKEN = "<a long random string>"
 python shani/server.py
 ```
 
-Open http://localhost:8010 and enter the token once in the ⚙ panel. A `Shani.vbs` shortcut in the Windows
+Open http://localhost:8010 and enter the token once in the ⚙ panel.
+
+**Optional: full screen control with Windows-MCP** (free, MIT). It needs `uv`; install it yourself, then turn it on:
+
+```powershell
+winget install astral-sh.uv
+setx SHANI_WINDOWS_MCP 1      # restart the server after this
+```
+
+Claude in Chrome is on by default for laptop/Tailscale requests (`setx SHANI_CHROME 0` turns it off). It needs the
+Claude extension in Chrome and Claude Code signed in with `/login`. A `Shani.vbs` shortcut in the Windows
 Startup folder can start the server hidden at login.
 
 **Phone:** GitHub Actions builds the APK whenever the HUD or `shani/app/` changes.
@@ -136,6 +148,7 @@ BEN10/
 ├── shani/
 │   ├── server.py        FastAPI: HUD, /ask, /ask/stream, /stop, /approvals, /audit, /stats, /screen, /shani.apk
 │   ├── brain.py         the live Claude Code session (stream-json), resumed after restarts
+│   ├── system.py        fast laptop commands: apps, folders, settings, volume, brightness, media, lock
 │   ├── links.py         MCP server: RADAR, Shiori, Vettly, market, paper trading
 │   ├── config.py        settings and secret() (Credential Manager, then env)
 │   ├── redact.py        hides keys and tokens before anything is logged

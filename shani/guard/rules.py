@@ -134,6 +134,9 @@ def _classify(tool: str, ti: dict, workdir: str) -> Verdict:
     if tool in READ_TOOLS or tool == "WebFetch":
         return Verdict(GREEN, "reads only")
 
+    if tool == "mcp__system__do":
+        return Verdict(GREEN, "opens apps, settings, volume, media or locks the screen")
+
     if tool.startswith("mcp__"):
         low = short.lower()
         if low == "filesystem":

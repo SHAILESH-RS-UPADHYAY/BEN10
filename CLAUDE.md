@@ -24,6 +24,6 @@ The full plan is `docs/SHANI_PLAN.md`. Older research is in `docs/ROADMAP.md`.
 
 ## Layout
 
-`shani/server.py` (FastAPI, port 8010), `shani/brain.py` (live Claude Code session), `shani/links.py` (MCP tools), `shani/config.py`, `shani/redact.py`,
+`shani/server.py` (FastAPI, port 8010), `shani/brain.py` (live Claude Code session), `shani/system.py` (fast laptop commands, also an MCP server), `shani/links.py` (MCP tools), `shani/config.py`, `shani/redact.py`,
 `shani/guard/` (hook, rules, approvals, audit; every tool call passes it, see README > Security),
 `shani/web/` (HUD), `shani/app/` (Android shell), `shani/tests/`, `shani/data/` (runtime, gitignored).

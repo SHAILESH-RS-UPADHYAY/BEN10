@@ -2,7 +2,7 @@
 
 Ye file batati hai ki Shani pe kya kaam ho chuka hai, kis commit me, aur aage kya karna hai. Kaam Claude Duet (claude.ai) me shuru hua. Agar laptop pe Claude Code se aage badhana ho, use pehle ye file, phir `CLAUDE.md` aur `docs/SHANI_PLAN.md` padhwao, aur bolo "Phase N se aage badho".
 
-**Abhi kahan:** Phase 0, 1 aur 2 ho gaye. Agla: Phase 3 (Poora laptop: Windows-MCP + Chrome + "kuch bhi kholo").
+**Abhi kahan:** Phase 0 se 3 ho gaye. Agla: Phase 4 (Phone se poora laptop: Telegram, Remote Control, per-device tokens).
 
 ## Shailesh ke niyam (har phase me)
 
@@ -19,9 +19,9 @@ Ye file batati hai ki Shani pe kya kaam ho chuka hai, kis commit me, aur aage ky
 |---|---|---|---|
 | 0 | Neev saaf (foundation) | ho gaya | b919e9f |
 | 1 | Safety core | ho gaya | dbe9124 |
-| 2 | Tez dimaag (chalu session) | ho gaya | dekho neeche |
-| 3 | Poora laptop (Windows-MCP + Chrome) | agla | |
-| 4 | Phone se poora laptop | | |
+| 2 | Tez dimaag (chalu session) | ho gaya | 35b6855 |
+| 3 | Poora laptop (Windows-MCP + Chrome) | ho gaya | dekho neeche |
+| 4 | Phone se poora laptop | agla | |
 | 5 | Background me apne aap kaam | | |
 | 6 | Radar, Shiori, Vettly ke links | | |
 | 7 | Interview mail verify + personal data vault | | |
@@ -97,3 +97,26 @@ HUD abhi `/ask` hi use karta hai; awaaz wale phase (9) me HUD `/ask/stream` pe j
 
 Baaki: kuch nahi.
 Atka: kuch nahi.
+
+### Phase 3: Poora laptop (19 Dec 2026)
+
+Research: Microsoft ka "Launch the Windows Settings app" page (ms-settings URIs), Windows-MCP README (21 tools, MIT, `uvx windows-mcp serve`,
+"full system access" warning), Claude Code ka Chrome docs (`--chrome`, `/login` chahiye, setup-token se nahi chalta, Windows pe named pipe issues).
+
+Kiya:
+- `shani/system.py`: "kuch bhi kholo" bina model ke: apps (Chrome, Edge, Terminal, Notepad, VS Code, Task Manager, Spotify, WhatsApp...),
+  folders (Downloads, Documents, projects), 20 settings pages (WiFi, Bluetooth, Sound, Display, Battery, Update...), sites (YouTube, Gmail, GitHub...),
+  volume (badhao/kam/mute/40%), brightness, gaana roko/agla/pichhla, laptop lock. Sirf Windows ki apni cheezein (start, ms-settings, media keys, WMI), koi install nahi.
+  MCP server bhi hai (`mcp__system__do`), guard me hara.
+- `server.py`: laptop/Tailscale se aaye aise command turant chalte hain, model ke bina, token kharch nahi (audit me likha jata hai). Wi-Fi wale nahi.
+  Full mode ko alag MCP config (`mcp-full.json`: links + system + Windows-MCP agar `SHANI_WINDOWS_MCP=1`), aur `--chrome` (Claude in Chrome) default on.
+- System prompt: pehle `mcp__system__do`, phir Windows-MCP, web ke liye Chrome, baaki PowerShell.
+- Tests: `test_system.py` (18 command, asli sawaal brain ko jate hain, exact Windows commands). 69 tests pass.
+
+Kharcha: ₹0. Windows-MCP aur uv dono free.
+
+Laptop pe karna: Windows-MCP chahiye to `winget install astral-sh.uv` aur `setx SHANI_WINDOWS_MCP 1`, phir server restart.
+Chrome ke liye Claude extension aur Claude Code me `/login` (README me hai). Ek baar check: "volume 40%", "Chrome kholo", "wifi settings".
+
+Baaki: kuch nahi.
+Atka: kuch nahi. (Ye sab Windows pe hi chal sakta hai, yahan sirf tests se check hua.)
