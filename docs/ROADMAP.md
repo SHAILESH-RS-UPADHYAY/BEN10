@@ -1,5 +1,7 @@
 # Shani roadmap
 
+> 19 Dec 2026: is file ki research ab bhi kaam ki hai, par phases ab `docs/SHANI_PLAN.md` se chalte hain. Kya ho chuka hai, wo `docs/TRACKER.md` me hai.
+
 Likha: 7 Dec 2026. Shailesh ke "haan" ke baad hi koi phase shuru hoga.
 
 ## Kya maanga gaya (Shailesh ke shabdon me)

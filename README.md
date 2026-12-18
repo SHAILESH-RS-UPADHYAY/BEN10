@@ -1,40 +1,96 @@
-# Ben10
+<div align="center">
 
-Shani is a voice assistant that runs on this laptop. You talk to her from the browser or from her Android app, and Claude Code does the work behind each request.
+# BEN10 · Shani
 
-## Layout
+**A personal Jarvis that runs on one Windows laptop and answers to one person.**
 
+Talk to Shani from the laptop or from her Android app. Claude Code does the thinking,
+Shani does the work, and anything risky waits for your yes.
+
+[![Tests](https://github.com/SHAILESH-RS-UPADHYAY/BEN10/actions/workflows/tests.yml/badge.svg)](https://github.com/SHAILESH-RS-UPADHYAY/BEN10/actions/workflows/tests.yml)
+[![Android](https://github.com/SHAILESH-RS-UPADHYAY/BEN10/actions/workflows/android.yml/badge.svg)](https://github.com/SHAILESH-RS-UPADHYAY/BEN10/actions/workflows/android.yml)
+![Python](https://img.shields.io/badge/python-3.12%2B-3776AB)
+![Cost](https://img.shields.io/badge/running%20cost-%E2%82%B90-2ea44f)
+
+[The plan](docs/SHANI_PLAN.md) · [What's done](docs/TRACKER.md) · [Earlier research](docs/ROADMAP.md)
+
+</div>
+
+---
+
+## What Shani is for
+
+Four things, in this order:
+
+1. **Your laptop, from your phone.** See the screen and give commands when you're nowhere near the desk.
+2. **Chores in the background.** Shani keeps the laptop and your day in order without being asked each time.
+3. **Interview mail you can trust.** New recruiter and interview mails get checked (sender, SPF/DKIM/DMARC, does it
+   match a job you applied to) and announced, with fakes flagged.
+4. **No running bill.** Everything is free or open-source and runs on the Claude plan you already pay for.
+
+## What works today
+
+| | |
+|---|---|
+| Voice HUD | Talk to Shani in the browser at `localhost:8010`. Thirty-odd looks in a gallery. |
+| Android app | The same HUD as an APK, built by GitHub Actions, reaching the laptop over Tailscale. |
+| Claude Code brain | Every request runs Claude Code with Shani's tools. Trusted channels get the whole laptop, plain Wi-Fi gets only safe tools. |
+| Links | RADAR (job matches, mark applied), Shiori (diary, tasks, money), Vettly (interview prep). |
+| Market | NSE/BSE quotes with SMA, RSI and returns, plus paper trading with virtual cash. |
+| Phone screen | A live screenshot of the laptop and a kill switch. |
+| Audit log | Every request and reply, with keys and tokens hidden. |
+
+## What's coming
+
+The full plan, with the tools and cost for each step, is in [docs/SHANI_PLAN.md](docs/SHANI_PLAN.md).
+
+| Phase | |
+|---|---|
+| 0 | Foundation: lint, tests, secret scan, secrets in Windows Credential Manager ✅ |
+| 1 | Safety core: a guard on every tool call, phone approvals with a PIN, a tamper-evident audit log |
+| 2 | One live Claude Code session instead of a new process per question |
+| 3 | The whole laptop: apps, Chrome, terminal, screen (Windows-MCP, Claude in Chrome) |
+| 4 | Phone control: Telegram channel, Claude Remote Control, the Shani app |
+| 5 | Background chores and a morning brief |
+| 6 | Deeper RADAR, Shiori and Vettly links |
+| 7 | Interview mail checks and a private, encrypted personal data vault |
+| 8 | Claude usage per account, on the HUD |
+| 9 | "Hey Shani" wake word |
+| 10 | Trading: analysis, signals, alerts and paper trades. Never real orders |
+
+## How it fits together
+
+```mermaid
+flowchart LR
+  subgraph Phone
+    APP[Shani app] --- TG[Telegram] --- RC[Claude app]
+  end
+  subgraph Laptop["Windows laptop (normal user, not admin)"]
+    SRV[server.py · FastAPI :8010] --> CC[Claude Code session]
+    CC --> GUARD{{guard hook}}
+    GUARD -->|green| TOOLS[links · windows · chrome · vault]
+    GUARD -->|yellow / red| ASK[approval on phone · PIN]
+    SRV --> LOG[(audit log)]
+  end
+  Phone -- Tailscale, never the open internet --> SRV
 ```
-ben10/
-├── shani/
-│   ├── server.py          FastAPI server on port 8010: the HUD, /ask, /stop, /stats, /screen, /shani.apk
-│   ├── links.py           MCP server with Shani's tools for Radar, Shiori, Vettly and paper trading
-│   ├── requirements.txt   Python packages for both
-│   ├── web/               hud.html (the voice HUD) and templates.html (the looks gallery)
-│   ├── app/               Capacitor shell that packages hud.html as the Android app
-│   ├── tests/             checks that need no network
-│   └── data/              runtime files, never committed: audit log, sign-ins, paper portfolio, built APK
-├── docs/                  ROADMAP.md: the plan for Shani's next phases
-├── extension/             the first BEN10 idea, a Chrome extension stub
-└── .github/workflows/     CI that builds the APK and runs the Python checks
-```
+
+The guard hook, Telegram and Remote Control arrive in phases 1 to 4.
 
 ## Run it
 
-```
+```powershell
 pip install -r shani/requirements.txt
+$env:SHANI_TOKEN = "<a long random string>"
 python shani/server.py
 ```
 
-The server reads its token from the `SHANI_TOKEN` environment variable and refuses to start without it. Open http://localhost:8010 and enter the token once in the ⚙ panel. The looks gallery is at http://localhost:8010/templates.
+Open http://localhost:8010 and enter the token once in the ⚙ panel. A `Shani.vbs` shortcut in the Windows
+Startup folder can start the server hidden at login.
 
-A `Shani.vbs` shortcut in the Windows Startup folder starts the server hidden at login.
+**Phone:** GitHub Actions builds the APK whenever the HUD or `shani/app/` changes.
 
-## Phone
-
-GitHub Actions builds the APK whenever `shani/web/hud.html` or `shani/app/` changes. To pull the latest build onto the laptop:
-
-```
+```powershell
 gh run download -n shani-apk -D shani/data
 ```
 
@@ -42,10 +98,45 @@ The server then serves it at `/shani.apk`. The phone reaches the laptop over Tai
 
 ## Security
 
-Every request needs the token in the `X-Token` header. Requests from this laptop or over Tailscale run Claude Code in auto mode and can work across the laptop. Requests over plain Wi-Fi could have their token sniffed, so they only get web search and Shani's own tools. Never expose the server with `tailscale funnel`. API keys stay in each project's own `.env.local` and are never copied into this repo. Every `/ask` request and its reply are logged in `shani/data/audit.log`.
+- Every request needs the token in the `X-Token` header.
+- Requests from the laptop itself or over Tailscale run with full power. Plain Wi-Fi requests, whose token could be
+  sniffed, get web search and Shani's own tools only.
+- Never expose the server with `tailscale funnel` or any public tunnel.
+- Secrets live in Windows Credential Manager (`shani/config.py`) or in each project's own `.env.local`, never in this
+  repo. CI and pre-commit run a gitleaks scan.
+- Payments, real trade orders and anything that signs or certifies in your name are off limits by design.
+- The audit log is in `shani/data/audit.log` (gitignored) and hides keys, tokens and card numbers.
 
-## Tests
+## Layout
 
 ```
-python shani/tests/test_market.py
+BEN10/
+├── shani/
+│   ├── server.py        FastAPI: HUD, /ask, /stop, /stats, /screen, /shani.apk
+│   ├── links.py         MCP server: RADAR, Shiori, Vettly, market, paper trading
+│   ├── config.py        settings and secret() (Credential Manager, then env)
+│   ├── redact.py        hides keys and tokens before anything is logged
+│   ├── web/             the voice HUD and the looks gallery
+│   ├── app/             Capacitor shell for the Android app
+│   ├── tests/           offline tests (pytest)
+│   └── data/            runtime files, never committed
+├── docs/                SHANI_PLAN.md, TRACKER.md, ROADMAP.md
+├── extension/           the first BEN10 idea, a Chrome extension stub
+└── .github/workflows/   tests + secret scan, Android build
 ```
+
+## Development
+
+```powershell
+pip install -r shani/requirements.txt -r requirements-dev.txt
+pre-commit install
+ruff check .
+pytest
+```
+
+Working with Claude Code on this repo? It reads `CLAUDE.md` for the rules and `docs/TRACKER.md` for where things stand.
+
+## Credits
+
+Parts of Shani's safety layer are adapted from [OpenJarvis](https://github.com/open-jarvis/OpenJarvis) (Apache-2.0).
+See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

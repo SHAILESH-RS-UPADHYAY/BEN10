@@ -204,7 +204,7 @@ def vettly(method, path, **kw):
                 return httpx.request(method, VETTLY + path, timeout=60, **kw)
             except httpx.ConnectError:
                 pass
-        raise RuntimeError("Vettly backend start nahi hua")
+        raise RuntimeError("Vettly backend start nahi hua") from None
 
 
 @mcp.tool()
@@ -253,7 +253,7 @@ def sma(xs, n):
 def rsi(xs, n=14):  # Wilder's smoothing, like every charting site
     if len(xs) <= n:
         return None
-    d = [b - a for a, b in zip(xs, xs[1:])]
+    d = [b - a for a, b in zip(xs, xs[1:], strict=False)]
     up, dn = sum(max(x, 0) for x in d[:n]) / n, sum(max(-x, 0) for x in d[:n]) / n
     for x in d[n:]:
         up, dn = (up * (n - 1) + max(x, 0)) / n, (dn * (n - 1) + max(-x, 0)) / n

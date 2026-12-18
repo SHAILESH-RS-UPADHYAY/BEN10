@@ -1,9 +1,9 @@
 name: Tests
 
-# Runs Shani's offline checks on every change to her Python code.
+# Lint, offline tests and a secret scan on every change to Shani's Python code or the repo setup.
 on:
   push:
-    paths: ['shani/*.py', 'shani/tests/**', shani/requirements.txt, .github/workflows/tests.yml]
+    paths: ['shani/**.py', 'shani/tests/**', shani/requirements.txt, requirements-dev.txt, pyproject.toml, .github/workflows/tests.yml]
   workflow_dispatch:
 
 permissions:
@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   python:
-    name: Python checks
+    name: Lint and tests
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -19,6 +19,20 @@ jobs:
         with:
           python-version: "3.14"
           cache: pip
-          cache-dependency-path: shani/requirements.txt
-      - run: pip install -r shani/requirements.txt
-      - run: python shani/tests/test_market.py
+          cache-dependency-path: |
+            shani/requirements.txt
+            requirements-dev.txt
+      - run: pip install -r shani/requirements.txt -r requirements-dev.txt
+      - run: ruff check .
+      - run: pytest
+
+  secrets:
+    name: Secret scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

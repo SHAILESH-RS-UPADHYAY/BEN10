@@ -1,0 +1,4 @@
+# Checks run in CI and by pre-commit: pip install -r shani/requirements.txt -r requirements-dev.txt
+pytest>=8.4
+ruff>=0.14
+pre-commit>=4.3

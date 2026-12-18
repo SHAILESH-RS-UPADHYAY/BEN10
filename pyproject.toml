@@ -1,0 +1,21 @@
+[project]
+name = "shani"
+version = "0.2.0"
+description = "Shani: Shailesh's own Jarvis. A voice assistant that runs his Windows laptop, with Claude Code as the brain."
+readme = "README.md"
+requires-python = ">=3.12"
+authors = [{ name = "Shailesh Upadhyay" }]
+
+[tool.ruff]
+line-length = 130
+target-version = "py312"
+extend-exclude = ["shani/app", "extension"]
+
+[tool.ruff.lint]
+# Real bugs only: syntax, undefined names, unused imports, risky patterns. Style stays as written.
+select = ["E9", "F", "B"]
+ignore = ["E401"]
+
+[tool.pytest.ini_options]
+testpaths = ["shani/tests"]
+addopts = "-q"

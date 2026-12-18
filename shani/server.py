@@ -14,6 +14,7 @@ from pydantic import BaseModel
 from PIL import ImageGrab
 
 import links  # Shani's own tools; the HUD's market ticker reuses its Yahoo chart call
+from redact import redact  # keys and tokens never reach the audit log
 
 HERE = pathlib.Path(__file__).parent
 WORKDIR = os.environ.get("SHANI_WORKDIR", r"C:\Users\DELL\project")  # sees all projects
@@ -101,7 +102,7 @@ def ask(q: Ask, request: Request, x_token: str = Header(None)):
     RUNNING.pop(p.pid, None)
     mode = "full" if full else "limited"
     with LOG.open("a", encoding="utf-8") as f:
-        f.write(f"{datetime.datetime.now():%F %T} | {mode} {request.client.host} | {q.text!r} -> {reply[:300]!r}\n")
+        f.write(f"{datetime.datetime.now():%F %T} | {mode} {request.client.host} | {redact(q.text)!r} -> {redact(reply[:300])!r}\n")
     return {"reply": reply, "mode": mode}
 
 

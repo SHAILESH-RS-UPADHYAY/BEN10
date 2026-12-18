@@ -1,0 +1,28 @@
+# Working on BEN10 (Shani)
+
+Read `docs/TRACKER.md` first: it says which phase is done, the commit for each, and what comes next.
+The full plan is `docs/SHANI_PLAN.md`. Older research is in `docs/ROADMAP.md`.
+
+## Rules for every change
+
+- Commits go out as `Shailesh Upadhyay <shaileshrsupadhyay@gmail.com>`. Never add Claude (or any AI) as author or co-author.
+- One clean commit per phase, pushed to `main`. Subject: one short, plain line. Body: 2-3 lines.
+- Before each phase: research it (web, docs, Context7 for libraries) and list the skills/MCPs to use. The plan names them per phase.
+- Check what's already installed (skills, plugins, MCP servers) before adding anything. Ask Shailesh before installing anything on his laptop.
+- Run `ruff check .` and `pytest` before committing. CI also runs a gitleaks secret scan.
+- After each phase, add an entry to `docs/TRACKER.md`.
+
+## Hard limits (from Shailesh, keep them in code too)
+
+- No real trade orders from Shani or from any agent. Analysis, signals, alerts and paper trading only.
+  A live order, if ever, lives in Shailesh's own script with his own confirmation in the broker's app.
+- No payments, UPI, card or checkout steps.
+- No automatic switching between Claude accounts. Track usage per account, let Shailesh pick.
+- Company account data stays in its own store, never mixed with personal data.
+- Job applications: captcha, consent, self-identification, work authorization and terms boxes are his to tick.
+- Secrets only in Windows Credential Manager (`shani/config.py: secret()`) or each project's own `.env.local`. Never in the repo.
+
+## Layout
+
+`shani/server.py` (FastAPI, port 8010), `shani/links.py` (MCP tools), `shani/config.py`, `shani/redact.py`,
+`shani/web/` (HUD), `shani/app/` (Android shell), `shani/tests/`, `shani/data/` (runtime, gitignored).
