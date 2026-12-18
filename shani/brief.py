@@ -4,7 +4,7 @@ Built from data, not written by the model, so it costs no tokens and can't make 
 own; a part that fails or has nothing to say is left out:
 
   Shiori     tasks in today's stack, due today or overdue (must-do first)
-  Radar      new strong matches (75+) and the best three
+  Radar      new strong matches (75+) and the best three, and today's Zero-day jobs waiting on you
   Overnight  pings held back during quiet hours
   Laptop     disk and battery, only when something is low
   Git        repos with commits not pushed yet
@@ -53,6 +53,14 @@ def radar(now: datetime.datetime) -> str | None:
     return f"Radar me {len(jobs)} naye achhe match: {top}."
 
 
+def needs_you(now: datetime.datetime) -> str | None:
+    parked = _links().radar_needs_you()
+    if not parked:
+        return None
+    return f"Radar ki Zero-day me {len(parked)} job tumhare liye ruki hain (NEEDS YOU): " + \
+        ", ".join(f"{p['title']} ({p['company']})" for p in parked[:3]) + "."
+
+
 def market(now: datetime.datetime) -> str | None:
     if now.weekday() >= 5:
         return None
@@ -62,7 +70,7 @@ def market(now: datetime.datetime) -> str | None:
     return f"Market 9:15 pe khulega. Nifty {close:,.0f}{tail}." if close else "Market 9:15 pe khulega."
 
 
-SECTIONS: list[tuple[str, Callable]] = [("shiori", shiori), ("radar", radar), ("market", market)]
+SECTIONS: list[tuple[str, Callable]] = [("shiori", shiori), ("radar", radar), ("needs_you", needs_you), ("market", market)]
 
 
 def build(ctx) -> str:

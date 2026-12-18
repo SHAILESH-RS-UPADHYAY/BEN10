@@ -35,7 +35,7 @@ Four things, in this order:
 | Voice HUD | Talk to Shani in the browser at `localhost:8010`. Thirty-odd looks in a gallery. |
 | Android app | The same HUD as an APK, built by GitHub Actions, reaching the laptop over Tailscale. |
 | Claude Code brain | One live Claude Code session per mode (`shani/brain.py`), so there's no start-up wait per question. `/ask/stream` sends the reply word by word. Trusted channels get the whole laptop, plain Wi-Fi gets only safe tools. |
-| Links | RADAR (job matches, mark applied), Shiori (diary, tasks, money), Vettly (interview prep). |
+| Links | RADAR (matches, today's Zero-day queue, NEEDS YOU, C2 Ops stages, mark applied), Shiori (diary, money, tasks with priority and today's stack), Vettly (job-grounded questions with answers, practice questions, lessons). See [docs/LINKS.md](docs/LINKS.md). |
 | Market | NSE/BSE quotes with SMA, RSI and returns, plus paper trading with virtual cash. |
 | Open anything | "volume 40%", "Chrome kholo", "terminal kholo", "WiFi settings", "Downloads kholo", "gaana roko", "brightness 60", "lock karo": done instantly from the laptop or Tailscale, no tokens spent (`shani/system.py`). |
 | Whole laptop | Claude in Chrome for the web with your sign-ins, and Windows-MCP for clicks, typing and reading the screen once you turn it on. |
@@ -56,7 +56,7 @@ The full plan, with the tools and cost for each step, is in [docs/SHANI_PLAN.md]
 | 3 | The whole laptop: apps, Chrome, terminal, screen (Windows-MCP, Claude in Chrome) ✅ |
 | 4 | Phone control: Telegram channel, Claude Remote Control, the Shani app, one token per phone ✅ |
 | 5 | Background chores and a morning brief ✅ |
-| 6 | Deeper RADAR, Shiori and Vettly links |
+| 6 | Deeper RADAR, Shiori and Vettly links ✅ (RADAR's token route is ready, not yet live) |
 | 7 | Interview mail checks and a private, encrypted personal data vault |
 | 8 | Claude usage per account, on the HUD |
 | 9 | "Hey Shani" wake word |
@@ -175,7 +175,7 @@ BEN10/
 │   ├── app/             Capacitor shell for the Android app
 │   ├── tests/           offline tests (pytest)
 │   └── data/            runtime files, never committed
-├── docs/                SHANI_PLAN.md, TRACKER.md, PHONE.md, REDTEAM.md, ROADMAP.md
+├── docs/                SHANI_PLAN.md, TRACKER.md, PHONE.md, LINKS.md, REDTEAM.md, ROADMAP.md
 ├── extension/           the first BEN10 idea, a Chrome extension stub
 └── .github/workflows/   tests + secret scan, Android build
 ```

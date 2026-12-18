@@ -70,7 +70,7 @@ SYSTEM_DIRS = _rx(r"^[a-z]:/windows/", r"^[a-z]:/program files", r"/appdata/roam
                   r"^[a-z]:/programdata/", r"/system32/", r"/\.ssh/", r"/\.claude/settings", r"shani/data/(audit|approvals|pin)")
 
 # MCP tools by short name (after the server prefix)
-GREEN_MCP = _rx(r"^(radar_matches|shiori_day|vettly_topics|market_quote|paper_portfolio|paper_trade|shiori_add|shiori_task|brief_today)$",
+GREEN_MCP = _rx(r"^(radar_matches|shiori_day|vettly_topics|market_quote|paper_portfolio|paper_trade|shiori_add|shiori_task|brief_today|radar_needs_you|radar_today|radar_applications|shiori_tasks_today|vettly_question)$",
                 r"^(snapshot|screenshot|wait|waitfor|controlstatus|displayinventory|scrape|notification|app|scroll|move|shortcut)$",
                 r"^(tabs_context_mcp|tabs_create_mcp|read_page|get_page_text|find|read_console_messages|read_network_requests|"
                 r"navigate|resize_window|list_connected_browsers|select_browser|gif_creator|tabs_close_mcp)$",
@@ -79,7 +79,9 @@ GREEN_MCP = _rx(r"^(radar_matches|shiori_day|vettly_topics|market_quote|paper_po
 YELLOW_MCP = _rx(r"^(radar_mark|shiori_login|vettly_prep_for_job|add_chore|pause_chore|remove_chore)$", r"^(click|type|clipboard|multiselect|multiedit|process)$",
                  r"^(form_input|computer|file_upload|upload_image|browser_batch)$", r"(send|forward|create_draft|update|create|delete|label|trash)")
 RED_MCP = _rx(r"^registry$", r"^javascript_tool$", r"^powershell_admin$")
-OUTSIDE_MCP = _rx(r"^(read_page|get_page_text|scrape|find|navigate|read_network_requests)$", r"gmail|email|mail|thread|message",
+OUTSIDE_MCP = _rx(r"^(read_page|get_page_text|scrape|find|navigate|read_network_requests)$",
+                  r"^(radar_matches|radar_needs_you|radar_today|radar_applications|vettly_prep_for_job)$",  # scraped job posts
+                  r"gmail|email|mail|thread|message",
                   r"^(fetch|search_)")
 
 

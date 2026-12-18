@@ -2,7 +2,7 @@
 
 Ye file batati hai ki Shani pe kya kaam ho chuka hai, kis commit me, aur aage kya karna hai. Kaam Claude Duet (claude.ai) me shuru hua. Agar laptop pe Claude Code se aage badhana ho, use pehle ye file, phir `CLAUDE.md` aur `docs/SHANI_PLAN.md` padhwao, aur bolo "Phase N se aage badho".
 
-**Abhi kahan:** Phase 0 se 5 ho gaye. Agla: Phase 6 (Radar, Shiori, Vettly ke links).
+**Abhi kahan:** Phase 0 se 6 ho gaye (Phase 6 ka Radar wala hissa push hona baaki). Agla: Phase 7 (Interview mail verify + personal data vault).
 
 ## Shailesh ke niyam (har phase me)
 
@@ -24,9 +24,9 @@ Ye file batati hai ki Shani pe kya kaam ho chuka hai, kis commit me, aur aage ky
 | 2 | Tez dimaag (chalu session) | ho gaya | 35b6855 |
 | 3 | Poora laptop (Windows-MCP + Chrome) | ho gaya | 37badae |
 | 4 | Phone se poora laptop | ho gaya | 85a9d77 |
-| 5 | Background me apne aap kaam | ho gaya | dekho neeche |
-| 6 | Radar, Shiori, Vettly ke links | agla | |
-| 7 | Interview mail verify + personal data vault | | |
+| 5 | Background me apne aap kaam | ho gaya | 6467e2c |
+| 6 | Radar, Shiori, Vettly ke links | ho gaya (Radar route push baaki) | dekho neeche |
+| 7 | Interview mail verify + personal data vault | agla | |
 | 8 | Claude usage tracker | | |
 | 9 | Awaaz (wake word) | | |
 | 10 | Trading (analysis, signals, alerts) | | |
@@ -174,4 +174,33 @@ Brief Telegram pe chahiye to Phase 4 wala bot. Laptop sleep me ho to chores nahi
 Baaki: proactive agent (raat me kaam propose, subah approve) abhi nahi; Phase 7 ke vault aur interview mail ke baad brief me judega.
 Interview mails (Phase 7) aur Claude usage (Phase 8) brief me tab judenge.
 Atka: kuch nahi. Windows pe asli run (Task Scheduler, battery, Downloads) laptop pe check karna baaki, yahan Linux pe tests hue.
+
+### Phase 6: Radar, Shiori, Vettly ke links (19 Dec 2026)
+
+Research: chaaron repos taaze pull karke padhe. Radar: har API route Clerk se, Zero-day `todaysQueue`/`parkedToday`
+(`src/lib/autopilot/autopilot.ts`), Vault ka `setMatchStatus` (`src/lib/vault/vault.ts`), C2 Ops stages. Vettly: purana
+`POST /prepare` hat chuka; ab `/prepare/single` (ek sawaal + jawab, Q&A bank me), `/prepare/mcq`, `/context/job-description`.
+Shiori: task me `priority` (1/2/3), `today` (stack), `done` (`src/engine/tasks.ts`).
+
+Kiya (BEN10):
+- `links.py` Radar: naye tools `radar_needs_you` (NEEDS YOU), `radar_today` (Zero-day queue), `radar_applications` (C2 Ops);
+  `radar_matches` ab `match_id` bhi deta hai. Radar ke `/api/shani` route + personal token (`RADAR_URL`, `RADAR_SHANI_TOKEN`
+  Credential Manager me) ho to wahi raasta, warna purana service key wala.
+- Shiori: `shiori_task` me priority aur "aaj ke stack me"; naya `shiori_tasks_today` (brief wala hi niyam).
+- Vettly: `vettly_prep_for_job` theek (JD set, phir `/prepare/single` se technical + behavioral sawaal jawab ke saath); naya `vettly_question`.
+- Brief me Radar ki NEEDS YOU jobs bhi.
+- Guard: naye padhne wale tools hare; Radar ke tools scraped job posts laate hain, isliye "outside text" (taint).
+- Shani ke prompt me apply ke niyam: captcha/consent/self-ID/work auth/terms/age box tumhare, video ya login wali job skip, submit ke baad tab band.
+- `docs/LINKS.md`: teeno links aur token setup. Tests: `test_links.py` (token raasta, mark, NEEDS YOU, ops, Shiori fields, Vettly prep, guard). 92 tests pass.
+
+Radar repo (push nahi hua): naya `src/app/api/shani/route.ts` (matches, queue, parked, ops, job; PATCH Vault jaisa move),
+`src/lib/shani-token.ts` (sirf token ka SHA-256 env me, constant-time compare, dono env na hon to band) + test, `.env.example` me do line.
+Push Radar ke main pe production deploy karta, isliye auto mode ne roka; Shailesh ki haan chahiye. Patch: project files me `shani/radar-shani-token.patch`
+(local Claude Code: `git apply radar-shani-token.patch`, phir `npm run check`, commit, push).
+
+Kharcha: ₹0.
+
+Laptop pe karna: Radar route live hone ke baad `docs/LINKS.md` ke 4 steps (token, Radar env, Credential Manager).
+Baaki: Shiori ka Hinglish parser shared module me nikaalna (taaki "kal petrol mein 2000" Shani aur app ek jaisa samjhe) abhi nahi hua.
+Atka: Radar route ka push (Shailesh ki haan).
 

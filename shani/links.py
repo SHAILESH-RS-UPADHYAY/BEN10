@@ -10,6 +10,8 @@ from typing import Literal
 import httpx
 from mcp.server.mcpserver import MCPServer
 
+import config  # Credential Manager first, then env
+
 PROJECTS = pathlib.Path(os.environ.get("SHANI_WORKDIR", r"C:\Users\DELL\project"))
 DATA = pathlib.Path(__file__).with_name("data")  # runtime files (gitignored)
 DATA.mkdir(exist_ok=True)
@@ -48,6 +50,15 @@ def company(job):
 
 # ── Radar (its Supabase, with the service key from radar/.env.local, always scoped to one user) ──
 
+def radar_api():
+    """Radar's own /api/shani route with Shani's personal token, when both are saved (see docs/LINKS.md).
+    None means the old way: Supabase with the service-role key from radar/.env.local."""
+    url, tok = config.secret("RADAR_URL"), config.secret("RADAR_SHANI_TOKEN")
+    if not (url and tok):
+        return None
+    return httpx.Client(base_url=url.rstrip("/") + "/api/shani", timeout=30, headers={"Authorization": f"Bearer {tok}"})
+
+
 def radar():
     e = env("radar")
     key = e["SUPABASE_SERVICE_ROLE_KEY"]
@@ -71,24 +82,104 @@ def radar_job(c, job_id, extra=""):
     return rows[0]
 
 
+def _match(r):
+    j = r["jobs"]
+    return {"match_id": r["id"], "job_id": r["job_id"], "score": r["score"], "status": r["status"], "title": j["title"],
+            "company": company(j), "location": j["location"], "url": j["apply_url"], "why": r["reasoning"],
+            "missing_skills": r["missing_skills"]}
+
+
 @mcp.tool()
 def radar_matches(min_score: int = 70, status: str = "", limit: int = 10) -> list[dict]:
     """Radar's job matches for Shailesh, best score first. status: new | saved (the Vault) | applied | dismissed;
     empty = everything except dismissed."""
+    if api := radar_api():
+        with api as c:
+            params = {"view": "matches", "min": min_score, "limit": min(limit, 50), **({"status": status} if status else {})}
+            return [_match(r) for r in ok(c.get("", params=params))["matches"]]
     with radar() as c:
         rows = ok(c.get("/match_scores", params={
-            "select": f"job_id,score,status,reasoning,missing_skills,jobs!inner({JOB})",
+            "select": f"id,job_id,score,status,reasoning,missing_skills,jobs!inner({JOB})",
             "user_id": f"eq.{radar_user(c)}", "score": f"gte.{min_score}", "jobs.is_active": "eq.true",
             "status": f"eq.{status}" if status else "neq.dismissed", "order": "score.desc", "limit": min(limit, 50)}))
-    return [{"job_id": r["job_id"], "score": r["score"], "status": r["status"], "title": r["jobs"]["title"],
-             "company": company(r["jobs"]), "location": r["jobs"]["location"], "url": r["jobs"]["apply_url"],
-             "why": r["reasoning"], "missing_skills": r["missing_skills"]} for r in rows]
+    return [_match(r) for r in rows]
+
+
+def _today_ist():
+    return (datetime.datetime.now(datetime.UTC) + datetime.timedelta(hours=5, minutes=30)).date().isoformat()
+
+
+def _queue_row(r):
+    m = r.get("match_scores") or {}
+    m = m[0] if isinstance(m, list) else m
+    j = m.get("jobs") or {}
+    return {"rank": r.get("rank"), "status": r.get("status"), "reason": r.get("reason"), "score": m.get("score"),
+            "title": j.get("title"), "company": company(j) if j else "?", "form": r.get("form_url") or j.get("apply_url")}
+
+
+@mcp.tool()
+def radar_needs_you() -> list[dict]:
+    """Today's Zero-day jobs that Radar left to Shailesh (NEEDS YOU) or that failed, with the reason and the form link."""
+    if api := radar_api():
+        with api as c:
+            return [_queue_row(r) for r in ok(c.get("", params={"view": "parked"}))["parked"]]
+    with radar() as c:
+        rows = ok(c.get("/apply_queue", params={
+            "select": "rank,status,reason,form_url,match_scores!inner(score,jobs!inner(title,employer,apply_url,companies(name)))",
+            "user_id": f"eq.{radar_user(c)}", "run_date": f"eq.{_today_ist()}", "status": "in.(needs_you,failed)",
+            "order": "rank"}))
+    return [_queue_row(r) for r in rows]
+
+
+@mcp.tool()
+def radar_today() -> dict:
+    """Today's Zero-day queue in Radar: how many jobs, by status, and the next few still waiting.
+    Needs the Radar token (Radar builds the queue itself; Shani only reads it)."""
+    api = radar_api()
+    if not api:
+        return {"error": "Radar token set nahi hai; ye sirf token ke saath chalta hai (docs/LINKS.md)."}
+    with api as c:
+        q = ok(c.get("", params={"view": "queue"}))
+    rows = q.get("queue") or []
+    by = {}
+    for r in rows:
+        by[r.get("status") or "?"] = by.get(r.get("status") or "?", 0) + 1
+    waiting = [_queue_row(r) for r in rows if r.get("status") in ("queued", "waiting", "pending")][:5]
+    return {"day": q.get("day"), "total": len(rows), "by_status": by, "next": waiting}
+
+
+@mcp.tool()
+def radar_applications(limit: int = 20) -> list[dict]:
+    """Shailesh's applications in Radar's C2 Ops, newest first, with their stage (applied, interview, offer...) and notes."""
+    if api := radar_api():
+        with api as c:
+            rows = ok(c.get("", params={"view": "ops", "limit": min(limit, 200)}))["applications"]
+    else:
+        with radar() as c:
+            rows = ok(c.get("/match_scores", params={
+                "select": f"id,score,stage,stage_changed_at,notes,status_changed_at,jobs!inner({JOB})",
+                "user_id": f"eq.{radar_user(c)}", "status": "eq.applied", "order": "status_changed_at.desc",
+                "limit": min(limit, 200)}))
+    return [{"title": r["jobs"]["title"], "company": company(r["jobs"]), "stage": r.get("stage") or "applied",
+             "since": (r.get("stage_changed_at") or r.get("status_changed_at") or "")[:10], "notes": r.get("notes")}
+            for r in rows]
 
 
 @mcp.tool()
 def radar_mark(job_id: str, status: Literal["saved", "applied", "dismissed", "new"]) -> str:
     """Move a Radar match to saved (the Vault), applied, dismissed or back to new.
     'applied' also writes the company into today's Shiori page (stage Approached)."""
+    if api := radar_api():
+        with api as c:
+            r = c.get("", params={"view": "job", "id": job_id})
+            if r.status_code == 404:
+                return "Radar me ye match nahi mila."
+            m = ok(r)
+            done = ok(c.patch("", json={"ids": [m["id"]], "status": status}))["updated"]
+        job = m["jobs"]
+        if not done:
+            return "Radar me ye match nahi badla (shayad pehle se applied hai)."
+        return _marked(job, status)
     t = now()
     base = {"status": status, "status_changed_at": t, **({} if status == "saved" else {"auto_saved": False})}
     applied = status == "applied"
@@ -107,8 +198,12 @@ def radar_mark(job_id: str, status: Literal["saved", "applied", "dismissed", "ne
         if not ok(r):
             return "Radar me ye match nahi mila (ya pehle se applied hai)."
         job = radar_job(c, job_id)
+    return _marked(job, status)
+
+
+def _marked(job, status):
     msg = f"Radar: {job['title']} @ {company(job)} ab '{status}' hai."
-    if applied:
+    if status == "applied":
         try:
             shiori_put("entries", entry(kind="company", text=company(job), role=job["title"], channel="Radar",
                                         stage="Approached", url=job["apply_url"]))
@@ -173,11 +268,25 @@ def shiori_add(kind: Literal["learned", "journal", "note", "money", "song", "per
 
 
 @mcp.tool()
-def shiori_task(title: str, due: str = "") -> str:
-    """Add a to-do in Shiori. due: YYYY-MM-DD (optional)."""
-    task = {"id": str(uuid.uuid4()), "title": title, "created": int(time.time() * 1000), **({"due": due} if due else {})}
+def shiori_task(title: str, due: str = "", priority: Literal[1, 2, 3] = 2, today: bool = False) -> str:
+    """Add a to-do in Shiori. due: YYYY-MM-DD (optional). priority: 1 must, 2 should, 3 could.
+    today=True puts it in today's stack (it stays there until done), like Shiori's own pin."""
+    task = {"id": str(uuid.uuid4()), "title": title, "created": int(time.time() * 1000),
+            **({"due": due} if due else {}), **({"priority": priority} if priority != 2 else {}),
+            **({"today": datetime.date.today().isoformat()} if today else {})}
     shiori_put("tasks", task)
-    return f"Task add ho gaya: {title}"
+    return f"Task add ho gaya: {title}" + (" (aaj ke stack me)" if today else "")
+
+
+@mcp.tool()
+def shiori_tasks_today() -> list[dict]:
+    """Shiori to-dos that matter today: in today's stack, due today or overdue. Must-do (p1) first."""
+    import brief  # the same rule the morning brief uses
+
+    rows = shiori_rows(params={"select": "data", "tbl": "eq.tasks", "deleted": "eq.false"})
+    tasks = brief.open_tasks([r["data"] for r in rows], datetime.date.today().isoformat())
+    return [{"title": t["title"], "due": t.get("due"), "priority": t.get("priority") or 2, "in_today": bool(t.get("today"))}
+            for t in tasks]
 
 
 @mcp.tool()
@@ -207,18 +316,43 @@ def vettly(method, path, **kw):
         raise RuntimeError("Vettly backend start nahi hua") from None
 
 
+def _vettly_question(category: str, role: str = "", co: str = "", difficulty: str = "medium") -> dict:
+    r = vettly("POST", "/prepare/single", json={"category": category.upper(), "job_role": role, "company": co,
+                                                 "difficulty": difficulty})
+    if not r.is_success:
+        raise RuntimeError(r.json().get("error", r.text[:200]) if "json" in r.headers.get("content-type", "") else r.text[:200])
+    e = r.json()["entry"]
+    return {"category": e["category"], "question": e["question"], "answer": e["answer"]}
+
+
 @mcp.tool()
 def vettly_prep_for_job(job_id: str) -> str:
-    """Radar -> Vettly: make a Radar job Vettly's target job (its description grounds every answer) and start
-    Vettly's interview prep for it."""
-    with radar() as c:
-        job = radar_job(c, job_id, ",description")
+    """Radar -> Vettly: make a Radar job Vettly's target job (its description grounds every answer), then have Vettly
+    write one technical and one behavioral question with answers for it. They also land in Vettly's Q&A bank."""
+    if api := radar_api():
+        with api as c:
+            job = ok(c.get("", params={"view": "job", "id": job_id}))["jobs"]
+    else:
+        with radar() as c:
+            job = radar_job(c, job_id, ",description")
     co = company(job)
     ok(vettly("POST", "/context/job-description",
               data={"title": job["title"], "company": co, "description": (job["description"] or job["title"])[:12000]}))
-    r = vettly("POST", "/prepare", data={"job_role": job["title"], "company": co})
-    started = "prep shuru ho gaya" if r.is_success else f"prep shuru nahi hua: {r.text[:200]}"
-    return f"Vettly ka target ab {job['title']} @ {co} hai; {started}."
+    lines = [f"Vettly ka target ab {job['title']} @ {co} hai."]
+    for cat in ("TECHNICAL", "BEHAVIORAL"):
+        try:
+            q = _vettly_question(cat, job["title"], co)
+            lines.append(f"{cat.title()}: {q['question']}\nJawab: {q['answer'][:600]}")
+        except Exception as e:
+            lines.append(f"{cat.title()} sawaal nahi bana: {e}")
+    return "\n\n".join(lines)
+
+
+@mcp.tool()
+def vettly_question(category: str = "TECHNICAL", difficulty: Literal["easy", "medium", "hard"] = "medium") -> dict:
+    """One new interview question with its answer from Vettly, for practice out loud. category: TECHNICAL,
+    BEHAVIORAL, PROJECT_DEEP_DIVE, HR_CULTURE_FIT, GENERAL (or a field category Vettly showed)."""
+    return _vettly_question(category, difficulty=difficulty)
 
 
 @mcp.tool()
