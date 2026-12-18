@@ -374,26 +374,71 @@ function pickVoice(){
 const voiceFail = why => { $("#setupMsg").textContent = "Ye awaaz nahi chali (" + why + "). Koi aur chuno." };
 if (!native) speechSynthesis.onvoiceschanged = loadVoices;
 loadVoices();
-function speak(text){
-  setState("speaking");
-  const done = () => { if (state === "speaking") setState(rest()) };
-  if (native){ const p = pickVoice(); TTS.speak(p ? { text, lang: p.v.lang, voice: p.i } : { text, lang: "hi-IN" }).catch(e => { voiceFail(e?.message || "error"); return TTS.speak({ text }) }).finally(done); return; }
-  speechSynthesis.cancel();
+// Spoken lines wait in a queue, so a streamed reply can start talking after its first sentence.
+let talk = [], talking = false;
+function speakOne(text, next){
+  if (native){ const p = pickVoice(); TTS.speak(p ? { text, lang: p.v.lang, voice: p.i } : { text, lang: "hi-IN" }).catch(e => { voiceFail(e?.message || "error"); return TTS.speak({ text }) }).finally(next); return; }
   const u = new SpeechSynthesisUtterance(text);
   u.lang = "hi-IN";
   const p = pickVoice();
   if (p){ u.voice = p.v; u.lang = p.v.lang }
   u.onboundary = () => { kick = 1 };   // every spoken word kicks the waveform
-  u.onend = done;
-  u.onerror = e => { done(); if (!/interrupted|canceled/.test(e.error)) voiceFail(e.error) };
+  u.onend = next;
+  u.onerror = e => { next(); if (!/interrupted|canceled/.test(e.error)) voiceFail(e.error) };
   speechSynthesis.speak(u);
 }
-function hush(){ native ? TTS.stop().catch(() => {}) : speechSynthesis.cancel() }
+function nextLine(){
+  const t = talk.shift();
+  if (t === undefined){ talking = false; if (state === "speaking") setState(rest()); return; }
+  talking = true; setState("speaking"); speakOne(t, nextLine);
+}
+function say(text){ if (text.trim()){ talk.push(text.trim()); if (!talking) nextLine() } }   // adds to what is being said
+function speak(text){ hush(); say(text) }                                                   // replaces it
+function hush(){ talk = []; talking = false; native ? TTS.stop().catch(() => {}) : speechSynthesis.cancel() }
 
+// The reply streams from /ask/stream: the log fills in as it comes and each finished sentence is spoken at once.
+// If streaming isn't there (an older server), the old one-shot /ask is used.
+const sentenceEnd = t => { let k = -1; for (const m of t.matchAll(/[.!?।]+["')\]]?\s+/g)) k = m.index + m[0].length; return k };
 async function ask(text){
-  log("you", text); setState("thinking");
+  log("you", text); setState("thinking"); hush();
+  const body = JSON.stringify({ text, new: /naya (kaam|session)|new chat/i.test(text) });
   try{
-    const r = await call("/ask", { method: "POST", body: JSON.stringify({ text, new: /naya (kaam|session)|new chat/i.test(text) }) });
+    const r = await call("/ask/stream", { method: "POST", body });
+    if (r.status === 409){ log("sys", "Ek kaam pehle se chal raha hai. Ruko ya STOP dabao."); return setState(rest()); }
+    if (!r.ok || !r.body) throw Error("nostream");
+    const reader = r.body.getReader(), dec = new TextDecoder();
+    let buf = "", all = "", spoken = 0, final = null, mode;
+    for (;;){
+      const { value, done } = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, { stream: true });
+      for (let i; (i = buf.indexOf("\n\n")) >= 0;){
+        const line = buf.slice(0, i); buf = buf.slice(i + 2);
+        if (!line.startsWith("data: ")) continue;
+        const ev = JSON.parse(line.slice(6));
+        mode = ev.mode || mode;
+        if (ev.type === "delta"){
+          all += ev.text; $("#live").textContent = all;
+          const cut = sentenceEnd(all);
+          if (cut > spoken){ say(all.slice(spoken, cut)); spoken = cut }
+        } else if (ev.type === "done") final = ev.text;
+      }
+    }
+    const reply = final ?? all;
+    showMode(mode); log("shani", reply, true);
+    if (reply.startsWith(all) && spoken > 0) say(reply.slice(spoken));   // the rest of what streamed
+    else speak(reply);                                                 // nothing streamed, or the final text differs
+    if (!talking) setState(rest());
+  }catch(e){
+    if (e.message === "token") return setState(rest());
+    if (e.message === "nostream") return askOnce(body);
+    log("sys", e instanceof TypeError ? "Laptop se link nahi hua — ⚙ me address check karo." : "Error: " + e.message);
+    setState(rest());
+  }
+}
+async function askOnce(body){
+  try{
+    const r = await call("/ask", { method: "POST", body });
     const { reply, mode } = await r.json();
     showMode(mode); log("shani", reply, true); speak(reply);
   }catch(e){

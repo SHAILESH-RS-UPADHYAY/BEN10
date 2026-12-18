@@ -2,7 +2,7 @@
 
 Ye file batati hai ki Shani pe kya kaam ho chuka hai, kis commit me, aur aage kya karna hai. Kaam Claude Duet (claude.ai) me shuru hua. Agar laptop pe Claude Code se aage badhana ho, use pehle ye file, phir `CLAUDE.md` aur `docs/SHANI_PLAN.md` padhwao, aur bolo "Phase N se aage badho".
 
-**Abhi kahan:** Phase 0 se 8 ho gaye (Phase 6 ka Radar wala hissa push hona baaki). Agla: Phase 9 (Awaaz, wake word).
+**Abhi kahan:** Phase 0 se 9 ho gaye (Phase 6 ka Radar wala hissa push hona baaki). Agla: Phase 10 (Trading analysis).
 
 ## Shailesh ke niyam (har phase me)
 
@@ -27,9 +27,9 @@ Ye file batati hai ki Shani pe kya kaam ho chuka hai, kis commit me, aur aage ky
 | 5 | Background me apne aap kaam | ho gaya | 6467e2c |
 | 6 | Radar, Shiori, Vettly ke links | ho gaya (Radar route push baaki) | f1c656e |
 | 7 | Interview mail verify + personal data vault | ho gaya | aa87e3d |
-| 8 | Claude usage tracker | ho gaya | dekho neeche |
-| 9 | Awaaz (wake word) | agla | |
-| 10 | Trading (analysis, signals, alerts) | | |
+| 8 | Claude usage tracker | ho gaya | a0ff6c1 |
+| 9 | Awaaz (wake word) | ho gaya | dekho neeche |
+| 10 | Trading (analysis, signals, alerts) | agla | |
 
 ## Log
 
@@ -248,4 +248,24 @@ Kharcha: ₹0.
 Laptop pe karna: `docs/USAGE.md` ke steps (har account `add`, `install`, `claude-as.ps1` se ek baar `/login`).
 Baaki: HUD pe usage panel, naye look ke saath (look chunne ke baad, unke templates chhede bina).
 Atka: kuch nahi.
+
+### Phase 9: Awaaz (19 Dec 2026)
+
+Research: openWakeWord (16 kHz 16-bit PCM, 80 ms frame, `utils.download_models()`, code Apache-2.0 par ready models
+CC BY-NC-SA), faster-whisper (CPU int8, `initial_prompt`, `vad_filter`), edge-tts (Neerja/Swara neural voices),
+Windows System.Speech aur MediaPlayer (PowerShell se, text env var me).
+
+Kiya:
+- HUD: `/ask/stream` se jawab, log me live, har poora vaakya turant bola jata hai (queue), 409 pe saaf message, purane server pe `/ask`.
+  Sirf JS logic badla; look/design bilkul nahi chheda.
+- `shani/voice.py`: "Hey Jarvis" (openWakeWord) -> beep -> chup hone tak record (1 s chuppi, 15 s max) -> faster-whisper ->
+  server `/ask/stream` -> vaakya-vaakya Edge voice, offline me Windows voice. `--test` se ek command. Dependencies optional (`requirements-voice.txt`).
+- `speak.py` me `play()` aur `wait`; autostart me `-Voice` switch.
+- `docs/VOICE.md`. Tests: `test_voice.py` (record kab ruke, vaakya todna, stream client, 409, stop shabd). 116 tests pass.
+
+Kharcha: ₹0 (sab local ya free; whisper model ~500 MB ek baar download).
+
+Laptop pe karna: `pip install -r shani\requirements-voice.txt`, `python shani\voice.py --test`, phir `autostart.ps1 -Voice`.
+Baaki: "Hey Shani" ka apna wake model (openWakeWord training, ek baar). Ek ghante ka false-wake aur 20 Hinglish vaakya wala check laptop pe.
+Atka: kuch nahi. Mic/awaaz yahan test nahi ho sakti, sirf logic ke tests.
 

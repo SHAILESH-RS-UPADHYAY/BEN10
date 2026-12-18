@@ -3,15 +3,17 @@
 #
 #   powershell -ExecutionPolicy Bypass -File shani\tasks\autostart.ps1          turn it on
 #   powershell -ExecutionPolicy Bypass -File shani\tasks\autostart.ps1 -Remove  turn it off
+#   add -Voice to also start "Hey Jarvis" listening (shani\voice.py) at login; it needs requirements-voice.txt
 #
 # Runs as you (not admin), only while you're logged in. Uses Windows Task Scheduler, which is built in: nothing to install.
 # Your token is read from Credential Manager, so it is never written into the task.
-param([switch]$Remove)
+param([switch]$Remove, [switch]$Voice)
 $ErrorActionPreference = "Stop"
 $name = "Shani"
 
 if ($Remove) {
     Unregister-ScheduledTask -TaskName $name -Confirm:$false -ErrorAction SilentlyContinue
+    Unregister-ScheduledTask -TaskName "$name Voice" -Confirm:$false -ErrorAction SilentlyContinue
     Write-Host "Shani ab login pe apne aap start nahi hogi."
     exit 0
 }
@@ -39,5 +41,11 @@ $principal = New-ScheduledTaskPrincipal -UserId $env:USERNAME -LogonType Interac
 
 Register-ScheduledTask -TaskName $name -Action $action -Trigger $trigger -Settings $settings -Principal $principal -Force | Out-Null
 Start-ScheduledTask -TaskName $name
+if ($Voice) {
+    $va = New-ScheduledTaskAction -Execute $pythonw -Argument "`"$shani\voice.py`"" -WorkingDirectory $shani
+    Register-ScheduledTask -TaskName "$name Voice" -Action $va -Trigger $trigger -Settings $settings -Principal $principal -Force | Out-Null
+    Start-ScheduledTask -TaskName "$name Voice"
+    Write-Host "Voice bhi chalu: 'Hey Jarvis' bolo, beep ke baad command."
+}
 Write-Host "Ho gaya. Shani ab har login pe chupchaap start hogi. Band karne ke liye: autostart.ps1 -Remove"
 Write-Host "Laptop sleep me ho to chores ruk jaate hain; jaagne pe ek baar catch-up hota hai (12 ghante tak)."

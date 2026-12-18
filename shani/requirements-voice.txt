@@ -1,0 +1,6 @@
+# Optional: "Hey Jarvis" on the laptop (shani/voice.py). pip install -r shani/requirements-voice.txt
+openwakeword>=0.6
+faster-whisper>=1.2
+sounddevice>=0.5
+numpy>=2.3
+edge-tts>=7.2

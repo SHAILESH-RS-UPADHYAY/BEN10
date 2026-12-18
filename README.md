@@ -32,7 +32,7 @@ Four things, in this order:
 
 | | |
 |---|---|
-| Voice HUD | Talk to Shani in the browser at `localhost:8010`. Thirty-odd looks in a gallery. |
+| Voice HUD | Talk to Shani in the browser at `localhost:8010`; the reply streams in and speech starts after the first sentence. Thirty-odd looks in a gallery. |
 | Android app | The same HUD as an APK, built by GitHub Actions, reaching the laptop over Tailscale. |
 | Claude Code brain | One live Claude Code session per mode (`shani/brain.py`), so there's no start-up wait per question. `/ask/stream` sends the reply word by word. Trusted channels get the whole laptop, plain Wi-Fi gets only safe tools. |
 | Links | RADAR (matches, today's Zero-day queue, NEEDS YOU, C2 Ops stages, mark applied), Shiori (diary, money, tasks with priority and today's stack), Vettly (job-grounded questions with answers, practice questions, lessons). See [docs/LINKS.md](docs/LINKS.md). |
@@ -44,6 +44,7 @@ Four things, in this order:
 | Interview mail check | Every 15 minutes new recruiter, interview and offer mails are checked (SPF/DKIM/DMARC, sender domain vs a hiring system or a free mailbox, a company you applied to in RADAR, scam signs) and announced out loud as "pakka", "shak hai" or "fake lagta hai", with a Telegram ping. Gmail is read over IMAP, read-only. See [docs/MAIL.md](docs/MAIL.md). |
 | Personal vault | "yaad rakhna ..." keeps your own facts in a searchable vault on the laptop (FTS5; encrypted with SQLCipher when installed). |
 | Claude usage | Each account (several Pro, one company) in its own config folder: 5-hour and weekly limit used, reset times and tokens per day, from Claude Code's status line and local transcripts. A ping when one personal account is nearly full, naming one with room; it never switches accounts. See [docs/USAGE.md](docs/USAGE.md). |
+| "Hey Jarvis" | Hands-free on the laptop: openWakeWord, faster-whisper, Edge neural voices with Windows' own voice offline (`shani/voice.py`, optional). See [docs/VOICE.md](docs/VOICE.md). |
 | Phone screen | A live screenshot of the laptop and a kill switch. |
 | Audit log | Every request and reply, with keys and tokens hidden. |
 
@@ -62,7 +63,7 @@ The full plan, with the tools and cost for each step, is in [docs/SHANI_PLAN.md]
 | 6 | Deeper RADAR, Shiori and Vettly links ✅ (RADAR's token route is ready, not yet live) |
 | 7 | Interview mail checks and a private, encrypted personal data vault ✅ |
 | 8 | Claude usage per account ✅ (HUD panel comes with the new look) |
-| 9 | "Hey Shani" wake word |
+| 9 | Wake word and voice on the laptop ✅ ("Hey Jarvis" for now; a "Hey Shani" model can be trained) |
 | 10 | Trading: analysis, signals, alerts and paper trades. Never real orders |
 
 ## How it fits together
@@ -172,6 +173,7 @@ BEN10/
 │   ├── speak.py         says things out loud with Windows' own voice
 │   ├── vault.py         personal facts, searchable, optionally encrypted (MCP server "vault")
 │   ├── usage.py         Claude limits and tokens per account; also the status line command
+│   ├── voice.py         "Hey Jarvis" on the laptop: wake word, speech to text, streamed spoken replies
 │   ├── tasks/           autostart.ps1 (Task Scheduler at login), claude-as.ps1 (Claude Code as one account)
 │   ├── phone/           telegram.ps1 and remote-control.ps1
 │   ├── links.py         MCP server: RADAR, Shiori, Vettly, market, paper trading
@@ -182,7 +184,7 @@ BEN10/
 │   ├── app/             Capacitor shell for the Android app
 │   ├── tests/           offline tests (pytest)
 │   └── data/            runtime files, never committed
-├── docs/                SHANI_PLAN.md, TRACKER.md, PHONE.md, LINKS.md, MAIL.md, USAGE.md, REDTEAM.md, ROADMAP.md
+├── docs/                SHANI_PLAN.md, TRACKER.md, PHONE.md, LINKS.md, MAIL.md, USAGE.md, VOICE.md, REDTEAM.md, ROADMAP.md
 ├── extension/           the first BEN10 idea, a Chrome extension stub
 └── .github/workflows/   tests + secret scan, Android build
 ```
