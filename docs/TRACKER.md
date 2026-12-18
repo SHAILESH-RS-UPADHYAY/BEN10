@@ -2,9 +2,11 @@
 
 Ye file batati hai ki Shani pe kya kaam ho chuka hai, kis commit me, aur aage kya karna hai. Kaam Claude Duet (claude.ai) me shuru hua. Agar laptop pe Claude Code se aage badhana ho, use pehle ye file, phir `CLAUDE.md` aur `docs/SHANI_PLAN.md` padhwao, aur bolo "Phase N se aage badho".
 
-**Abhi kahan:** Phase 0 se 3 ho gaye. Agla: Phase 4 (Phone se poora laptop: Telegram, Remote Control, per-device tokens).
+**Abhi kahan:** Phase 0 se 4 ho gaye. Agla: Phase 5 (Background me apne aap kaam).
 
 ## Shailesh ke niyam (har phase me)
+
+- Unke apne designs aur templates (`shani/web/templates.html`, HUD ka look) kabhi na chhoona, na delete karna (19 Dec). Unhe 12 looks wala page pasand nahi aaya, Shani ka apna look hi rahega.
 
 - Commit author `Shailesh Upadhyay <shaileshrsupadhyay@gmail.com>`. Claude ya koi AI author/co-author nahi.
 - Seedha `main` pe, har phase ek saaf commit, phir push. Subject simple, body 2-3 line.
@@ -20,9 +22,9 @@ Ye file batati hai ki Shani pe kya kaam ho chuka hai, kis commit me, aur aage ky
 | 0 | Neev saaf (foundation) | ho gaya | b919e9f |
 | 1 | Safety core | ho gaya | dbe9124 |
 | 2 | Tez dimaag (chalu session) | ho gaya | 35b6855 |
-| 3 | Poora laptop (Windows-MCP + Chrome) | ho gaya | dekho neeche |
-| 4 | Phone se poora laptop | agla | |
-| 5 | Background me apne aap kaam | | |
+| 3 | Poora laptop (Windows-MCP + Chrome) | ho gaya | 37badae |
+| 4 | Phone se poora laptop | ho gaya | dekho neeche |
+| 5 | Background me apne aap kaam | agla | |
 | 6 | Radar, Shiori, Vettly ke links | | |
 | 7 | Interview mail verify + personal data vault | | |
 | 8 | Claude usage tracker | | |
@@ -120,3 +122,25 @@ Chrome ke liye Claude extension aur Claude Code me `/login` (README me hai). Ek 
 
 Baaki: kuch nahi.
 Atka: kuch nahi. (Ye sab Windows pe hi chal sakta hai, yahan sirf tests se check hua.)
+
+### Phase 4: Phone se poora laptop (19 Dec 2026)
+
+Research: Claude Code Channels (Telegram plugin, pairing, allowlist, permission relay, Pro pe bina admin ke), Remote Control
+(`claude remote-control`, `--settings`/`--chrome`/`--permission-mode` uske baad, Pro me), Telegram Bot API `sendMessage`.
+
+Kiya:
+- `shani/devices.py`: har phone ka alag token (sirf hash save), `add/list/remove`. `server.py` ab `SHANI_TOKEN` ya kisi phone ka token maanta hai.
+- `shani/runtime.py`: guard settings, MCP configs aur Shani ka system prompt ek jagah; server, Telegram aur Remote Control teeno yahi use karte hain, taaki guard har raste pe ho.
+- `shani/phone/telegram.ps1` (Claude Code + Telegram channel + Chrome + guard + Shani ke tools) aur `shani/phone/remote-control.ps1` (Claude app se session, guard ke saath).
+- `shani/notify.py`: guard jab approval maange to Telegram pe ping (sirf kis tarah ka kaam, poora command nahi). Approve sirf HUD/app se.
+- `docs/PHONE.md`: teeno raste step by step.
+- Tests: `test_phone.py` (device tokens, configs fail-closed, Telegram ping). 72 tests pass.
+- CLAUDE.md me "Don't touch" niyam: Shailesh ke templates/designs.
+
+Kharcha: ₹0 (Tailscale Personal free, Telegram bot free, Remote Control Pro plan me).
+
+Laptop pe karna: `docs/PHONE.md` ke steps (BotFather bot, plugin install, pairing, `devices.py add <phone>`). Bun chahiye Telegram plugin ke liye.
+
+Baaki: openjarvis ke extra features (local model fallback, agent templates, skills import, aur data sources, savings dashboard, sandbox,
+awaaz wala brief) Shailesh ko bataye; jo wo chunenge wo plan me judenge.
+Atka: kuch nahi.

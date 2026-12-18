@@ -52,7 +52,7 @@ The full plan, with the tools and cost for each step, is in [docs/SHANI_PLAN.md]
 | 1 | Safety core: a guard on every tool call, phone approvals with a PIN, a tamper-evident audit log ✅ |
 | 2 | One live Claude Code session instead of a new process per question ✅ |
 | 3 | The whole laptop: apps, Chrome, terminal, screen (Windows-MCP, Claude in Chrome) ✅ |
-| 4 | Phone control: Telegram channel, Claude Remote Control, the Shani app |
+| 4 | Phone control: Telegram channel, Claude Remote Control, the Shani app, one token per phone ✅ |
 | 5 | Background chores and a morning brief |
 | 6 | Deeper RADAR, Shiori and Vettly links |
 | 7 | Interview mail checks and a private, encrypted personal data vault |
@@ -100,7 +100,9 @@ Claude in Chrome is on by default for laptop/Tailscale requests (`setx SHANI_CHR
 Claude extension in Chrome and Claude Code signed in with `/login`. A `Shani.vbs` shortcut in the Windows
 Startup folder can start the server hidden at login.
 
-**Phone:** GitHub Actions builds the APK whenever the HUD or `shani/app/` changes.
+**Phone:** the app, Telegram and the Claude app (Remote Control) are all set up in [docs/PHONE.md](docs/PHONE.md).
+Each phone gets its own token (`python shani/devices.py add <name>`), and a lost one is cut off with `remove`.
+GitHub Actions builds the APK whenever the HUD or `shani/app/` changes.
 
 ```powershell
 gh run download -n shani-apk -D shani/data
@@ -132,7 +134,8 @@ python shani/guard/approvals.py set-pin
 
 **The rest:**
 
-- Every request needs the token in the `X-Token` header. Approvals are only taken from the laptop or over Tailscale.
+- Every request needs a token in the `X-Token` header: the laptop's `SHANI_TOKEN` or a paired phone's own token.
+  Approvals are only taken from the laptop or over Tailscale.
 - Requests from the laptop itself or over Tailscale run with full power. Plain Wi-Fi requests, whose token could be
   sniffed, get web search and Shani's own tools only.
 - Never expose the server with `tailscale funnel` or any public tunnel.
@@ -149,6 +152,10 @@ BEN10/
 │   ├── server.py        FastAPI: HUD, /ask, /ask/stream, /stop, /approvals, /audit, /stats, /screen, /shani.apk
 │   ├── brain.py         the live Claude Code session (stream-json), resumed after restarts
 │   ├── system.py        fast laptop commands: apps, folders, settings, volume, brightness, media, lock
+│   ├── runtime.py       guard settings, MCP configs and Shani's prompt, shared by every way in
+│   ├── devices.py       one token per phone, revocable
+│   ├── notify.py        Telegram ping when the guard is waiting on you
+│   ├── phone/           telegram.ps1 and remote-control.ps1
 │   ├── links.py         MCP server: RADAR, Shiori, Vettly, market, paper trading
 │   ├── config.py        settings and secret() (Credential Manager, then env)
 │   ├── redact.py        hides keys and tokens before anything is logged
@@ -157,7 +164,7 @@ BEN10/
 │   ├── app/             Capacitor shell for the Android app
 │   ├── tests/           offline tests (pytest)
 │   └── data/            runtime files, never committed
-├── docs/                SHANI_PLAN.md, TRACKER.md, ROADMAP.md, REDTEAM.md
+├── docs/                SHANI_PLAN.md, TRACKER.md, PHONE.md, REDTEAM.md, ROADMAP.md
 ├── extension/           the first BEN10 idea, a Chrome extension stub
 └── .github/workflows/   tests + secret scan, Android build
 ```

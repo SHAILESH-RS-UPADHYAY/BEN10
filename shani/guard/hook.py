@@ -53,6 +53,9 @@ def pre(ev: dict) -> int:
         return 0
     rid = approvals.request(APPROVAL_DB, session=session, tool=tool, level=v.level, reason=v.reason, detail=detail)
     audit.log(AUDIT_DB, "ask", session=session, tool=tool, level=v.level, decision=f"asked {rid}", detail=detail)
+    import notify  # only now: keeps green calls fast
+
+    notify.approval(v.level, tool, v.reason)  # Telegram ping if set up; approving still happens on the HUD/app
     answer = approvals.wait(APPROVAL_DB, rid, WAIT)
     audit.log(AUDIT_DB, "answer", session=session, tool=tool, level=v.level, decision=answer, detail=rid)
     if answer == "approved":
