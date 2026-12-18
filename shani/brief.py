@@ -10,8 +10,9 @@ own; a part that fails or has nothing to say is left out:
   Git        repos with commits not pushed yet
   Market     NSE open time on weekdays and Nifty's last close (analysis only)
 
-Saved to data/briefs/YYYY-MM-DD.md. Say "brief sunao" on the HUD to hear it. Interview mails (Phase 7) and Claude
-usage (Phase 8) join this list when those phases land.
+  Mail       job mails from the last day with their verdict (pakka / shak hai / fake lagta hai)
+
+Saved to data/briefs/YYYY-MM-DD.md. Say "brief sunao" on the HUD to hear it. Claude usage (Phase 8) joins later.
 """
 import datetime
 import pathlib
@@ -61,6 +62,20 @@ def needs_you(now: datetime.datetime) -> str | None:
         ", ".join(f"{p['title']} ({p['company']})" for p in parked[:3]) + "."
 
 
+def mails(now: datetime.datetime) -> str | None:
+    import mailcheck
+    import config
+
+    rows = mailcheck.recent(config.DATA / "mail.db", 24)
+    if not rows:
+        return None
+    by = {}
+    for r in rows:
+        by.setdefault(r["verdict"], []).append(r["company"] or r["sender"].split("<")[0].strip() or r["domain"])
+    parts = [f"{v}: {', '.join(names[:3])}" for v, names in by.items()]
+    return f"Kal se {len(rows)} job mail aaye. " + "; ".join(parts) + "."
+
+
 def market(now: datetime.datetime) -> str | None:
     if now.weekday() >= 5:
         return None
@@ -70,7 +85,7 @@ def market(now: datetime.datetime) -> str | None:
     return f"Market 9:15 pe khulega. Nifty {close:,.0f}{tail}." if close else "Market 9:15 pe khulega."
 
 
-SECTIONS: list[tuple[str, Callable]] = [("shiori", shiori), ("radar", radar), ("needs_you", needs_you), ("market", market)]
+SECTIONS: list[tuple[str, Callable]] = [("shiori", shiori), ("radar", radar), ("needs_you", needs_you), ("mails", mails), ("market", market)]
 
 
 def build(ctx) -> str:

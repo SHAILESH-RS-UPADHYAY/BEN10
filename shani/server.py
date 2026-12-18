@@ -82,7 +82,7 @@ def _cmd(full: bool) -> list[str]:
         if os.environ.get("SHANI_CHROME", "1") == "1":
             cmd.append("--chrome")  # Claude in Chrome: your real Chrome with your sign-ins (guarded like every tool)
         # links + system (+ windows-mcp); last, because the flags are variadic
-        return cmd + ["--mcp-config", str(MCP_FULL), "--allowedTools", "mcp__links", "mcp__system", "mcp__chores", "WebSearch"]
+        return cmd + ["--mcp-config", str(MCP_FULL), "--allowedTools", "mcp__links", "mcp__system", "mcp__chores", "mcp__vault", "WebSearch"]
     # allow-lists, not the user's settings: no shell, no files, none of the user's other MCP servers
     cmd += ["--tools", "WebSearch", "--strict-mcp-config"]
     return cmd + ["--mcp-config", str(MCP), "--allowedTools", "mcp__links", "WebSearch"]
@@ -274,6 +274,14 @@ def chores_state(name: str, action: str, request: Request, x_token: str = Header
         raise HTTPException(404, "no such chore")
     audit.log(DATA / "audit.db", "chore", tool=f"{action}:{name}", level="yellow", decision="done")
     return {"status": action}
+
+
+@app.get("/mail")
+def mail_recent(request: Request, x_token: str = Header(None), hours: int = 24):
+    owner(request, x_token)  # who wrote to you is private: laptop or Tailscale only
+    import mailcheck
+
+    return {"mails": mailcheck.recent(DATA / "mail.db", min(hours, 24 * 14))}
 
 
 @app.get("/brief")

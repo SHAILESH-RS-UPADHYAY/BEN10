@@ -41,6 +41,8 @@ Four things, in this order:
 | Whole laptop | Claude in Chrome for the web with your sign-ins, and Windows-MCP for clicks, typing and reading the screen once you turn it on. |
 | Chores | Scheduled jobs that run by themselves: laptop commands, disk/battery/temp/downloads/git checks, and your own questions for Shani. One catch-up after the laptop sleeps, quiet hours, auto-pause on repeated failure (`shani/chores.py`). |
 | Morning brief | Today's Shiori tasks, new strong RADAR matches, overnight alerts, low disk or battery, unpushed repos and the NSE open, at 08:00 on Telegram, or "brief sunao" on the HUD. Built from data, so no tokens (`shani/brief.py`). |
+| Interview mail check | Every 15 minutes new recruiter, interview and offer mails are checked (SPF/DKIM/DMARC, sender domain vs a hiring system or a free mailbox, a company you applied to in RADAR, scam signs) and announced out loud as "pakka", "shak hai" or "fake lagta hai", with a Telegram ping. Gmail is read over IMAP, read-only. See [docs/MAIL.md](docs/MAIL.md). |
+| Personal vault | "yaad rakhna ..." keeps your own facts in a searchable vault on the laptop (FTS5; encrypted with SQLCipher when installed). |
 | Phone screen | A live screenshot of the laptop and a kill switch. |
 | Audit log | Every request and reply, with keys and tokens hidden. |
 
@@ -57,7 +59,7 @@ The full plan, with the tools and cost for each step, is in [docs/SHANI_PLAN.md]
 | 4 | Phone control: Telegram channel, Claude Remote Control, the Shani app, one token per phone ✅ |
 | 5 | Background chores and a morning brief ✅ |
 | 6 | Deeper RADAR, Shiori and Vettly links ✅ (RADAR's token route is ready, not yet live) |
-| 7 | Interview mail checks and a private, encrypted personal data vault |
+| 7 | Interview mail checks and a private, encrypted personal data vault ✅ |
 | 8 | Claude usage per account, on the HUD |
 | 9 | "Hey Shani" wake word |
 | 10 | Trading: analysis, signals, alerts and paper trades. Never real orders |
@@ -157,7 +159,7 @@ python shani/guard/approvals.py set-pin
 ```
 BEN10/
 ├── shani/
-│   ├── server.py        FastAPI: HUD, /ask, /ask/stream, /stop, /approvals, /audit, /chores, /brief, /stats, /screen
+│   ├── server.py        FastAPI: HUD, /ask, /ask/stream, /stop, /approvals, /audit, /chores, /brief, /mail, /stats, /screen
 │   ├── brain.py         the live Claude Code session (stream-json), resumed after restarts
 │   ├── system.py        fast laptop commands: apps, folders, settings, volume, brightness, media, lock
 │   ├── runtime.py       guard settings, MCP configs and Shani's prompt, shared by every way in
@@ -165,6 +167,9 @@ BEN10/
 │   ├── notify.py        Telegram ping when the guard is waiting on you, and the brief
 │   ├── chores.py        background chores: scheduler, checks, CLI and MCP server
 │   ├── brief.py         the morning brief
+│   ├── mailcheck.py     interview mail check: real, doubtful or fake, from Gmail IMAP (read-only)
+│   ├── speak.py         says things out loud with Windows' own voice
+│   ├── vault.py         personal facts, searchable, optionally encrypted (MCP server "vault")
 │   ├── tasks/           autostart.ps1 (Task Scheduler at login)
 │   ├── phone/           telegram.ps1 and remote-control.ps1
 │   ├── links.py         MCP server: RADAR, Shiori, Vettly, market, paper trading
@@ -175,7 +180,7 @@ BEN10/
 │   ├── app/             Capacitor shell for the Android app
 │   ├── tests/           offline tests (pytest)
 │   └── data/            runtime files, never committed
-├── docs/                SHANI_PLAN.md, TRACKER.md, PHONE.md, LINKS.md, REDTEAM.md, ROADMAP.md
+├── docs/                SHANI_PLAN.md, TRACKER.md, PHONE.md, LINKS.md, MAIL.md, REDTEAM.md, ROADMAP.md
 ├── extension/           the first BEN10 idea, a Chrome extension stub
 └── .github/workflows/   tests + secret scan, Android build
 ```

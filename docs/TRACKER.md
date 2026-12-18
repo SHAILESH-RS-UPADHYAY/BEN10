@@ -2,7 +2,7 @@
 
 Ye file batati hai ki Shani pe kya kaam ho chuka hai, kis commit me, aur aage kya karna hai. Kaam Claude Duet (claude.ai) me shuru hua. Agar laptop pe Claude Code se aage badhana ho, use pehle ye file, phir `CLAUDE.md` aur `docs/SHANI_PLAN.md` padhwao, aur bolo "Phase N se aage badho".
 
-**Abhi kahan:** Phase 0 se 6 ho gaye (Phase 6 ka Radar wala hissa push hona baaki). Agla: Phase 7 (Interview mail verify + personal data vault).
+**Abhi kahan:** Phase 0 se 7 ho gaye (Phase 6 ka Radar wala hissa push hona baaki). Phase 7 bhi ho gaya. Agla: Phase 8 (Claude usage tracker).
 
 ## Shailesh ke niyam (har phase me)
 
@@ -25,9 +25,9 @@ Ye file batati hai ki Shani pe kya kaam ho chuka hai, kis commit me, aur aage ky
 | 3 | Poora laptop (Windows-MCP + Chrome) | ho gaya | 37badae |
 | 4 | Phone se poora laptop | ho gaya | 85a9d77 |
 | 5 | Background me apne aap kaam | ho gaya | 6467e2c |
-| 6 | Radar, Shiori, Vettly ke links | ho gaya (Radar route push baaki) | dekho neeche |
-| 7 | Interview mail verify + personal data vault | agla | |
-| 8 | Claude usage tracker | | |
+| 6 | Radar, Shiori, Vettly ke links | ho gaya (Radar route push baaki) | f1c656e |
+| 7 | Interview mail verify + personal data vault | ho gaya | dekho neeche |
+| 8 | Claude usage tracker | agla | |
 | 9 | Awaaz (wake word) | | |
 | 10 | Trading (analysis, signals, alerts) | | |
 
@@ -203,4 +203,29 @@ Kharcha: ₹0.
 Laptop pe karna: Radar route live hone ke baad `docs/LINKS.md` ke 4 steps (token, Radar env, Credential Manager).
 Baaki: Shiori ka Hinglish parser shared module me nikaalna (taaki "kal petrol mein 2000" Shani aur app ek jaisa samjhe) abhi nahi hua.
 Atka: Radar route ka push (Shailesh ki haan).
+
+### Phase 7: Interview mail verify + personal vault (19 Dec 2026)
+
+Research: Gmail `Authentication-Results` (SPF/DKIM/DMARC, header.i/d alignment), Gmail IMAP `X-GM-RAW` search aur read-only
+`EXAMINE`, App passwords (2-Step Verification), Gmail API ka Testing mode 7 din me refresh token tod deta hai (isliye IMAP),
+recruitment scam ke aam nishaan (fee/deposit, WhatsApp/Telegram HR, bina interview offer, Aadhaar/PAN maangna), SQLite FTS5, SQLCipher.
+
+Kiya:
+- `shani/mailcheck.py`: har job mail ki jaanch (Gmail auth, bhejne wala domain vs hiring system vs free mailbox, Reply-To,
+  Radar me apply kiya tha ya nahi, scam nishaan) aur nateeja "pakka / shak hai / fake lagta hai" wajah ke saath.
+  Gmail IMAP read-only se fetch (kuch read mark nahi hota), `data/mail.db` me save.
+- Chore `mail` har 15 min (default me jud gaya): naya job mail aaye to laptop pe bolti hai (`shani/speak.py`, Windows ki voice,
+  text env var se jaata hai taaki mail ka subject command na ban sake) aur Telegram ping. Pehli baar sirf purane mail yaad rakhti hai.
+  Quiet hours me bolti nahi.
+- Brief me kal se aaye job mail aur unka nateeja. `GET /mail` (sirf laptop/Tailscale). MCP tool `mail_recent` (outside text maana jata hai).
+- `shani/vault.py`: "yaad rakhna" wale facts, FTS5 search, `sqlcipher3` ho to encrypted (key Credential Manager me). MCP server `vault`
+  (`vault_remember`, `vault_search`, `vault_forget`); remember/forget peele (taint ke baad PIN), search hara.
+- `docs/MAIL.md`: setup aur jaanch ka tareeka. Tests: `test_mail_vault.py` (asli, ATS, fake fee+gmail, auth fail, anjaan company,
+  Reply-To, IMAP read-only, chore pehli baar chup, quiet hours, speak injection-safe, vault, guard). 104 tests pass.
+
+Kharcha: ₹0 (Gmail IMAP + app password free, Windows voice free; SQLCipher wheels free aur optional).
+
+Laptop pe karna: `docs/MAIL.md` ke 5 steps (App password, IMAP on, Credential Manager). Encrypted vault chahiye to `pip install sqlcipher3-wheels`.
+Baaki: phone call ki jaanch nahi (laptop se possible nahi). Gmail se poora personal data vault (kharcha, learning) Shiori me hi rehta hai.
+Atka: kuch nahi.
 
