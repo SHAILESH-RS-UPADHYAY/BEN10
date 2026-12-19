@@ -7,6 +7,7 @@ The session id is saved, so after a restart the conversation picks up where it w
 Runs on your Claude plan's login, so there's no separate API bill.
 """
 import json
+import os
 import pathlib
 import queue
 import secrets
@@ -23,7 +24,8 @@ class BrainError(RuntimeError):
 
 
 class Brain:
-    def __init__(self, base_cmd: list[str], cwd: str, state_file: pathlib.Path, kill=None, log_file: pathlib.Path | None = None):
+    def __init__(self, base_cmd: list[str], cwd: str, state_file: pathlib.Path, kill=None, log_file: pathlib.Path | None = None,
+                 idle_reset_h: float | None = None):
         self.base_cmd, self.cwd, self.state_file = base_cmd, cwd, state_file
         self.kill = kill or (lambda p: p.kill())
         self.log_file = log_file
@@ -31,17 +33,27 @@ class Brain:
         self.events: queue.Queue = queue.Queue()
         self.lock = threading.Lock()  # one question at a time
         self.busy = False
+        # After this many idle hours the next question starts a fresh conversation (openjarvis's session expiry):
+        # a day-old context only costs tokens. SHANI_SESSION_IDLE_H, default 8; 0 keeps it forever.
+        self.idle_reset_h = idle_reset_h if idle_reset_h is not None else float(os.environ.get("SHANI_SESSION_IDLE_H", 8))
 
     # ── session id kept across restarts ──
-    def _sid(self) -> str:
+    def _state(self) -> dict:
         try:
-            return json.loads(self.state_file.read_text())["session_id"]
-        except (OSError, ValueError, KeyError):
-            return ""
+            return json.loads(self.state_file.read_text())
+        except (OSError, ValueError):
+            return {}
+
+    def _sid(self) -> str:
+        return self._state().get("session_id", "")
 
     def _save_sid(self, sid: str) -> None:
         self.state_file.parent.mkdir(parents=True, exist_ok=True)
-        self.state_file.write_text(json.dumps({"session_id": sid}))
+        self.state_file.write_text(json.dumps({"session_id": sid, "used": time.time()}))
+
+    def expired(self, now: float | None = None) -> bool:
+        st = self._state()
+        return bool(self.idle_reset_h and st.get("used") and (now or time.time()) - st["used"] > self.idle_reset_h * 3600)
 
     # ── process ──
     def _alive(self) -> bool:
@@ -79,6 +91,8 @@ class Brain:
         with self.lock:
             self.busy = True
             try:
+                if self.expired():
+                    self.reset()
                 if not self._alive():
                     self._start()
                 self._send({"type": "user", "message": {"role": "user", "content": [{"type": "text", "text": text}]}})

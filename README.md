@@ -51,6 +51,7 @@ Four things, in this order:
 | Skills import | `python shani/skills.py add owner/repo/path` brings an outside Claude skill into Shani after an injection and risky-command scan; scripts only on request. |
 | Calendar and Drive | Today's events from the calendar's private iCal address (daily and weekly repeats understood) in the brief and on request, and search over the Google Drive folder that Drive for desktop syncs. Read-only, no OAuth app (`shani/sources.py`). |
 | Sandbox | Unknown scripts and code from the web run in a throwaway Docker box: no network, read-only system, 1 GB RAM, deleted afterwards (`shani/sandbox.py`). |
+| Night suggestions | Each night Shani writes up to five suggestions for tomorrow (late tasks, Radar jobs waiting, unpushed repos, low disk); the brief reads them out and "sujhaav 2 karo" does one, through the guard (`shani/proposals.py`). |
 | Phone screen | A live screenshot of the laptop and a kill switch. |
 | Audit log | Every request and reply, with keys and tokens hidden. |
 
@@ -189,6 +190,7 @@ BEN10/
 │   ├── sources.py       calendar (iCal) and Drive (synced folder), read-only
 │   ├── sandbox.py       throwaway Docker box for risky commands (MCP server "sandbox")
 │   ├── world.py         weather, headlines and GitHub notifications for the brief (no keys)
+│   ├── proposals.py     night suggestions you approve in the morning
 │   ├── tasks/           autostart.ps1 (Task Scheduler at login), claude-as.ps1 (Claude Code as one account)
 │   ├── phone/           telegram.ps1 and remote-control.ps1
 │   ├── links.py         MCP server: RADAR, Shiori, Vettly, market, paper trading

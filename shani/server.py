@@ -24,6 +24,7 @@ import config  # secrets from Credential Manager first, then env
 import chores, brief  # background chores and the morning brief
 import local, savings  # the laptop's own model when Claude can't answer; what that saved
 import agents  # ready-made jobs: "agent research: ..."
+import proposals  # last night's suggestions: "sujhaav 2 karo"
 
 HERE = pathlib.Path(__file__).parent
 WORKDIR = os.environ.get("SHANI_WORKDIR", r"C:\Users\DELL\project")  # sees all projects
@@ -120,6 +121,12 @@ if os.environ.get("SHANI_CHORES", "1") == "1":
 
 def _brain(q: "Ask", request: Request) -> tuple[str, Brain]:
     mode = "full" if trusted(request) else "limited"
+    if proposals.PICK.match(q.text):  # "sujhaav 2 karo": that suggestion becomes the request (laptop/Tailscale only)
+        if mode != "full":
+            raise HTTPException(403, "sujhaav sirf laptop ya Tailscale se chalte hain")
+        if not (hit := proposals.pick(DATA, q.text)):
+            raise HTTPException(404, "Is number ka aaj koi sujhaav nahi hai")
+        q.text = hit["action"]
     if hit := agents.match(q.text):  # an agent template: its prompt goes to the brain instead of the bare words
         t, given = hit
         if t["mode"] == "full" and mode != "full":

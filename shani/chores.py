@@ -59,6 +59,7 @@ DEFAULTS = [  # name, schedule, kind, target, notify
     ("mail", "every 15m", "builtin", "mail", "alert"),
     ("usage", "every 30m", "builtin", "usage", "alert"),
     ("market", "every 15m", "builtin", "market", "alert"),
+    ("proposals", "daily 22:30", "builtin", "proposals", "never"),
 ]
 
 
@@ -398,6 +399,14 @@ def check_market(ctx: Ctx, history=None) -> tuple[str, bool]:
     return ("\n".join(hits), True) if hits else ("Koi alert nahi bajaa", False)
 
 
+def check_proposals(ctx: Ctx) -> tuple[str, bool]:
+    """Tonight's suggestions for tomorrow (proposals.py). Nothing is done; the brief reads them out."""
+    import proposals
+
+    items = proposals.build(ctx)
+    return (f"Kal ke liye {len(items)} sujhaav" if items else "Kal ke liye koi sujhaav nahi"), False
+
+
 def check_brief(ctx: Ctx, speak=None) -> tuple[str, bool]:
     """The morning brief, sent to the phone and read out on the laptop (Edge voice, Windows voice offline)."""
     import brief
@@ -416,7 +425,7 @@ def check_brief(ctx: Ctx, speak=None) -> tuple[str, bool]:
 
 BUILTINS: dict[str, Callable[[Ctx], tuple[str, bool]]] = {
     "disk": check_disk, "battery": check_battery, "temp": check_temp, "downloads": check_downloads,
-    "git": check_git, "brief": check_brief, "mail": check_mail, "usage": check_usage, "market": check_market,
+    "git": check_git, "brief": check_brief, "mail": check_mail, "usage": check_usage, "market": check_market, "proposals": check_proposals,
 }
 
 

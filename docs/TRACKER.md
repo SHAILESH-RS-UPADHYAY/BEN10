@@ -345,3 +345,10 @@ github_notifications), proactive_agent, session_expiry, security (rate_limiter, 
 Kiya: `shani/world.py` (Open-Meteo mausam bina key, RSS headlines, `gh api notifications`), brief me "world" hissa; `brief_today` ab outside text.
 Tests: `test_world.py`. Kharcha: ₹0.
 
+### Round 2, B: raat ke sujhaav + session expiry (19 Dec 2026)
+
+Research: openjarvis `agents/proactive_agent.py` (raat me propose, approval store, subah approve) aur `daemon/session_expiry.py`.
+Kiya: `shani/proposals.py` (rule-based, bina tokens: Shiori late tasks, Radar NEEDS YOU, git push baaki, disk, downloads; 5 tak),
+chore `proposals` 22:30, brief me numbered line, "sujhaav N karo" server pe us sujhaav ka action brain ko (sirf trusted, guard ke saath).
+`brain.py`: 8 ghante idle ke baad nayi baatcheet (`SHANI_SESSION_IDLE_H`). Tests: `test_round2.py`. Kharcha: ₹0.
+

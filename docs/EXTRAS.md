@@ -79,3 +79,15 @@ python shani\sandbox.py "python -c 'print(2+2)'"
 Subah ke brief me mausam (Open-Meteo, bina key; jagah `SHANI_LAT`/`SHANI_LON`, default Kharar), 3 headlines (RSS,
 `SHANI_NEWS_FEEDS` me `|` se kai feed; default Google News India) aur GitHub ke unread notifications (agar `gh` login hai).
 Headlines kisi aur ke shabd hain: Shani unhe padh ke sunati hai, unka kaha kabhi nahi karti.
+
+### Raat ke sujhaav, subah tumhari haan (`shani/proposals.py`)
+
+Har raat 22:30 chore `proposals` dekhta hai kya khula hai (Shiori ke date nikle tasks, Radar ki NEEDS YOU jobs, push baaki repos,
+kam disk, purane downloads) aur kal ke liye 5 tak sujhaav likhta hai. Raat me kuch karta nahi, tokens bhi nahi. Subah ka brief
+inhe number ke saath sunata hai. "sujhaav 2 karo" bolo to Shani wahi kaam ek normal request ki tarah karti hai: sirf laptop ya
+Tailscale se, guard ke saath. Na chuna sujhaav agli raat khatam.
+
+### Purani baatcheet apne aap band
+
+Shani ka session 8 ghante idle rahe to agla sawaal nayi baatcheet se shuru hota hai (`SHANI_SESSION_IDLE_H`, 0 = kabhi nahi):
+din bhar purana context har sawaal pe tokens khata hai. Yaad rakhne wali cheezein vault me rehti hain.
