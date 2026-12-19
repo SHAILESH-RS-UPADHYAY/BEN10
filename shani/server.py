@@ -23,6 +23,7 @@ import devices  # one token per phone, revocable
 import config  # secrets from Credential Manager first, then env
 import chores, brief  # background chores and the morning brief
 import local, savings  # the laptop's own model when Claude can't answer; what that saved
+import agents  # ready-made jobs: "agent research: ..."
 
 HERE = pathlib.Path(__file__).parent
 WORKDIR = os.environ.get("SHANI_WORKDIR", r"C:\Users\DELL\project")  # sees all projects
@@ -119,6 +120,11 @@ if os.environ.get("SHANI_CHORES", "1") == "1":
 
 def _brain(q: "Ask", request: Request) -> tuple[str, Brain]:
     mode = "full" if trusted(request) else "limited"
+    if hit := agents.match(q.text):  # an agent template: its prompt goes to the brain instead of the bare words
+        t, given = hit
+        if t["mode"] == "full" and mode != "full":
+            raise HTTPException(403, f"agent {t['name']} poora laptop chalata hai: sirf laptop ya Tailscale se")
+        q.text = agents.expand(t, given)
     b = BRAINS[mode]
     if q.new:
         b.reset()
@@ -348,6 +354,12 @@ def claude_usage(x_token: str = Header(None)):
 
     rows = usage.summary(DATA / "usage")
     return {"accounts": rows, "advice": usage.advice(rows)}
+
+
+@app.get("/agents")
+def agents_list(x_token: str = Header(None)):
+    auth(x_token)
+    return {"agents": [{k: t[k] for k in ("name", "description", "mode")} for t in agents.load().values()]}
 
 
 @app.get("/savings")

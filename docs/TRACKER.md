@@ -2,7 +2,7 @@
 
 Ye file batati hai ki Shani pe kya kaam ho chuka hai, kis commit me, aur aage kya karna hai. Kaam Claude Duet (claude.ai) me shuru hua. Agar laptop pe Claude Code se aage badhana ho, use pehle ye file, phir `CLAUDE.md` aur `docs/SHANI_PLAN.md` padhwao, aur bolo "Phase N se aage badho".
 
-**Abhi kahan:** Saare 11 phase (0 se 10) ho gaye. 19 Dec: openjarvis ke 7 extras teen commit me (Extras 1 ho gaya). Radar route Prompt 03 ke baad push hoga (Shailesh ka faisla). Look baad me.
+**Abhi kahan:** Saare 11 phase (0 se 10) ho gaye. 19 Dec: openjarvis ke 7 extras teen commit me (Extras 1, 2 ho gaye). Radar route Prompt 03 ke baad push hoga (Shailesh ka faisla). Look baad me.
 
 ## Shailesh ke niyam (har phase me)
 
@@ -305,4 +305,18 @@ Kiya:
 
 Kharcha: ₹0 (Ollama free, model local).
 Laptop pe karna: `winget install Ollama.Ollama`, `ollama pull qwen3:4b`.
+
+### Extras 2: agent templates, skills import (19 Dec 2026)
+
+Research: openjarvis `recipes/data/*.toml` (agent ka prompt, tools, model ek file me) aur `skills/importer.py` (SKILL.md parse,
+symlink nahi, scripts default band, injection scanner, `.source` metadata). Claude Code project skills `.claude/skills/<name>/SKILL.md`.
+
+Kiya:
+- `shani/agents.py` + 6 templates (`research`, `job_hunt`, `mail_triage`, `market_scan`, `daily_review`, `laptop_care`). "agent <naam>: ..."
+  server pe prompt ban ke brain ko jata hai; `full` wale sirf laptop/Tailscale se. Chore `ask` me `agent:<naam>` (sirf limited). `GET /agents`.
+- `shani/skills.py`: GitHub folder ya local folder se skill, jaanch ke baad projects folder ke `.claude/skills/` me. CLI only.
+- Guard: `.claude/skills|agents|commands` aur `shani/agents/` me likhna laal (chupke se naya kaam bona band).
+- Tests: `test_extras2.py`. Sab pass.
+
+Kharcha: ₹0.
 

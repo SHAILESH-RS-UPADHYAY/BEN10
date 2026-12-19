@@ -1,0 +1,6 @@
+name = "daily_review"
+description = "End-of-day review: what got done, what is left for tomorrow, money spent and what was learned"
+mode = "limited"
+prompt = """Agent: daily_review. Notes from Shailesh (may be empty): {input}
+Use shiori_day (today) and shiori_tasks_today. Say what got done, what moves to tomorrow (offer shiori_task with today=True
+for the top one), money spent today and what was learned. Add his notes with shiori_add only if he gave any."""

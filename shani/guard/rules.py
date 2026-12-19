@@ -67,7 +67,8 @@ READ_TOOLS = {"Read", "Glob", "Grep", "LS", "WebSearch", "TodoWrite", "Task", "A
               "ListMcpResourcesTool", "ReadMcpResourceTool", "BashOutput", "KillShell"}
 OUTSIDE_TOOLS = {"WebFetch", "WebSearch"}  # results come from the internet: they taint the session
 SYSTEM_DIRS = _rx(r"^[a-z]:/windows/", r"^[a-z]:/program files", r"/appdata/roaming/microsoft/windows/start menu/programs/startup",
-                  r"^[a-z]:/programdata/", r"/system32/", r"/\.ssh/", r"/\.claude/settings", r"shani/data/(audit|approvals|pin)")
+                  r"^[a-z]:/programdata/", r"/system32/", r"/\.ssh/", r"/\.claude/settings",
+                  r"/\.claude/(skills|agents|commands)/", r"shani/agents/", r"shani/data/(audit|approvals|pin)")
 
 # MCP tools by short name (after the server prefix)
 GREEN_MCP = _rx(r"^(radar_matches|shiori_day|vettly_topics|market_quote|paper_portfolio|paper_trade|shiori_add|shiori_task|brief_today|radar_needs_you|radar_today|radar_applications|shiori_tasks_today|vettly_question|mail_recent|vault_search|claude_usage|market_backtest|alert_list|alert_add|alert_remove|savings_summary)$",

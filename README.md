@@ -47,6 +47,8 @@ Four things, in this order:
 | "Hey Jarvis" | Hands-free on the laptop: openWakeWord, faster-whisper, Edge neural voices with Windows' own voice offline (`shani/voice.py`, optional). See [docs/VOICE.md](docs/VOICE.md). |
 | Offline fallback | When Claude can't answer (limit hit, no internet), a small model on the laptop answers through Ollama; "offline: ..." asks it on purpose (`shani/local.py`). |
 | Savings | How many Claude calls Shani saved (instant commands, data-built briefs, offline answers), with tokens and an API-price estimate (`shani/savings.py`, `/savings`). |
+| Agent templates | One line starts a ready-made job: `agent research: ...`, `agent job_hunt`, `agent mail_triage`, `agent market_scan`, `agent daily_review`, `agent laptop_care`. Add your own as TOML (`shani/agents/`). |
+| Skills import | `python shani/skills.py add owner/repo/path` brings an outside Claude skill into Shani after an injection and risky-command scan; scripts only on request. |
 | Phone screen | A live screenshot of the laptop and a kill switch. |
 | Audit log | Every request and reply, with keys and tokens hidden. |
 
@@ -163,7 +165,7 @@ python shani/guard/approvals.py set-pin
 ```
 BEN10/
 ├── shani/
-│   ├── server.py        FastAPI: HUD, /ask, /ask/stream, /stop, /approvals, /audit, /chores, /brief, /mail, /usage, /stats, /screen
+│   ├── server.py        FastAPI: HUD, /ask, /ask/stream, /stop, /approvals, /audit, /chores, /brief, /mail, /usage, /savings, /agents, /stats, /screen
 │   ├── brain.py         the live Claude Code session (stream-json), resumed after restarts
 │   ├── system.py        fast laptop commands: apps, folders, settings, volume, brightness, media, lock
 │   ├── runtime.py       guard settings, MCP configs and Shani's prompt, shared by every way in
@@ -179,6 +181,8 @@ BEN10/
 │   ├── market.py        indicators, backtests and price alerts (analysis only)
 │   ├── local.py         offline fallback through Ollama
 │   ├── savings.py       Claude calls, tokens and money saved
+│   ├── agents.py        agent templates; the templates themselves are in agents/*.toml
+│   ├── skills.py        import outside Claude skills, scanned first
 │   ├── tasks/           autostart.ps1 (Task Scheduler at login), claude-as.ps1 (Claude Code as one account)
 │   ├── phone/           telegram.ps1 and remote-control.ps1
 │   ├── links.py         MCP server: RADAR, Shiori, Vettly, market, paper trading

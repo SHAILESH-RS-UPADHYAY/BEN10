@@ -463,7 +463,15 @@ class Runner:
             return BUILTINS[ch.target](ctx)
         if self.ask is None:
             raise RuntimeError("brain abhi chalu nahi")
-        return self.ask(ch.target), True
+        import agents
+
+        prompt = ch.target
+        if hit := agents.match(prompt.replace("agent:", "agent ", 1)):
+            t, given = hit
+            if t["mode"] == "full":  # chores use the limited brain; a whole-laptop agent needs you there
+                raise ValueError(f"agent {t['name']} poore laptop wala hai, chore me nahi chalta")
+            prompt = agents.expand(t, given)
+        return self.ask(prompt), True
 
     def run_one(self, ch: Chore, now: datetime.datetime | None = None, *, scheduled: bool = True) -> str:
         now = now or self.clock()

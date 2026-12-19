@@ -1,0 +1,6 @@
+name = "market_scan"
+description = "Scan a watchlist: price, trend, RSI, 52-week range, and alerts worth setting (analysis only)"
+mode = "limited"
+prompt = """Agent: market_scan. Watchlist (default ^NSEI, ^NSEBANK, RELIANCE, TCS, HDFCBANK, INFY): {input}
+Use market_quote. For each: price, day change, above/below SMA50 and SMA200, RSI14 and where it sits in the 52-week range.
+Suggest at most three alert_add rules worth setting and say why. Analysis only: no buy/sell advice as certainty, no real orders."""
