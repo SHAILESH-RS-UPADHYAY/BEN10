@@ -91,3 +91,10 @@ Tailscale se, guard ke saath. Na chuna sujhaav agli raat khatam.
 
 Shani ka session 8 ghante idle rahe to agla sawaal nayi baatcheet se shuru hota hai (`SHANI_SESSION_IDLE_H`, 0 = kabhi nahi):
 din bhar purana context har sawaal pe tokens khata hai. Yaad rakhne wali cheezein vault me rehti hain.
+
+### Hifazat aur hisaab (`shani/netsafe.py`, `shani/traces.py`)
+
+- Har phone/client 1 minute me 20 sawaal tak (`429` uske baad): leak hua token brain ya PIN pe hathoda nahi chala sakta.
+- Calendar ka iCal link aur news feeds tabhi khulte hain jab wo public internet pe hon; laptop, ghar ke network ya Tailscale ke
+  andar ka address mana (SSRF), aur iCal pe redirect follow nahi.
+- `GET /traces`: aaj kitne sawaal fast, brain (full/limited) ya offline se, median aur p90 time, kharcha aur fail.

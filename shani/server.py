@@ -25,6 +25,7 @@ import chores, brief  # background chores and the morning brief
 import local, savings  # the laptop's own model when Claude can't answer; what that saved
 import agents  # ready-made jobs: "agent research: ..."
 import proposals  # last night's suggestions: "sujhaav 2 karo"
+import netsafe, traces  # rate limit per client; how each request went
 
 HERE = pathlib.Path(__file__).parent
 WORKDIR = os.environ.get("SHANI_WORKDIR", r"C:\Users\DELL\project")  # sees all projects
@@ -50,6 +51,12 @@ def auth(tok):
     if tok and (secrets.compare_digest(tok, TOKEN) or devices.check(DATA, tok)):
         return
     raise HTTPException(401, "bad token")
+
+
+def limit(request: Request, x_token: str | None) -> None:
+    """20 asks a minute per client and token: enough for talking, too few for a script hammering the brain."""
+    if not netsafe.allowed(netsafe.key_for(request.client.host, x_token)):
+        raise HTTPException(429, "Bahut saare sawaal ek saath. Ek minute ruko.")
 
 
 def trusted(request):  # this laptop or Tailscale: see the module docstring
@@ -203,7 +210,10 @@ def _fallback(err: str | None, text: str, asked: str) -> str | None:
 @app.post("/ask")
 def ask(q: Ask, request: Request, x_token: str = Header(None)):
     auth(x_token)
+    limit(request, x_token)
+    t0 = time.monotonic()
     if (reply := _fast(q, request)) is not None:
+        traces.record(DATA, "fast", (time.monotonic() - t0) * 1000)
         return {"reply": reply, "mode": "full"}
     if (reply := _asked_local(q, request)) is not None:
         return {"reply": reply, "mode": "local"}
@@ -216,8 +226,10 @@ def ask(q: Ask, request: Request, x_token: str = Header(None)):
         text, err = "", "stopped"
     if (backup := _fallback(err, text, q.text)) is not None:
         _log("local", request.client.host, q.text, backup)
+        traces.record(DATA, "local", (time.monotonic() - t0) * 1000)
         return {"reply": backup, "mode": "local"}
     reply = text.strip() or REPLIES.get(err or "", "Kuch jawab nahi aaya.")
+    traces.record(DATA, f"brain-{mode}", (time.monotonic() - t0) * 1000, ok=not err)
     _log(mode, request.client.host, q.text, reply)
     return {"reply": reply, "mode": mode}
 
@@ -226,10 +238,13 @@ def ask(q: Ask, request: Request, x_token: str = Header(None)):
 def ask_stream(q: Ask, request: Request, x_token: str = Header(None)):
     """Same as /ask, but the reply arrives word by word (server-sent events), so speech can start sooner."""
     auth(x_token)
+    limit(request, x_token)
+    t0 = time.monotonic()
     fast, mode_now = _fast(q, request), "full"
     if fast is None and (fast := _asked_local(q, request)) is not None:
         mode_now = "local"
     if fast is not None:
+        traces.record(DATA, "fast" if mode_now == "full" else "local", (time.monotonic() - t0) * 1000)
         one = json.dumps({"type": "done", "text": fast, "cost": 0, "error": None, "mode": mode_now}, ensure_ascii=False)
         return StreamingResponse(iter([f"data: {one}\n\n"]), media_type="text/event-stream")
     mode, b = _brain(q, request)
@@ -247,6 +262,8 @@ def ask_stream(q: Ask, request: Request, x_token: str = Header(None)):
                         ev, m = {**ev, "text": backup, "error": None}, "local"
                     ev["text"] = ev["text"].strip() or REPLIES.get(ev.get("error") or "", "Kuch jawab nahi aaya.")
                     _log(m, host, q.text, ev["text"])
+                    traces.record(DATA, "local" if m == "local" else f"brain-{m}", (time.monotonic() - t0) * 1000,
+                                  ev.get("cost"), ok=not ev.get("error"))
                 yield f"data: {json.dumps({**ev, 'mode': m}, ensure_ascii=False)}\n\n"
         except OSError:  # Claude Code missing or won't start
             backup = _local(q.text) or "Claude abhi chalu nahi ho raha, aur laptop ka model bhi nahi."
@@ -361,6 +378,13 @@ def claude_usage(x_token: str = Header(None)):
 
     rows = usage.summary(DATA / "usage")
     return {"accounts": rows, "advice": usage.advice(rows)}
+
+
+@app.get("/traces")
+def traces_today(x_token: str = Header(None)):
+    """Today's requests: how many were answered fast, by the brain or offline, how long they took, what they cost."""
+    auth(x_token)
+    return traces.summary(DATA)
 
 
 @app.get("/agents")

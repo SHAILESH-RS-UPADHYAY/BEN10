@@ -121,7 +121,12 @@ def calendar(days: int = 1, fetch=None, now: datetime.datetime | None = None) ->
     url = config.secret("CALENDAR_ICS_URL")
     if not url:
         raise RuntimeError("calendar ka iCal address set nahi (docs/EXTRAS.md)")
-    text = fetch(url) if fetch else httpx.get(url, timeout=20, follow_redirects=True).text
+    if fetch is None:
+        import netsafe
+
+        if not netsafe.public_url(url):
+            raise RuntimeError("calendar ka address laptop/ghar ke network ke andar ka hai; public https iCal link do")
+    text = fetch(url) if fetch else httpx.get(url, timeout=20, follow_redirects=False).text
     now = now or datetime.datetime.now().astimezone()
     day0 = now.replace(hour=0, minute=0, second=0, microsecond=0)
     return events_between(parse_ics(text, now.tzinfo), day0, day0 + datetime.timedelta(days=days))

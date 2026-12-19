@@ -352,3 +352,12 @@ Kiya: `shani/proposals.py` (rule-based, bina tokens: Shiori late tasks, Radar NE
 chore `proposals` 22:30, brief me numbered line, "sujhaav N karo" server pe us sujhaav ka action brain ko (sirf trusted, guard ke saath).
 `brain.py`: 8 ghante idle ke baad nayi baatcheet (`SHANI_SESSION_IDLE_H`). Tests: `test_round2.py`. Kharcha: ₹0.
 
+### Round 2, C: rate limit, SSRF, traces (19 Dec 2026)
+
+Research: openjarvis `security/rate_limiter.py`, `security/ssrf.py`, `traces/` aur `telemetry/`.
+Kiya: `shani/netsafe.py` (har client+token 20/min token bucket, `/ask` aur `/ask/stream` pe 429; `public_url` jo non-global IP,
+Tailscale/CGNAT bhi, mana kare), iCal aur RSS fetch pe laga; iCal redirect follow nahi. `shani/traces.py` + `GET /traces`.
+Tests: `test_round2c.py`. Kharcha: ₹0.
+Chhoda (fit nahi ya kharcha/risk): crypto mining, 30+ chat channels (Telegram pehle se hai; WhatsApp unofficial risky), RL training/routing,
+OpenHands/opencode agents (Claude Code hi hai), Apple-only connectors.
+

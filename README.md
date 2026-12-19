@@ -169,7 +169,7 @@ python shani/guard/approvals.py set-pin
 ```
 BEN10/
 ├── shani/
-│   ├── server.py        FastAPI: HUD, /ask, /ask/stream, /stop, /approvals, /audit, /chores, /brief, /mail, /usage, /savings, /agents, /stats, /screen
+│   ├── server.py        FastAPI: HUD, /ask, /ask/stream, /stop, /approvals, /audit, /chores, /brief, /mail, /usage, /savings, /agents, /traces, /stats, /screen
 │   ├── brain.py         the live Claude Code session (stream-json), resumed after restarts
 │   ├── system.py        fast laptop commands: apps, folders, settings, volume, brightness, media, lock
 │   ├── runtime.py       guard settings, MCP configs and Shani's prompt, shared by every way in
@@ -191,6 +191,8 @@ BEN10/
 │   ├── sandbox.py       throwaway Docker box for risky commands (MCP server "sandbox")
 │   ├── world.py         weather, headlines and GitHub notifications for the brief (no keys)
 │   ├── proposals.py     night suggestions you approve in the morning
+│   ├── netsafe.py       rate limit per client, and no fetching addresses inside the home network
+│   ├── traces.py        each request: fast, brain or offline, time and cost (/traces)
 │   ├── tasks/           autostart.ps1 (Task Scheduler at login), claude-as.ps1 (Claude Code as one account)
 │   ├── phone/           telegram.ps1 and remote-control.ps1
 │   ├── links.py         MCP server: RADAR, Shiori, Vettly, market, paper trading

@@ -39,8 +39,12 @@ def weather(get=httpx.get) -> str | None:
 
 
 def headlines(n: int = 3, get=httpx.get) -> list[str]:
+    import netsafe
+
     out = []
     for url in FEEDS:
+        if get is httpx.get and not netsafe.public_url(url):  # a feed address pointing inside the home network: skip
+            continue
         try:
             r = get(url, timeout=10, headers={"User-Agent": "Mozilla/5.0"}, follow_redirects=True)
             root = ET.fromstring(r.content)
