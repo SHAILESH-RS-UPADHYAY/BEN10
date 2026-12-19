@@ -49,6 +49,8 @@ Four things, in this order:
 | Savings | How many Claude calls Shani saved (instant commands, data-built briefs, offline answers), with tokens and an API-price estimate (`shani/savings.py`, `/savings`). |
 | Agent templates | One line starts a ready-made job: `agent research: ...`, `agent job_hunt`, `agent mail_triage`, `agent market_scan`, `agent daily_review`, `agent laptop_care`. Add your own as TOML (`shani/agents/`). |
 | Skills import | `python shani/skills.py add owner/repo/path` brings an outside Claude skill into Shani after an injection and risky-command scan; scripts only on request. |
+| Calendar and Drive | Today's events from the calendar's private iCal address (daily and weekly repeats understood) in the brief and on request, and search over the Google Drive folder that Drive for desktop syncs. Read-only, no OAuth app (`shani/sources.py`). |
+| Sandbox | Unknown scripts and code from the web run in a throwaway Docker box: no network, read-only system, 1 GB RAM, deleted afterwards (`shani/sandbox.py`). |
 | Phone screen | A live screenshot of the laptop and a kill switch. |
 | Audit log | Every request and reply, with keys and tokens hidden. |
 
@@ -69,6 +71,7 @@ The full plan, with the tools and cost for each step, is in [docs/SHANI_PLAN.md]
 | 8 | Claude usage per account ✅ (HUD panel comes with the new look) |
 | 9 | Wake word and voice on the laptop ✅ ("Hey Jarvis" for now; a "Hey Shani" model can be trained) |
 | 10 | Trading: analysis, signals, alerts and paper trades. Never real orders ✅ |
+| Extras | openjarvis's seven: offline fallback, savings, spoken brief, agent templates, skills import, Calendar and Drive, sandbox ✅ |
 
 ## How it fits together
 
@@ -183,6 +186,8 @@ BEN10/
 │   ├── savings.py       Claude calls, tokens and money saved
 │   ├── agents.py        agent templates; the templates themselves are in agents/*.toml
 │   ├── skills.py        import outside Claude skills, scanned first
+│   ├── sources.py       calendar (iCal) and Drive (synced folder), read-only
+│   ├── sandbox.py       throwaway Docker box for risky commands (MCP server "sandbox")
 │   ├── tasks/           autostart.ps1 (Task Scheduler at login), claude-as.ps1 (Claude Code as one account)
 │   ├── phone/           telegram.ps1 and remote-control.ps1
 │   ├── links.py         MCP server: RADAR, Shiori, Vettly, market, paper trading

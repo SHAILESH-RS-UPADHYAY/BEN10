@@ -84,7 +84,7 @@ def _cmd(full: bool) -> list[str]:
         if os.environ.get("SHANI_CHROME", "1") == "1":
             cmd.append("--chrome")  # Claude in Chrome: your real Chrome with your sign-ins (guarded like every tool)
         # links + system (+ windows-mcp); last, because the flags are variadic
-        return cmd + ["--mcp-config", str(MCP_FULL), "--allowedTools", "mcp__links", "mcp__system", "mcp__chores", "mcp__vault", "WebSearch"]
+        return cmd + ["--mcp-config", str(MCP_FULL), "--allowedTools", "mcp__links", "mcp__system", "mcp__chores", "mcp__vault", "mcp__sandbox", "WebSearch"]
     # allow-lists, not the user's settings: no shell, no files, none of the user's other MCP servers
     cmd += ["--tools", "WebSearch", "--strict-mcp-config"]
     return cmd + ["--mcp-config", str(MCP), "--allowedTools", "mcp__links", "WebSearch"]

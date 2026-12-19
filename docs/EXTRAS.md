@@ -48,3 +48,26 @@ Bahar ki Claude skills seedha Shani me: `python shani/skills.py add anthropics/s
 Projects folder ke `.claude/skills/` me jaati hain, jahan Shani ka Claude Code session unhe dhoondhta hai. Pehle jaanch: name/description,
 prompt injection, risky commands (curl | sh, rm -rf, iex, base64, Defender band). Kuch mila to rukta hai (`--force` sirf padhne ke baad).
 `scripts/` tabhi aate hain jab `--with-scripts` do. Ye sirf tum command line se karte ho, Shani khud nahi.
+
+## 4. Aur data: Calendar aur Drive (`shani/sources.py`)
+
+OAuth app ke bina (jo Testing mode me har 7 din toot jata hai):
+
+- **Calendar:** Google Calendar > Settings > apna calendar > "Secret address in iCal format" copy karo (Outlook: Publish calendar > ICS), phir
+  `python -c "import keyring; keyring.set_password('shani', 'CALENDAR_ICS_URL', input('ics url: '))"`.
+  Subah ke brief me aaj ke events, aur Shani se "aaj kya hai calendar me?" (`calendar_events`). Daily/weekly repeat samajhta hai. Sirf padhna.
+- **Drive:** Google Drive for desktop jo folder sync karta hai (default `G:\My Drive`, warna `setx SHANI_DRIVE_DIR "D:\Drive"`).
+  "Drive me resume dhoondo" (`drive_search`): naam se, aur .txt/.md/.csv/.docx ke andar se. Sirf padhna.
+
+Invite ke title aur shared files kisi aur ne likhe hote hain, isliye guard inhe "outside text" maanta hai.
+
+## 6. Sandbox (`shani/sandbox.py`)
+
+Anjaan script, download kiya tool ya web se mila code ek band dibbe me: Docker container, network nahi, system read-only,
+1 GB RAM, 1 CPU, time limit, sirf wahi files jo di gayi (copy, asli folder nahi), aur baad me dibba delete. Shani ko bola gaya
+hai ki aisa code laptop pe seedha nahi, pehle `sandbox_run` me chalaye.
+
+```powershell
+winget install Docker.DockerDesktop     # free personal use; ek baar chalu karo
+python shani\sandbox.py "python -c 'print(2+2)'"
+```

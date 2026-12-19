@@ -2,7 +2,7 @@
 
 Ye file batati hai ki Shani pe kya kaam ho chuka hai, kis commit me, aur aage kya karna hai. Kaam Claude Duet (claude.ai) me shuru hua. Agar laptop pe Claude Code se aage badhana ho, use pehle ye file, phir `CLAUDE.md` aur `docs/SHANI_PLAN.md` padhwao, aur bolo "Phase N se aage badho".
 
-**Abhi kahan:** Saare 11 phase (0 se 10) ho gaye. 19 Dec: openjarvis ke 7 extras teen commit me (Extras 1, 2 ho gaye). Radar route Prompt 03 ke baad push hoga (Shailesh ka faisla). Look baad me.
+**Abhi kahan:** Saare 11 phase (0 se 10) ho gaye. 19 Dec: openjarvis ke saare 7 extras bhi ho gaye (teen commit). Radar route Prompt 03 ke baad push hoga (Shailesh ka faisla). Look baad me.
 
 ## Shailesh ke niyam (har phase me)
 
@@ -319,4 +319,21 @@ Kiya:
 - Tests: `test_extras2.py`. Sab pass.
 
 Kharcha: ₹0.
+
+### Extras 3: Calendar, Drive, sandbox (19 Dec 2026)
+
+Research: openjarvis `connectors/gcalendar.py`, `gdrive.py` (OAuth), `sandbox/runner.py` (Docker, output markers). Google OAuth ka
+Testing mode 7 din me toot jata hai, isliye Calendar ke liye private iCal address aur Drive ke liye Drive for desktop ka synced folder.
+Docker ke hardening flags (`--network none`, `--read-only`, `--cap-drop ALL`, `no-new-privileges`, memory/cpu/pids limit).
+
+Kiya:
+- `shani/sources.py`: iCal parse (folded lines, TZID/UTC/all-day, DAILY/WEEKLY repeat with INTERVAL/BYDAY/UNTIL/COUNT/EXDATE, cancelled skip),
+  aaj ke events brief me; Drive folder search (naam + .txt/.md/.csv/.docx ke andar), snippet ke saath. MCP `calendar_events`, `drive_search`.
+- `shani/sandbox.py`: Docker box (network nahi, read-only, 1 GB, 1 CPU, 256 pids, time limit, files copy, delete). MCP server `sandbox`
+  (`sandbox_run`); prompt me niyam ki anjaan code pehle box me.
+- Guard: teeno hare, aur "outside text" (invite, shared file, box ka output).
+- `docs/EXTRAS.md` poora. Tests: `test_extras3.py`. Sab pass.
+
+Kharcha: ₹0 (iCal aur Drive for desktop free, Docker Desktop personal use free).
+Laptop pe karna: iCal address Credential Manager me, Drive for desktop chalu, Docker Desktop install (sandbox ke liye).
 

@@ -3,6 +3,7 @@
 Built from data, not written by the model, so it costs no tokens and can't make things up. Each part is tried on its
 own; a part that fails or has nothing to say is left out:
 
+  Calendar   today's events (private iCal address, see docs/EXTRAS.md)
   Shiori     tasks in today's stack, due today or overdue (must-do first)
   Radar      new strong matches (75+) and the best three, and today's Zero-day jobs waiting on you
   Overnight  pings held back during quiet hours
@@ -33,6 +34,12 @@ def open_tasks(rows: list[dict], day: str) -> list[dict]:
     tasks = [r for r in rows if not r.get("done") and r.get("title")]
     hot = [t for t in tasks if t.get("today") or (t.get("due") and t["due"] <= day)]
     return sorted(hot, key=lambda t: (t.get("priority") or 2, t.get("due") or "9999"))
+
+
+def calendar(now: datetime.datetime) -> str | None:
+    import sources
+
+    return sources.say_events(sources.calendar(1, now=now.astimezone()))
 
 
 def shiori(now: datetime.datetime) -> str | None:
@@ -103,7 +110,7 @@ def market(now: datetime.datetime) -> str | None:
     return f"Market 9:15 pe khulega. Nifty {close:,.0f}{tail}." if close else "Market 9:15 pe khulega."
 
 
-SECTIONS: list[tuple[str, Callable]] = [("shiori", shiori), ("radar", radar), ("needs_you", needs_you), ("mails", mails), ("claude", claude), ("saved", saved), ("market", market)]
+SECTIONS: list[tuple[str, Callable]] = [("calendar", calendar), ("shiori", shiori), ("radar", radar), ("needs_you", needs_you), ("mails", mails), ("claude", claude), ("saved", saved), ("market", market)]
 
 
 def build(ctx) -> str:
