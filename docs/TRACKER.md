@@ -2,7 +2,7 @@
 
 Ye file batati hai ki Shani pe kya kaam ho chuka hai, kis commit me, aur aage kya karna hai. Kaam Claude Duet (claude.ai) me shuru hua. Agar laptop pe Claude Code se aage badhana ho, use pehle ye file, phir `CLAUDE.md` aur `docs/SHANI_PLAN.md` padhwao, aur bolo "Phase N se aage badho".
 
-**Abhi kahan:** Saare 11 phase (0 se 10) ho gaye. Baaki: Radar route ka push (Shailesh ki haan), look chunna, laptop pe setup aur asli Windows test.
+**Abhi kahan:** Saare 11 phase (0 se 10) ho gaye. 19 Dec: openjarvis ke 7 extras teen commit me (Extras 1 ho gaya). Radar route Prompt 03 ke baad push hoga (Shailesh ka faisla). Look baad me.
 
 ## Shailesh ke niyam (har phase me)
 
@@ -29,7 +29,7 @@ Ye file batati hai ki Shani pe kya kaam ho chuka hai, kis commit me, aur aage ky
 | 7 | Interview mail verify + personal data vault | ho gaya | aa87e3d |
 | 8 | Claude usage tracker | ho gaya | a0ff6c1 |
 | 9 | Awaaz (wake word) | ho gaya | 0f52a9a |
-| 10 | Trading (analysis, signals, alerts) | ho gaya | dekho neeche |
+| 10 | Trading (analysis, signals, alerts) | ho gaya | de6f406 |
 
 ## Log
 
@@ -287,4 +287,22 @@ Kharcha: ₹0 (Yahoo data free, Kite MCP hosted free; Kite Connect ka paid plan 
 Laptop pe karna: chahiye to `setx SHANI_KITE 1` aur Kite login. Alerts bolke laga sakte ho: "Shani, RELIANCE RSI 30 se neeche jaye to batana".
 Baaki: Vettly me market lessons/quiz.
 Atka: kuch nahi.
+
+### Extras 1: offline fallback, savings, bola hua brief (19 Dec 2026)
+
+Shailesh ne openjarvis ke saare 7 extras maange ("saare hi jod do", "jaldi"). Teen commit me: (1) local fallback + savings + bola hua brief,
+(2) agent templates + skills import, (3) Calendar/Drive + sandbox.
+
+Research: openjarvis `engine/ollama.py` (`/api/chat`, `/api/tags`, token counts `prompt_eval_count`/`eval_count`),
+`server/savings.py` (local vs cloud cost), Claude Code ka error result (`is_error`).
+
+Kiya:
+- `shani/local.py`: Ollama se jawab (`qwen3:4b` default), "offline:" se jaan-boojh ke. Server `/ask` aur `/ask/stream` me Claude error
+  ya start na ho to apne aap fallback (STOP ke 30 s baad tak nahi). Mode "local".
+- `shani/savings.py`: fast/brief/local ki ginti, tokens, API rate pe andaaza; `/savings`, MCP `savings_summary`, Somvaar ke brief me line.
+- Brief chore ab laptop pe bolta bhi hai (Edge voice, offline Windows), quiet hours me nahi.
+- `docs/EXTRAS.md`. Tests: `test_extras1.py`. Sab pass.
+
+Kharcha: ₹0 (Ollama free, model local).
+Laptop pe karna: `winget install Ollama.Ollama`, `ollama pull qwen3:4b`.
 

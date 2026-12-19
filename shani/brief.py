@@ -85,6 +85,15 @@ def claude(now: datetime.datetime) -> str | None:
     return usage.advice(rows) or usage.brief_line(rows)
 
 
+def saved(now: datetime.datetime) -> str | None:
+    if now.weekday() != 0:  # once a week, on Monday
+        return None
+    import config
+    import savings
+
+    return savings.line(savings.summary(config.DATA, 7))
+
+
 def market(now: datetime.datetime) -> str | None:
     if now.weekday() >= 5:
         return None
@@ -94,7 +103,7 @@ def market(now: datetime.datetime) -> str | None:
     return f"Market 9:15 pe khulega. Nifty {close:,.0f}{tail}." if close else "Market 9:15 pe khulega."
 
 
-SECTIONS: list[tuple[str, Callable]] = [("shiori", shiori), ("radar", radar), ("needs_you", needs_you), ("mails", mails), ("claude", claude), ("market", market)]
+SECTIONS: list[tuple[str, Callable]] = [("shiori", shiori), ("radar", radar), ("needs_you", needs_you), ("mails", mails), ("claude", claude), ("saved", saved), ("market", market)]
 
 
 def build(ctx) -> str:

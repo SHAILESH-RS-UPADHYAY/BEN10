@@ -40,11 +40,13 @@ Four things, in this order:
 | Open anything | "volume 40%", "Chrome kholo", "terminal kholo", "WiFi settings", "Downloads kholo", "gaana roko", "brightness 60", "lock karo": done instantly from the laptop or Tailscale, no tokens spent (`shani/system.py`). |
 | Whole laptop | Claude in Chrome for the web with your sign-ins, and Windows-MCP for clicks, typing and reading the screen once you turn it on. |
 | Chores | Scheduled jobs that run by themselves: laptop commands, disk/battery/temp/downloads/git checks, and your own questions for Shani. One catch-up after the laptop sleeps, quiet hours, auto-pause on repeated failure (`shani/chores.py`). |
-| Morning brief | Today's Shiori tasks, new strong RADAR matches, overnight alerts, low disk or battery, unpushed repos and the NSE open, at 08:00 on Telegram, or "brief sunao" on the HUD. Built from data, so no tokens (`shani/brief.py`). |
+| Morning brief | Read out on the laptop and sent to Telegram at 08:00: today's Shiori tasks, new strong RADAR matches, overnight alerts, low disk or battery, unpushed repos and the NSE open, or "brief sunao" on the HUD. Built from data, so no tokens (`shani/brief.py`). |
 | Interview mail check | Every 15 minutes new recruiter, interview and offer mails are checked (SPF/DKIM/DMARC, sender domain vs a hiring system or a free mailbox, a company you applied to in RADAR, scam signs) and announced out loud as "pakka", "shak hai" or "fake lagta hai", with a Telegram ping. Gmail is read over IMAP, read-only. See [docs/MAIL.md](docs/MAIL.md). |
 | Personal vault | "yaad rakhna ..." keeps your own facts in a searchable vault on the laptop (FTS5; encrypted with SQLCipher when installed). |
 | Claude usage | Each account (several Pro, one company) in its own config folder: 5-hour and weekly limit used, reset times and tokens per day, from Claude Code's status line and local transcripts. A ping when one personal account is nearly full, naming one with room; it never switches accounts. See [docs/USAGE.md](docs/USAGE.md). |
 | "Hey Jarvis" | Hands-free on the laptop: openWakeWord, faster-whisper, Edge neural voices with Windows' own voice offline (`shani/voice.py`, optional). See [docs/VOICE.md](docs/VOICE.md). |
+| Offline fallback | When Claude can't answer (limit hit, no internet), a small model on the laptop answers through Ollama; "offline: ..." asks it on purpose (`shani/local.py`). |
+| Savings | How many Claude calls Shani saved (instant commands, data-built briefs, offline answers), with tokens and an API-price estimate (`shani/savings.py`, `/savings`). |
 | Phone screen | A live screenshot of the laptop and a kill switch. |
 | Audit log | Every request and reply, with keys and tokens hidden. |
 
@@ -175,6 +177,8 @@ BEN10/
 │   ├── usage.py         Claude limits and tokens per account; also the status line command
 │   ├── voice.py         "Hey Jarvis" on the laptop: wake word, speech to text, streamed spoken replies
 │   ├── market.py        indicators, backtests and price alerts (analysis only)
+│   ├── local.py         offline fallback through Ollama
+│   ├── savings.py       Claude calls, tokens and money saved
 │   ├── tasks/           autostart.ps1 (Task Scheduler at login), claude-as.ps1 (Claude Code as one account)
 │   ├── phone/           telegram.ps1 and remote-control.ps1
 │   ├── links.py         MCP server: RADAR, Shiori, Vettly, market, paper trading
@@ -185,7 +189,7 @@ BEN10/
 │   ├── app/             Capacitor shell for the Android app
 │   ├── tests/           offline tests (pytest)
 │   └── data/            runtime files, never committed
-├── docs/                SHANI_PLAN.md, TRACKER.md, PHONE.md, LINKS.md, MAIL.md, USAGE.md, VOICE.md, TRADING.md, REDTEAM.md, ROADMAP.md
+├── docs/                SHANI_PLAN.md, TRACKER.md, PHONE.md, LINKS.md, MAIL.md, USAGE.md, VOICE.md, TRADING.md, EXTRAS.md, REDTEAM.md, ROADMAP.md
 ├── extension/           the first BEN10 idea, a Chrome extension stub
 └── .github/workflows/   tests + secret scan, Android build
 ```

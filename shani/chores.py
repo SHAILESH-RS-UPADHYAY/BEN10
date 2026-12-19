@@ -398,10 +398,20 @@ def check_market(ctx: Ctx, history=None) -> tuple[str, bool]:
     return ("\n".join(hits), True) if hits else ("Koi alert nahi bajaa", False)
 
 
-def check_brief(ctx: Ctx) -> tuple[str, bool]:
+def check_brief(ctx: Ctx, speak=None) -> tuple[str, bool]:
+    """The morning brief, sent to the phone and read out on the laptop (Edge voice, Windows voice offline)."""
     import brief
+    import savings
 
-    return brief.build(ctx), True
+    text = brief.build(ctx)
+    savings.record(ctx.data, "brief")
+    if not quiet(ctx.now):
+        if speak is None:
+            import voice
+
+            speak = lambda t: threading.Thread(target=voice.say, args=(t,), daemon=True).start()  # noqa: E731
+        speak(text)
+    return text, True
 
 
 BUILTINS: dict[str, Callable[[Ctx], tuple[str, bool]]] = {
@@ -587,6 +597,14 @@ def _mcp() -> None:
         import usage
 
         return usage.summary(DATA / "usage")
+
+    @mcp.tool()
+    def savings_summary(days: int = 30) -> dict:
+        """What Shani saved in the last days: Claude calls not needed (fast commands, data-built briefs, local answers),
+        tokens, and what that would cost at API price (an estimate; on a plan the saving is limit, not cash)."""
+        import savings
+
+        return savings.summary(DATA, min(max(days, 1), 365))
 
     @mcp.tool()
     def add_chore(name: str, schedule: str, kind: str, target: str, notify: str = "alert") -> str:

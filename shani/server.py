@@ -22,6 +22,7 @@ import runtime  # writes the shared configs
 import devices  # one token per phone, revocable
 import config  # secrets from Credential Manager first, then env
 import chores, brief  # background chores and the morning brief
+import local, savings  # the laptop's own model when Claude can't answer; what that saved
 
 HERE = pathlib.Path(__file__).parent
 WORKDIR = os.environ.get("SHANI_WORKDIR", r"C:\Users\DELL\project")  # sees all projects
@@ -141,14 +142,49 @@ def _fast(q: "Ask", request: Request) -> str | None:
         return None
     if BRIEF_ASK.search(q.text):
         reply = brief.today(DATA, pathlib.Path(WORKDIR))
+        savings.record(DATA, "fast")
         _log("full", request.client.host, q.text, reply)
         return reply
     if not (a := system.match(q.text)):
         return None
     reply = system.run(a, WORKDIR)
+    savings.record(DATA, "fast")
     audit.log(DATA / "audit.db", "fast", tool=f"system:{a.kind}", level="green", decision="done", detail=f"{q.text} -> {a.arg}")
     _log("full", request.client.host, q.text, reply)
     return reply
+
+
+def _local(text: str) -> str | None:
+    """The laptop's own model (local.py), or None if Ollama isn't running."""
+    if not local.available():
+        return None
+    try:
+        reply, used = local.ask(text)
+    except Exception:
+        return None
+    savings.record(DATA, "local", used)
+    return reply
+
+
+def _asked_local(q: "Ask", request: Request) -> str | None:
+    want, text = local.wants_local(q.text)
+    if not want:
+        return None
+    reply = _local(text) or "(offline) Laptop ka model abhi chalu nahi hai (Ollama). docs/EXTRAS.md dekho."
+    _log("local", request.client.host, q.text, reply)
+    return reply
+
+
+LAST_STOP = {"at": 0.0}  # a STOP you pressed is not a failure: no local answer after it
+
+
+def _fallback(err: str | None, text: str, asked: str) -> str | None:
+    """Claude answered with an error (limit hit, signed out, no internet) or couldn't start: try the local model."""
+    if time.time() - LAST_STOP["at"] < 30:
+        return None
+    if err == "error" or (err == "stopped" and not text.strip()):
+        return _local(asked)
+    return None
 
 
 @app.post("/ask")
@@ -156,10 +192,18 @@ def ask(q: Ask, request: Request, x_token: str = Header(None)):
     auth(x_token)
     if (reply := _fast(q, request)) is not None:
         return {"reply": reply, "mode": "full"}
+    if (reply := _asked_local(q, request)) is not None:
+        return {"reply": reply, "mode": "local"}
     mode, b = _brain(q, request)
     if b.busy:
         raise HTTPException(409, "Ek kaam pehle se chal raha hai. Ruko ya STOP dabao.")
-    text, err = b.ask_text(q.text)
+    try:
+        text, err = b.ask_text(q.text)
+    except OSError:  # Claude Code missing or won't start
+        text, err = "", "stopped"
+    if (backup := _fallback(err, text, q.text)) is not None:
+        _log("local", request.client.host, q.text, backup)
+        return {"reply": backup, "mode": "local"}
     reply = text.strip() or REPLIES.get(err or "", "Kuch jawab nahi aaya.")
     _log(mode, request.client.host, q.text, reply)
     return {"reply": reply, "mode": mode}
@@ -169,8 +213,11 @@ def ask(q: Ask, request: Request, x_token: str = Header(None)):
 def ask_stream(q: Ask, request: Request, x_token: str = Header(None)):
     """Same as /ask, but the reply arrives word by word (server-sent events), so speech can start sooner."""
     auth(x_token)
-    if (reply := _fast(q, request)) is not None:
-        one = json.dumps({"type": "done", "text": reply, "cost": 0, "error": None, "mode": "full"}, ensure_ascii=False)
+    fast, mode_now = _fast(q, request), "full"
+    if fast is None and (fast := _asked_local(q, request)) is not None:
+        mode_now = "local"
+    if fast is not None:
+        one = json.dumps({"type": "done", "text": fast, "cost": 0, "error": None, "mode": mode_now}, ensure_ascii=False)
         return StreamingResponse(iter([f"data: {one}\n\n"]), media_type="text/event-stream")
     mode, b = _brain(q, request)
     if b.busy:
@@ -178,11 +225,19 @@ def ask_stream(q: Ask, request: Request, x_token: str = Header(None)):
     host = request.client.host
 
     def events():
-        for ev in b.ask(q.text):
-            if ev["type"] == "done":
-                ev["text"] = ev["text"].strip() or REPLIES.get(ev.get("error") or "", "Kuch jawab nahi aaya.")
-                _log(mode, host, q.text, ev["text"])
-            yield f"data: {json.dumps({**ev, 'mode': mode}, ensure_ascii=False)}\n\n"
+        try:
+            stream = b.ask(q.text)
+            for ev in stream:
+                m = mode
+                if ev["type"] == "done":
+                    if (backup := _fallback(ev.get("error"), ev["text"], q.text)) is not None:
+                        ev, m = {**ev, "text": backup, "error": None}, "local"
+                    ev["text"] = ev["text"].strip() or REPLIES.get(ev.get("error") or "", "Kuch jawab nahi aaya.")
+                    _log(m, host, q.text, ev["text"])
+                yield f"data: {json.dumps({**ev, 'mode': m}, ensure_ascii=False)}\n\n"
+        except OSError:  # Claude Code missing or won't start
+            backup = _local(q.text) or "Claude abhi chalu nahi ho raha, aur laptop ka model bhi nahi."
+            yield f"data: {json.dumps({'type': 'done', 'text': backup, 'error': None, 'cost': 0, 'mode': 'local'}, ensure_ascii=False)}\n\n"
 
     return StreamingResponse(events(), media_type="text/event-stream", headers={"Cache-Control": "no-cache"})
 
@@ -224,6 +279,7 @@ def audit_recent(request: Request, x_token: str = Header(None), limit: int = 50)
 @app.post("/stop")
 def stop(x_token: str = Header(None)):
     auth(x_token)
+    LAST_STOP["at"] = time.time()
     for b in BRAINS.values():
         b.stop()
     return {"stopped": True}
@@ -292,6 +348,13 @@ def claude_usage(x_token: str = Header(None)):
 
     rows = usage.summary(DATA / "usage")
     return {"accounts": rows, "advice": usage.advice(rows)}
+
+
+@app.get("/savings")
+def savings_summary(x_token: str = Header(None), days: int = 30):
+    """What Shani saved: Claude calls not needed (fast commands, data-built briefs, local answers), tokens and an API-price estimate."""
+    auth(x_token)
+    return savings.summary(DATA, min(max(days, 1), 365))
 
 
 @app.get("/brief")
