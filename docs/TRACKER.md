@@ -2,7 +2,7 @@
 
 Ye file batati hai ki Shani pe kya kaam ho chuka hai, kis commit me, aur aage kya karna hai. Kaam Claude Duet (claude.ai) me shuru hua. Agar laptop pe Claude Code se aage badhana ho, use pehle ye file, phir `CLAUDE.md` aur `docs/SHANI_PLAN.md` padhwao, aur bolo "Phase N se aage badho".
 
-**Abhi kahan:** Saare 11 phase (0 se 10) ho gaye. 19 Dec: openjarvis ke saare 7 extras bhi ho gaye (teen commit). Radar route Prompt 03 ke baad push hoga (Shailesh ka faisla). Look baad me.
+**Abhi kahan:** Saare 11 phase (0 se 10) ho gaye. 19 Dec: openjarvis ke saare 7 extras bhi ho gaye (teen commit). Radar route bhi push aur deploy ho gaya (c0ca6d8); token set karna Shailesh ka (docs/LINKS.md ke 3 step). Look baad me.
 
 ## Shailesh ke niyam (har phase me)
 
@@ -25,7 +25,7 @@ Ye file batati hai ki Shani pe kya kaam ho chuka hai, kis commit me, aur aage ky
 | 3 | Poora laptop (Windows-MCP + Chrome) | ho gaya | 37badae |
 | 4 | Phone se poora laptop | ho gaya | 85a9d77 |
 | 5 | Background me apne aap kaam | ho gaya | 6467e2c |
-| 6 | Radar, Shiori, Vettly ke links | ho gaya (Radar route push baaki) | f1c656e |
+| 6 | Radar, Shiori, Vettly ke links | ho gaya | f1c656e, radar c0ca6d8 |
 | 7 | Interview mail verify + personal data vault | ho gaya | aa87e3d |
 | 8 | Claude usage tracker | ho gaya | a0ff6c1 |
 | 9 | Awaaz (wake word) | ho gaya | 0f52a9a |
@@ -200,9 +200,9 @@ Push Radar ke main pe production deploy karta, isliye auto mode ne roka; Shailes
 
 Kharcha: ₹0.
 
-Laptop pe karna: Radar route live hone ke baad `docs/LINKS.md` ke 4 steps (token, Radar env, Credential Manager).
+Laptop pe karna: `docs/LINKS.md` ke 3 steps (token, Oracle server env + pm2 restart, Credential Manager).
 Baaki: Shiori ka Hinglish parser shared module me nikaalna (taaki "kal petrol mein 2000" Shani aur app ek jaisa samjhe) abhi nahi hua.
-Atka: Radar route ka push (Shailesh ki haan).
+Atka: kuch nahi. Radar route 19 Dec ko Shailesh ki haan pe push hua (radar commit c0ca6d8), Oracle pe deploy, token set hone tak band.
 
 ### Phase 7: Interview mail verify + personal vault (19 Dec 2026)
 

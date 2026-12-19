@@ -18,21 +18,31 @@ terms aur age wale box tumhare hain. Video ya login/sign-up maangne wali job ski
 
 ### Service key hatana (personal token)
 
-Abhi `links.py` Radar ke Supabase se `radar/.env.local` ki service-role key se baat karta hai (har query tumhare user id
-pe band). Behtar raasta: Radar ka apna `/api/shani` route, jo sirf ek personal token maanta hai. Iske liye Radar me ek
-chhota commit chahiye (naya route + `src/lib/shani-token.ts` + test). Wo patch tayyar hai, push abhi nahi hua.
+Pehle `links.py` Radar ke Supabase se `radar/.env.local` ki service-role key se baat karta hai (har query tumhare user id
+pe band). Behtar raasta: Radar ka apna `/api/shani` route, jo sirf ek personal token maanta hai. Ye Radar me naya route
+(`src/app/api/shani/route.ts` + `src/lib/shani-token.ts` + test) hai.
 
-Jab Radar me wo route live ho:
+Route Radar ke main pe hai (commit c0ca6d8, 19 Dec) aur Oracle server pe deploy ho chuka hai (`Deploy to Oracle` workflow khud pull,
+build aur `pm2 restart` karta hai). Token set hone tak wo har request ko 401 deta hai. Chalu karne ke 3 step:
 
-1. Laptop pe token banao:
-   `python -c "import secrets,hashlib; t=secrets.token_urlsafe(32); print('token:', t); print('sha256:', hashlib.sha256(t.encode()).hexdigest())"`
-2. Radar ke server env me `SHANI_TOKEN_SHA256=<sha256>` aur `SHANI_USER_ID=<tumhara Clerk user id>`, phir restart.
+1. Laptop (PowerShell) pe token banao; token kisi ko mat dikhao, sha256 server pe jayega:
+   ```powershell
+   python -c "import secrets,hashlib; t=secrets.token_urlsafe(32); print('token:', t); print('sha256:', hashlib.sha256(t.encode()).hexdigest())"
+   ```
+2. Oracle server pe (SSH), apna Clerk user id daal ke (Clerk dashboard > Users me `user_...`, ya Supabase `user_profiles.id`):
+   ```bash
+   cd /home/ubuntu/apps/radar
+   printf '\nSHANI_TOKEN_SHA256=<sha256>\nSHANI_USER_ID=<user_...>\n' >> .env.production
+   pm2 restart radar --update-env
+   ```
 3. Laptop pe Credential Manager me:
    ```powershell
    python -c "import keyring; keyring.set_password('shani', 'RADAR_URL', 'https://radar-jobs.tech')"
    python -c "import keyring; keyring.set_password('shani', 'RADAR_SHANI_TOKEN', input('token: '))"
    ```
-4. Bas. `links.py` khud token wala raasta lega; dono secrets na hon to purana raasta.
+
+Check: `curl.exe -H "Authorization: Bearer <token>" "https://radar-jobs.tech/api/shani?view=parked"` JSON de to ho gaya.
+Iske baad `links.py` khud token wala raasta leta hai; dono secrets na hon to purana service key wala.
 
 ## Shiori
 
