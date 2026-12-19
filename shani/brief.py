@@ -12,6 +12,7 @@ own; a part that fails or has nothing to say is left out:
   Market     NSE open time on weekdays and Nifty's last close (analysis only)
 
   Mail       job mails from the last day with their verdict (pakka / shak hai / fake lagta hai)
+  World      weather (Open-Meteo), three headlines (RSS) and unread GitHub notifications (see world.py)
   Claude     each personal account's weekly use, or which one has room when one is nearly full
 
 Saved to data/briefs/YYYY-MM-DD.md. Say "brief sunao" on the HUD to hear it.
@@ -34,6 +35,19 @@ def open_tasks(rows: list[dict], day: str) -> list[dict]:
     tasks = [r for r in rows if not r.get("done") and r.get("title")]
     hot = [t for t in tasks if t.get("today") or (t.get("due") and t["due"] <= day)]
     return sorted(hot, key=lambda t: (t.get("priority") or 2, t.get("due") or "9999"))
+
+
+def world(now: datetime.datetime) -> str | None:
+    import world as w
+
+    parts = []
+    for fn in (w.weather, lambda: ("Khabar: " + " | ".join(h) + ".") if (h := w.headlines()) else None, w.github):
+        try:
+            if line := fn():
+                parts.append(line)
+        except Exception:  # no network or a site down: skip that part
+            continue
+    return " ".join(parts) or None
 
 
 def calendar(now: datetime.datetime) -> str | None:
@@ -110,7 +124,7 @@ def market(now: datetime.datetime) -> str | None:
     return f"Market 9:15 pe khulega. Nifty {close:,.0f}{tail}." if close else "Market 9:15 pe khulega."
 
 
-SECTIONS: list[tuple[str, Callable]] = [("calendar", calendar), ("shiori", shiori), ("radar", radar), ("needs_you", needs_you), ("mails", mails), ("claude", claude), ("saved", saved), ("market", market)]
+SECTIONS: list[tuple[str, Callable]] = [("calendar", calendar), ("shiori", shiori), ("radar", radar), ("needs_you", needs_you), ("mails", mails), ("claude", claude), ("saved", saved), ("market", market), ("world", world)]
 
 
 def build(ctx) -> str:

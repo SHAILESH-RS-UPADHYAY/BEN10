@@ -71,3 +71,11 @@ hai ki aisa code laptop pe seedha nahi, pehle `sandbox_run` me chalaye.
 winget install Docker.DockerDesktop     # free personal use; ek baar chalu karo
 python shani\sandbox.py "python -c 'print(2+2)'"
 ```
+
+## Aur openjarvis se (19 Dec, doosra round)
+
+### Duniya ki khabar brief me (`shani/world.py`)
+
+Subah ke brief me mausam (Open-Meteo, bina key; jagah `SHANI_LAT`/`SHANI_LON`, default Kharar), 3 headlines (RSS,
+`SHANI_NEWS_FEEDS` me `|` se kai feed; default Google News India) aur GitHub ke unread notifications (agar `gh` login hai).
+Headlines kisi aur ke shabd hain: Shani unhe padh ke sunati hai, unka kaha kabhi nahi karti.

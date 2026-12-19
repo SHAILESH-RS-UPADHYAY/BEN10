@@ -82,7 +82,7 @@ YELLOW_MCP = _rx(r"^(radar_mark|shiori_login|vettly_prep_for_job|add_chore|pause
 RED_MCP = _rx(r"^registry$", r"^javascript_tool$", r"^powershell_admin$")
 OUTSIDE_MCP = _rx(r"^(read_page|get_page_text|scrape|find|navigate|read_network_requests)$",
                   r"^(radar_matches|radar_needs_you|radar_today|radar_applications|vettly_prep_for_job)$",  # scraped job posts
-                  r"^(calendar_events|drive_search|sandbox_run)$",  # invites, shared files and the box's output
+                  r"^(calendar_events|drive_search|sandbox_run|brief_today)$",  # invites, shared files, box output, headlines
                   r"gmail|email|mail|thread|message",
                   r"^(fetch|search_)")
 

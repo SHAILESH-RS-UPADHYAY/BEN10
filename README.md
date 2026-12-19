@@ -40,7 +40,7 @@ Four things, in this order:
 | Open anything | "volume 40%", "Chrome kholo", "terminal kholo", "WiFi settings", "Downloads kholo", "gaana roko", "brightness 60", "lock karo": done instantly from the laptop or Tailscale, no tokens spent (`shani/system.py`). |
 | Whole laptop | Claude in Chrome for the web with your sign-ins, and Windows-MCP for clicks, typing and reading the screen once you turn it on. |
 | Chores | Scheduled jobs that run by themselves: laptop commands, disk/battery/temp/downloads/git checks, and your own questions for Shani. One catch-up after the laptop sleeps, quiet hours, auto-pause on repeated failure (`shani/chores.py`). |
-| Morning brief | Read out on the laptop and sent to Telegram at 08:00: today's Shiori tasks, new strong RADAR matches, overnight alerts, low disk or battery, unpushed repos and the NSE open, or "brief sunao" on the HUD. Built from data, so no tokens (`shani/brief.py`). |
+| Morning brief | Read out on the laptop and sent to Telegram at 08:00: today's Shiori tasks, new strong RADAR matches, overnight alerts, low disk or battery, unpushed repos, the NSE open, weather, three headlines and unread GitHub notifications, or "brief sunao" on the HUD. Built from data, so no tokens (`shani/brief.py`). |
 | Interview mail check | Every 15 minutes new recruiter, interview and offer mails are checked (SPF/DKIM/DMARC, sender domain vs a hiring system or a free mailbox, a company you applied to in RADAR, scam signs) and announced out loud as "pakka", "shak hai" or "fake lagta hai", with a Telegram ping. Gmail is read over IMAP, read-only. See [docs/MAIL.md](docs/MAIL.md). |
 | Personal vault | "yaad rakhna ..." keeps your own facts in a searchable vault on the laptop (FTS5; encrypted with SQLCipher when installed). |
 | Claude usage | Each account (several Pro, one company) in its own config folder: 5-hour and weekly limit used, reset times and tokens per day, from Claude Code's status line and local transcripts. A ping when one personal account is nearly full, naming one with room; it never switches accounts. See [docs/USAGE.md](docs/USAGE.md). |
@@ -188,6 +188,7 @@ BEN10/
 │   ├── skills.py        import outside Claude skills, scanned first
 │   ├── sources.py       calendar (iCal) and Drive (synced folder), read-only
 │   ├── sandbox.py       throwaway Docker box for risky commands (MCP server "sandbox")
+│   ├── world.py         weather, headlines and GitHub notifications for the brief (no keys)
 │   ├── tasks/           autostart.ps1 (Task Scheduler at login), claude-as.ps1 (Claude Code as one account)
 │   ├── phone/           telegram.ps1 and remote-control.ps1
 │   ├── links.py         MCP server: RADAR, Shiori, Vettly, market, paper trading

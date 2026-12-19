@@ -337,3 +337,11 @@ Kiya:
 Kharcha: ₹0 (iCal aur Drive for desktop free, Docker Desktop personal use free).
 Laptop pe karna: iCal address Credential Manager me, Drive for desktop chalu, Docker Desktop install (sandbox ke liye).
 
+### Round 2 (openjarvis se aur), A: duniya ki khabar (19 Dec 2026)
+
+Shailesh: "haan, dekhte jao, aur karte bhi jao". openjarvis dobara dekha: connectors (weather, news_rss, hackernews,
+github_notifications), proactive_agent, session_expiry, security (rate_limiter, ssrf), traces. Jo free hai aur Shani me fit hai wo teen commit me.
+
+Kiya: `shani/world.py` (Open-Meteo mausam bina key, RSS headlines, `gh api notifications`), brief me "world" hissa; `brief_today` ab outside text.
+Tests: `test_world.py`. Kharcha: ₹0.
+
