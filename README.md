@@ -105,6 +105,10 @@ python shani/server.py
 
 Open http://localhost:8010 and enter the token once in the ⚙ panel.
 
+**Check the setup:** `python shani/doctor.py` lists every secret, tool and service Shani needs, says OK or MISSING for
+each, and gives the next command for a missing one. It only checks that a secret is there and never prints it. The
+same list is at `GET /doctor` from this laptop or Tailscale.
+
 **Optional: full screen control with Windows-MCP** (free, MIT). It needs `uv`; install it yourself, then turn it on:
 
 ```powershell
@@ -169,7 +173,7 @@ python shani/guard/approvals.py set-pin
 ```
 BEN10/
 ├── shani/
-│   ├── server.py        FastAPI: HUD, /ask, /ask/stream, /stop, /approvals, /audit, /chores, /brief, /mail, /usage, /savings, /agents, /traces, /stats, /screen
+│   ├── server.py        FastAPI: HUD, /ask, /ask/stream, /stop, /approvals, /audit, /chores, /brief, /mail, /usage, /savings, /agents, /traces, /doctor, /stats, /screen
 │   ├── brain.py         the live Claude Code session (stream-json), resumed after restarts
 │   ├── system.py        fast laptop commands: apps, folders, settings, volume, brightness, media, lock
 │   ├── runtime.py       guard settings, MCP configs and Shani's prompt, shared by every way in
@@ -191,6 +195,7 @@ BEN10/
 │   ├── sandbox.py       throwaway Docker box for risky commands (MCP server "sandbox")
 │   ├── world.py         weather, headlines and GitHub notifications for the brief (no keys)
 │   ├── proposals.py     night suggestions you approve in the morning
+│   ├── doctor.py        setup check: what is set up on this laptop and what is missing
 │   ├── netsafe.py       rate limit per client, and no fetching addresses inside the home network
 │   ├── traces.py        each request: fast, brain or offline, time and cost (/traces)
 │   ├── tasks/           autostart.ps1 (Task Scheduler at login), claude-as.ps1 (Claude Code as one account)

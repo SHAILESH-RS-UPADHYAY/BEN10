@@ -413,7 +413,7 @@ def check_brief(ctx: Ctx, speak=None) -> tuple[str, bool]:
     import savings
 
     text = brief.build(ctx)
-    savings.record(ctx.data, "brief")
+    savings.record(ctx.data, "brief", day=ctx.now.date())
     if not quiet(ctx.now):
         if speak is None:
             import voice

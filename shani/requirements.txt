@@ -6,3 +6,4 @@ psutil>=7.2
 pillow>=12.2
 httpx>=0.28
 mcp>=2.3,<3
+tzdata>=2025.2; sys_platform == "win32"  # Windows has no time zone database of its own (calendar TZIDs)

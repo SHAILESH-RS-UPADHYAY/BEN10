@@ -370,6 +370,15 @@ def mail_recent(request: Request, x_token: str = Header(None), hours: int = 24):
     return {"mails": mailcheck.recent(DATA / "mail.db", min(hours, 24 * 14))}
 
 
+@app.get("/doctor")
+def doctor_report(request: Request, x_token: str = Header(None)):
+    owner(request, x_token)  # what is and isn't set up here is for you only: laptop or Tailscale
+    import doctor
+
+    rows = doctor.checks(DATA)
+    return {"checks": rows, "missing": sum(r["status"] == "missing" for r in rows)}
+
+
 @app.get("/usage")
 def claude_usage(x_token: str = Header(None)):
     """Claude limits per account for the HUD (5-hour and weekly %, resets, today's tokens)."""
@@ -447,5 +456,9 @@ def apk():  # holds no secrets (the token is typed in on the phone), so it needs
 
 
 if __name__ == "__main__":
+    import sys
     import uvicorn
+
+    if sys.stdout is None:  # pythonw (the autostart task) has no console; uvicorn's logging exits without a stream
+        sys.stdout = sys.stderr = open(os.devnull, "w")
     uvicorn.run(app, host="0.0.0.0", port=int(os.environ.get("SHANI_PORT", 8010)))

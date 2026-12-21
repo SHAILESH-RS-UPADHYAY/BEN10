@@ -2,7 +2,7 @@
 
 Ye file batati hai ki Shani pe kya kaam ho chuka hai, kis commit me, aur aage kya karna hai. Kaam Claude Duet (claude.ai) me shuru hua. Agar laptop pe Claude Code se aage badhana ho, use pehle ye file, phir `CLAUDE.md` aur `docs/SHANI_PLAN.md` padhwao, aur bolo "Phase N se aage badho".
 
-**Abhi kahan:** Saare 11 phase (0 se 10) ho gaye. 19 Dec: openjarvis ke saare 7 extras bhi ho gaye (teen commit). Radar route bhi push aur deploy ho gaya (c0ca6d8); token set karna Shailesh ka (docs/LINKS.md ke 3 step). Look baad me.
+**Abhi kahan:** Saare 11 phase (0 se 10), 7 extras aur Round 2 ho gaye. 21 Dec: setup check ban gaya (`python shani/doctor.py`) aur Radar token chal raha hai. Laptop pe 12 cheezein baaki hain, Shailesh ke saath ek ek command se ho rahi hain (neeche "Setup check"). Uske baad "Hey Shani" wake word, phir Life OS. Look baad me.
 
 ## Shailesh ke niyam (har phase me)
 
@@ -30,6 +30,9 @@ Ye file batati hai ki Shani pe kya kaam ho chuka hai, kis commit me, aur aage ky
 | 8 | Claude usage tracker | ho gaya | a0ff6c1 |
 | 9 | Awaaz (wake word) | ho gaya | 0f52a9a |
 | 10 | Trading (analysis, signals, alerts) | ho gaya | de6f406 |
+| Setup | Setup check (doctor) aur laptop ka baaki setup | doctor ho gaya, laptop ke kadam chal rahe hain | neeche log me |
+| Awaaz 2 | "Hey Shani" wake word, false-wake aur Hinglish check | baaki | |
+| Life OS | saved library, jobs, profile, paisa, SHIORI day log, ek dashboard | baaki | |
 
 ## Log
 
@@ -361,3 +364,45 @@ Tests: `test_round2c.py`. Kharcha: ₹0.
 Chhoda (fit nahi ya kharcha/risk): crypto mining, 30+ chat channels (Telegram pehle se hai; WhatsApp unofficial risky), RL training/routing,
 OpenHands/opencode agents (Claude Code hi hai), Apple-only connectors.
 
+
+### Setup check: doctor (21 Dec 2026)
+
+Research: doctor commands ka aam tareeka web pe dekha. Sab theek ho to exit code 0, kuch missing ho to 1. Hint sirf fail hue check pe,
+aur hamesha ek pakka command ya file. Check sirf padhta hai, khud kuch theek nahi karta. Test pass, fail aur offline teeno haal ke.
+`npx skills find "doctor health check cli"` me sirf 1 install wale skills mile, isliye koi naya skill nahi liya.
+
+Kiya:
+- `shani/doctor.py` (`python shani/doctor.py`, aur `GET /doctor` sirf laptop ya Tailscale se). Har line OK, MISSING ya skip, aur missing pe
+  ek agla command. Ye dekhta hai: keyring package, 6 secrets (SHANI_TOKEN, RADAR_URL, RADAR_SHANI_TOKEN, CALENDAR_ICS_URL, GMAIL_USER,
+  GMAIL_APP_PASSWORD), guard PIN, server chal raha hai aur us pe naya code hai ya nahi, Claude Code version, Ollama aur qwen3:4b, Docker,
+  Drive folder, uv (jab SHANI_WINDOWS_MCP=1), voice packages, autostart, pre-commit, Tailscale, Shiori sign-in, aur Radar route token ke saath.
+- Secret ki value kahin nahi chhapti, doctor sirf ye dekhta hai ki wo rakha hai. Secret save karne ka command `getpass` se leta hai, to
+  value screen pe nahi dikhti.
+- Server, Tailscale aur Shiori sign-in maangi hui list me nahi the, par laptop pe baaki the, isliye unki line bhi hai.
+- Teen purani galtiyan mili aur theek ki:
+  - `tzdata` requirements me nahi tha. Windows ke naye install pe calendar ka TZID crash karta.
+  - Brief ki bachat aaj ki tareekh pe likhi jaati thi, chore ki tareekh pe nahi. Uska test sirf 19 Dec ko pass hota tha.
+  - `autostart.ps1` server ko `pythonw` se chalata hai. Wahan `sys.stdout` None hota hai aur uvicorn turant band ho jata hai (chhote test
+    se dekha: exit code 1). `server.py` ab us haal me output devnull pe bhejta hai.
+
+Skills/MCP:
+- find-skills: doctor ke liye skill dhoondha, kuch nahi liya.
+- WebSearch: doctor commands ka tareeka.
+- code-review: commit se pehle diff. Usne pakda ki keyring package na ho to doctor galat wajah batata; ab uski apni line hai.
+- security-review: ye commit token padhta aur Radar ko bhejta hai, isliye.
+- humanizer: commit message aur ye entry.
+- gh CLI: push ke baad commit Verified hai ya nahi.
+- Context7 nahi laga: keyring aur httpx ke wahi calls hain jo repo me pehle se the.
+
+Tests: `test_doctor.py`, 18 test, sab fake ke saath (koi asli secret, network ya Docker nahi). Poora suite 172 pass, ruff saaf.
+Laptop ke Python me pytest aur ruff nahi hain, isliye `uv run --no-project --with-requirements ...` aur `uvx ruff` se chalaye. Laptop pe kuch install nahi hua.
+
+Laptop pe doctor ka nateeja (21 Dec):
+- OK: keyring, SHANI_TOKEN (abhi env variable me), RADAR_URL, RADAR_SHANI_TOKEN, Claude Code 2.1.353, autostart (Startup folder ka
+  `Shani.vbs`), Radar route (token chal raha hai).
+- Baaki, Shailesh ke saath ek ek command: iCal address, Gmail user aur app password, guard PIN, server restart (naye `/doctor` ke liye),
+  Ollama chalu karna (qwen3:4b pull ho chuka hai), Docker Desktop kholna, Drive for desktop, voice packages, pre-commit, Tailscale
+  sign-in, Shiori sign-in.
+
+Commit: is entry wala hi (`git log --oneline -1 -- shani/doctor.py`).
+Kharcha: ₹0. Ruka hua: kuch nahi.
