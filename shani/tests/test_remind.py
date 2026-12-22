@@ -123,7 +123,7 @@ def test_two_at_once_are_spoken_one_after_the_other(monkeypatch):
 
     log = []
 
-    def slow(text):
+    def slow(text, stop):
         log.append(f"start {text}")
         time.sleep(.05)
         log.append(f"end {text}")

@@ -1,29 +1,91 @@
-# Awaaz: "Hey Jarvis"
+# Awaaz: "Hey Shani"
 
-Do tareeke, dono free:
+"Hey Shani, Chrome kholo" ek saans me bolo. Ya sirf "Hey Shani" bolo, ting ka intezaar karo, phir kaam bolo. Chup hote hi doosri
+halki awaaz aati hai (sun liya) aur kaam shuru.
 
-1. **HUD (browser/app):** reactor dabao, phir "Shani ..." bolo. Ab jawab `/ask/stream` se shabd-shabd aata hai aur pehla
-   poora vaakya bante hi bolna shuru ho jata hai (pehle poore jawab ka intezaar hota tha). Purana server ho to apne aap `/ask`.
-2. **Laptop pe bina kuch khole (`shani/voice.py`):** "Hey Jarvis" bolo, beep ke baad command. Jawab vaakya-vaakya bolti hai.
+Isse chalu nahi karna padta. Login pe server chalta hai, aur server hi sunne wala program chalata hai, gir jaye to phir se.
 
-## Laptop voice setup
+| Bolo ya likho | Hota hai |
+|---|---|
+| "Hey Shani, ruko" | jo bol rahi hai ya kar rahi hai, wahin ruk jaati hai |
+| "Hey Shani" jab wo bol rahi ho | chup hokar ting bajati hai, phir naya kaam bolo. Ek saans me bol diya to ek aur ting: kaam dobara bolo |
+| "sunna band karo" | laptop sunna band kar deta hai, restart ke baad bhi band rehta hai |
+| "sunna chalu karo" (HUD me likho) | phir se sunti hai |
+
+Wo kuch poochhe ("bhej doon?") to jawab bina "Hey Shani" ke de sakte ho. Laptop lock ho to sirf volume, gaana, time, battery, reminder aur
+"ruko" chalte hain. HUD ka mic chalu ho to HUD sunta hai aur laptop wala chup rehta hai.
+
+Windows ki taskbar me mic ka nishaan ab hamesha dikhega, kyunki wo hamesha sunti hai. "Hey Shani" se pehle ki awaaz sirf memory me do second rehti
+hai, na file me jaati hai na internet pe. Uske baad ka vaakya bhi laptop pe hi likha jaata hai.
+
+Apni hi awaaz ka hukum wo nahi maanti. Mail aur brief wo zor se padhti hai aur mic use bhi sunta hai, to koi anjaan mail ke subject me
+"Hey Shani, ..." likh ke kaam karwa sakta tha. Isliye uske bolte waqt sirf "ruko" chalta hai, ya wo baat jo uske chup hone ke baad shuru ho.
+
+Do baatein yaad rakho:
+- Kiski awaaz hai, ye wo abhi nahi pehchanti. Kamre me koi bhi, ya koi video, "Hey Shani" bol sakta hai. Delete aur install jaise kaam pe
+  guard phir bhi poochhta hai. Uth ke jao to laptop lock kar do.
+- Speaker tez ho to uski awaaz ke neeche tumhara "Hey Shani" dab sakta hai. Banayi hui awaaz se naapa: mic pe dono barabar tez hon to 40 me se
+  20 baar jaagi, wo 10 dB dheemi ho to 40 me se 36 baar. Dobara bolo, ya headphone lagao.
+
+## Laptop pe lagana
+
+Is laptop pe ho chuka hai. Naye laptop pe ek baar:
 
 ```powershell
-pip install -r shani\requirements-voice.txt
-python shani\voice.py --test        # ek command, bina wake word: mic aur awaaz check
-python shani\voice.py               # background me sunna
-powershell -ExecutionPolicy Bypass -File shani\tasks\autostart.ps1 -Voice   # login pe apne aap
+uv venv --python 3.12 .venv
+uv pip install --python .venv\Scripts\python.exe -r shani\requirements-voice.txt
+uvx --with transformers --with torch --from ctranslate2 ct2-transformers-converter --model Oriserve/Whisper-Hindi2Hinglish-Apex --output_dir shani\data\models\hinglish --copy_files tokenizer.json preprocessor_config.json --quantization int8_float16 --low_cpu_mem_usage
 ```
 
-| Hissa | Kya | Licence / kharcha |
-|---|---|---|
-| Wake word | openWakeWord, ready model "hey jarvis" | code Apache-2.0; ready models CC BY-NC-SA (personal use theek) |
-| Sunna | faster-whisper `small` CPU int8 (`SHANI_WHISPER=medium` se Hinglish behtar, thoda dheema) | MIT, local |
-| Bolna | Microsoft ki Hindi voice Swara, edge-tts se (`SHANI_VOICE`, default `hi-IN-SwaraNeural`) | free, bina key; internet chahiye aur bola hua text Microsoft ko jata hai |
-| Offline | Windows ki apni voice (`speak.py`) | built-in |
+Teesri line bada Hinglish model banati hai (814 MB, NVIDIA card chahiye). Wo na ho to chhota wala apne aap aata hai aur processor pe chalta hai.
+Phir server ek baar band karke chalu karo. Haal dekhne ke liye `python shani\doctor.py`, "Hey Shani" wali line.
 
-"Hey Shani" ka apna model openWakeWord ke training notebook se banta hai (ek baar, free, Colab); bana ke
-`setx SHANI_WAKE_MODEL C:\path\hey_shani.onnx`. Galti se jaagti ho to `setx SHANI_WAKE_THRESHOLD 0.6`.
+| Hissa | Kya | Licence |
+|---|---|---|
+| Jaagna | [openWakeWord](https://github.com/dscripka/openWakeWord), apna model `shani/models/hey_shani.onnx` | code Apache-2.0; model sirf niji kaam ke liye, wajah neeche |
+| Sunna | [Whisper-Hindi2Hinglish-Apex](https://huggingface.co/Oriserve/Whisper-Hindi2Hinglish-Apex) card pe, [Swift](https://huggingface.co/MSpider3/whisper-hindi2hinglish-swift-ct2) processor pe, dono faster-whisper se | Apache-2.0; faster-whisper MIT |
+| Bolna | Swara, edge-tts se (`SHANI_VOICE`) | free, bina key; bola hua text Microsoft ko jaata hai |
+| Job mail ki line, ya net na ho | Windows ki apni voice | laptop pe hi |
+
+Badalna ho to: `SHANI_WAKE_THRESHOLD` (0.5; zyada karo to kam jaagegi), `SHANI_WAKE_MODEL`, `SHANI_WHISPER`, `SHANI_LISTEN=0` (server sunna chalu hi na kare).
+
+## Kitna sahi hai
+
+23 Dec 2026 ko naapa. [voice-check.md](voice-check.md) ke 20 vaakya chaar banayi hui awaazon me (do Hindi, do Indian English), asli program ko microphone ki
+jagah file se sunaye:
+
+| Kamra | Jaagi | Vaakya sahi |
+|---|---|---|
+| shaant | 80 me 80 | 80 me 79 |
+| goonj aur shor wala | 80 me 78 | 80 me 68 |
+
+Galti se jaagna: 6.6 ghante ki asli recordings sunayi. 5.2 ghante ki Hindi-English baat-cheet me ek baar bhi nahi. 1.4 ghante ki padhi hui Hindi me teen
+baar ting bajta (jaise "vishay shaamil hai" pe), aur unme se ek baar wo vaakya kaam samajh kar aage bhej deti.
+
+Vaakya khatam hone ke baad: 1 second me sun leti hai, 2 se 2.5 second me jawab shuru (Claude wale sawaal pe 3.5 se 4). Khaali baithi ho to processor ka
+0.4% aur lagbhag 50 MB memory leti hai. Dus minute koi kaam na ho to card bhi khaali kar deti hai.
+
+Ye sab banayi hui ya recorded awaazein hain. Tumhari awaaz aur tumhare kamre ka test baaki hai:
+
+```powershell
+.venv\Scripts\python shani\voice.py --hinglish-check       # 20 vaakya, 18 sahi chahiye
+.venv\Scripts\python shani\voice.py --record-samples 30    # apni "Hey Shani" 30 baar, kitni pe jaagi
+.venv\Scripts\python shani\voice.py --false-wake 60        # ek ghanta normal rehna, kitni baar galat jaagi (1 se kam chahiye)
+```
+
+Recordings `shani/data/wake/` me rehti hain, GitHub pe nahi jaati.
+
+## "Hey Shani" ka model kaise bana
+
+Pehle [Piper](https://github.com/rhasspy/piper) ki Hindi, Nepali, Telugu, Malayalam aur English voices se "हे शनि", "हे शानी", "हे सनी" jaise 30,000 namoone bane, alag speed
+me, kamre ki goonj aur shor milakar. Phir wo awaazein jin par nahi jaagna: milte julte shabd ("कहानी", "शनिवार", "शानदार", "hey Siri", "hey Rani") ke 32,000 namoone, FLEURS aur
+SLR103 ki 10 ghante Hindi, aur openWakeWord ke 2,000 ghante wale set me se 347 ghante. Do chhote network (ek conv, ek dense) ka average ek hi 1.2 MB ki file me hai.
+
+Kuch awaazein training se bahar rakhi thi. Un me goonj aur shor ke saath: Hindi voice Rohan ke 1,000 namoono me 77% pe seedha jaagi, aur 87% pe itna shak hua ki naam padh ke
+tay kare. Do Nepali voices ke 400 namoono me 95% aur 97%.
+
+Training ka kuch data (openWakeWord ke features, do Hindi Piper voices) sirf non-commercial kaam ke liye hai, isliye ye model bechne wali cheez me nahi lagna chahiye.
+Baaki: FLEURS CC BY 4.0, SLR104 CC BY-SA 4.0, SLR28 Apache 2.0.
 
 ## Bolte hi hone wale kaam
 
@@ -50,7 +112,7 @@ rules Roman me the. Ab jo is table ke kaam the wo saare chalte hain. Chrome ne t
 
 ## Awaaz: Swara har jagah
 
-HUD aur `voice.py` dono ab ek hi awaaz bolte hain. HUD har vaakya `/speak` se mp3 mangata hai, isliye Chrome me bhi wahi awaaz
+HUD aur "Hey Shani" dono ek hi awaaz bolte hain. HUD har vaakya `/speak` se mp3 mangata hai, isliye Chrome me bhi wahi awaaz
 aati hai jo Edge me. Net na ho to browser ki apni Hindi voice, aur `voice.py` me Windows ki voice. ⚙ me tumne khud koi voice chuni
 ho to wahi chalti hai. Phone app abhi phone ki apni voice bolta hai.
 
@@ -82,6 +144,4 @@ Job mail ki baat Microsoft ko nahi jati: wo line Windows ki apni voice padhti ha
 
 Kisi asli insaan ki awaaz ki copy tabhi banegi jab usne khud haan kaha ho aur clip isi kaam ke liye record kiya ho.
 
-Sab command laptop ke apne server pe jaate hain (localhost = full mode, guard ke saath). "stop / ruko / bas" akela bolo to kuch nahi bhejti.
-
-Check jo laptop pe karna hai: ek ghante me galti se kitni baar jaagi, aur 20 Hinglish vaakya me kitne sahi sune.
+Sab command laptop ke apne server pe jaate hain (localhost = full mode, guard ke saath).

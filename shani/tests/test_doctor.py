@@ -109,10 +109,18 @@ def test_windows_mcp(monkeypatch):
     assert doctor.check_windows_mcp(which=lambda n: None)["status"] == "missing"
 
 
-def test_voice():
-    assert doctor.check_voice(find=lambda m: object())["status"] == "ok"
-    r = doctor.check_voice(find=lambda m: None if m == "openwakeword" else object())
-    assert r["status"] == "missing" and r["detail"] == "openwakeword"
+def test_voice(tmp_path):
+    py = tmp_path / "python.exe"
+    assert doctor.check_voice(tmp_path, py, tmp_path)["status"] == "missing"
+    py.touch()
+    assert "server chalu" in doctor.check_voice(tmp_path, py, tmp_path)["detail"]
+    (tmp_path / "voice.log").write_text("model load ho raha hai\nsun rahi hai\nsuna: ruko\n", encoding="utf-8")
+    r = doctor.check_voice(tmp_path, py, tmp_path / "no model")
+    assert r["status"] == "ok" and r["detail"].startswith("chhota model") and r["detail"].endswith("sun rahi hai")
+    (tmp_path / "voice.log").write_text("Package nahi hai: av. Setup: docs/VOICE.md\n", encoding="utf-8")
+    assert doctor.check_voice(tmp_path, py, tmp_path)["status"] == "missing"
+    (tmp_path / "voice.off").touch()
+    assert "band rakha" in doctor.check_voice(tmp_path, py, tmp_path)["detail"]
 
 
 def test_autostart(tmp_path):

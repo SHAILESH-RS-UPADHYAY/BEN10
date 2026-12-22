@@ -86,6 +86,17 @@ class Brain:
         self.proc.stdin.flush()
 
     # ── public ──
+    def warm(self) -> None:
+        """Start the session now, so the question that is about to come doesn't wait for it. Costs no tokens."""
+        if self.lock.acquire(blocking=False):  # taken: it is running already
+            try:
+                if self.expired():
+                    self.reset()
+                if not self._alive():
+                    self._start()
+            finally:
+                self.lock.release()
+
     def ask(self, text: str, timeout: float = 900) -> Iterator[dict]:
         """Yield {"type": "delta", "text"} while the answer streams, then {"type": "done", "text", "cost", "error"}."""
         with self.lock:

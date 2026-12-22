@@ -25,36 +25,57 @@ PLAY = ("Add-Type -AssemblyName PresentationCore; $p = New-Object System.Windows
         "$p.Close()")
 
 
-def _ps(script: str, env: dict, wait: bool, run) -> bool:
+def plain(text: str) -> str:
+    """What to say of a written reply: no markdown signs, and "link" instead of a web address."""
+    text = re.sub(r"https?://\S+", "link", re.sub(r"\[([^\]]+)\]\([^)\s]*\)", r"\1", text))
+    return re.sub(r"^\s*(#+|[-*])\s+|[*_`|]+", " ", text, flags=re.M).strip()
+
+
+def _ps(script: str, env: dict, wait: bool, run, stop=None) -> bool:
+    """stop is a threading.Event that cuts it short."""
     if sys.platform != "win32":
         return False
     cmd = ["powershell", "-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-Command", script]
     opts = dict(env={**os.environ, **env}, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     try:
-        (run or (subprocess.run if wait else subprocess.Popen))(cmd, **opts)
+        p = (run or (subprocess.run if wait and not stop else subprocess.Popen))(cmd, **opts)
+        while wait and stop and p.poll() is None:
+            if stop.wait(.05):
+                p.kill()
         return True
     except OSError:
         return False
 
 
-def say(text: str, run=None, wait: bool = False) -> bool:
-    return bool(text.strip()) and _ps(SAY, {"SHANI_SAY": text[:600]}, wait, run)
+def say(text: str, run=None, wait: bool = False, stop=None) -> bool:
+    return bool(text.strip()) and _ps(SAY, {"SHANI_SAY": plain(text)[:600]}, wait, run, stop)
 
 
-async def neural(text: str) -> bytes:
-    """The text as mp3. Raises for a private line, offline, or without edge-tts, so the caller can fall back."""
+async def pieces(text: str):
+    """The text as mp3, piece by piece as it comes in. Raises for a private line, offline, or without edge-tts, so the
+    caller can fall back."""
     if PRIVATE.search(text):
         raise PermissionError("this line stays on the laptop")
     import edge_tts
 
     for again in (True, False):  # Microsoft now and then closes the line before the first sound; the second try gets it
+        begun = False
         try:
-            return b"".join([c["data"] async for c in edge_tts.Communicate(text, VOICE).stream() if c["type"] == "audio"])
+            async for c in edge_tts.Communicate(plain(text), VOICE).stream():
+                if c["type"] == "audio":
+                    begun = True
+                    yield c["data"]
+            return
         except Exception:
-            if not again:
+            if begun or not again:
                 raise
 
 
-def play(path, run=None, wait: bool = False) -> bool:
-    return _ps(PLAY, {"SHANI_FILE": str(path)}, wait, run)
+async def neural(text: str) -> bytes:
+    """The whole text as one mp3."""
+    return b"".join([p async for p in pieces(text)])
+
+
+def play(path, run=None, wait: bool = False, stop=None) -> bool:
+    return _ps(PLAY, {"SHANI_FILE": str(path)}, wait, run, stop)

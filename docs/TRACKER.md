@@ -2,7 +2,7 @@
 
 Ye file batati hai ki Shani pe kya kaam ho chuka hai, kis commit me, aur aage kya karna hai. Kaam Claude Duet (claude.ai) me shuru hua. Agar laptop pe Claude Code se aage badhana ho, use pehle ye file, phir `CLAUDE.md` aur `docs/SHANI_PLAN.md` padhwao, aur bolo "Phase N se aage badho".
 
-**Abhi kahan:** Saare 11 phase (0 se 10), 7 extras aur Round 2 ho gaye. 21 Dec: setup check ban gaya (`python shani/doctor.py`). 23 Dec: HUD aur laptop dono Swara ki Hindi awaaz me bolte hain, RADAR ka raasta theek ho gaya, Hindi me bole hue commands turant chalte hain aur reminder/alarm aa gaye. Laptop pe 12 cheezein baaki hain, Shailesh ke saath ek ek command se ho rahi hain (neeche "Setup check"). Uske baad "Hey Shani" wake word, phir Life OS. Look baad me.
+**Abhi kahan:** Saare 11 phase (0 se 10), 7 extras aur Round 2 ho gaye. 21 Dec: setup check ban gaya (`python shani/doctor.py`). 23 Dec: HUD aur laptop dono Swara ki Hindi awaaz me bolte hain, RADAR ka raasta theek ho gaya, Hindi me bole hue commands turant chalte hain, reminder/alarm aa gaye, aur "Hey Shani" laptop on hote hi khud sunti hai (server ek baar restart karne ke baad). Laptop pe 12 cheezein baaki hain, Shailesh ke saath ek ek command se ho rahi hain (neeche "Setup check"). Ab Life OS. Look baad me.
 
 ## Shailesh ke niyam (har phase me)
 
@@ -31,7 +31,7 @@ Ye file batati hai ki Shani pe kya kaam ho chuka hai, kis commit me, aur aage ky
 | 9 | Awaaz (wake word) | ho gaya | 0f52a9a |
 | 10 | Trading (analysis, signals, alerts) | ho gaya | de6f406 |
 | Setup | Setup check (doctor) aur laptop ka baaki setup | doctor ho gaya, laptop ke kadam chal rahe hain | neeche log me |
-| Awaaz 2 | "Hey Shani" wake word, false-wake aur Hinglish check | baaki | |
+| Awaaz 2 | "Hey Shani" wake word, false-wake aur Hinglish check | ho gaya, Shailesh ki awaaz se test baaki | neeche log me |
 | Life OS | saved library, jobs, profile, paisa, SHIORI day log, ek dashboard | baaki | |
 
 ## Log
@@ -473,3 +473,31 @@ Tests: `test_remind.py` naya, `test_system.py` aur extras me naye case. Poora su
 chala ke dekhe: galat khulne wale (jaise "desktop kholo" pe Docker) theek kiye.
 Nahi jaancha: alarm asli awaaz ke saath (raat thi), aur reminder ka Telegram tak jaana.
 Kharcha: ₹0. Laptop pe karna: server ek baar restart, tabhi ye sab chalega.
+
+### "Hey Shani", bina chalu kiye (23 Dec 2026)
+
+Shailesh: "jo bhi bolun wo sune, aur jaise hi Hey Shani bolun tab hi chal jaye", "mujhe hamesha start na karna pade".
+
+Kiya:
+- Apna wake word model `shani/models/hey_shani.onnx` (1.2 MB), laptop ke hi card pe train kiya. Data, licence aur ginti `docs/VOICE.md` me.
+- `shani/voice.py` naya likha. Ek saans me "Hey Shani, Chrome kholo" chalta hai. Bolte bolte use "Hey Shani" bolke rok sakte ho. Sirf milti julti awaaz ho
+  to pehle padhti hai ki naam hai ya nahi, tab ting bajati hai.
+- Server khud ise chalata hai aur gir jaye to phir se. "sunna band karo" aur "sunna chalu karo". HUD ka mic chalu ho to laptop wala chup.
+- Sunna ab Hinglish wale Whisper se, NVIDIA card pe. Pehle wala Roman me nahi likhta tha.
+- Jawab pehle se tez: vaakya khatam hone ke 2 second baad bolna shuru (pehle 3.5). Claude wale pehle sawaal pe 18 ki jagah 4 second, kyunki naam sunte hi
+  session taiyar hota hai aur Shailesh ke baaki 35 MCP servers (Figma, Shopify...) ab saath nahi khulte. Wapas chahiye to `SHANI_ALL_MCP=1`.
+- Brief ke hisse ab ek saath bante hain, ek ke baad ek nahi.
+
+Skills/MCP: Context7 (openWakeWord, faster-whisper, sounddevice), systematic-debugging, security-review, humanizer.
+Tests: `test_voice.py` lagbhag naya, `test_server.py` naya (server pehli baar test me chalta hai), doctor, brain aur redteam me naye case. Poora suite
+277 pass, ruff saaf.
+`/security-review` ne do asli kamiyan pakdi, dono theek:
+- Server naye job mail ka subject zor se padhta hai aur mic use bhi sunta hai. Subject me "Hey Shani, open ..." likha ho to wo apni hi awaaz ka hukum
+  maan leti. Ab uske bolte waqt sirf "ruko" chalta hai, ya jo baat uske chup hone ke baad shuru ho. Asli model ke saath 5 aise mail, do awaazon me: pehle
+  10 me se 10 pe kaam ho jaata tha, ab ek pe bhi nahi.
+- Lock laptop pe "brief sunao volume full" bolne se brief padh deti thi. Ab lock ka faisla sirf server karta hai.
+Bina test ke nahi milte: server se chalne pe model load pe atak jaana (Windows pe stdin padhta thread baaki library load nahi hone deta), aur battery
+poochne pe program ka gir jaana. Poora raasta bina awaaz ke chala ke dekha: recorded mic, asli server, asli jawab.
+Kharcha: ₹0.
+Laptop pe karna: server restart, phir apni awaaz se `--hinglish-check`, `--record-samples 30` aur `--false-wake 60` (sab `docs/VOICE.md` me).
+Atka: kuch nahi.

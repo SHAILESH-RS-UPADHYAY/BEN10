@@ -26,8 +26,8 @@ import hindi
 
 # what you say -> what Windows opens (ms-settings URIs from Microsoft's "Launch the Windows Settings app" page)
 SETTINGS = {
-    r"wi-?fi|wifi|internet|network": ("ms-settings:network-wifi", "WiFi settings"),
-    r"bluetooth": ("ms-settings:bluetooth", "Bluetooth settings"),
+    r"wi[- ]?fi|internet|network": ("ms-settings:network-wifi", "WiFi settings"),
+    r"blue ?tooth": ("ms-settings:bluetooth", "Bluetooth settings"),
     r"sound|awaaz settings|audio settings|speaker": ("ms-settings:sound", "Sound settings"),
     r"volume mixer|mixer": ("ms-settings:apps-volume", "Volume mixer"),
     r"display|screen settings": ("ms-settings:display", "Display settings"),
@@ -51,7 +51,7 @@ APPS = {
     r"chrome": ("chrome", "Chrome"),
     r"edge": ("msedge", "Edge"),
     r"terminal|powershell|command prompt|cmd": ("wt", "Terminal"),
-    r"notepad": ("notepad", "Notepad"),
+    r"note ?pad": ("notepad", "Notepad"),
     r"file explorer|explorer|files|my computer": ("explorer", "File Explorer"),
     r"downloads?": ("explorer shell:Downloads", "Downloads"),
     r"documents?": ("explorer shell:Personal", "Documents"),
@@ -59,7 +59,7 @@ APPS = {
     r"projects?( folder)?": ("explorer {WORKDIR}", "Projects folder"),
     r"calculator|calc": ("calc", "Calculator"),
     r"task manager": ("taskmgr", "Task Manager"),
-    r"vs ?code|code editor": ("code", "VS Code"),
+    r"v ?s ?code|code editor": ("code", "VS Code"),
     r"spotify": ("spotify:", "Spotify"),
     r"whatsapp": ("whatsapp:", "WhatsApp"),
     r"camera": ("microsoft.windows.camera:", "Camera"),
@@ -68,7 +68,7 @@ APPS = {
     r"settings": ("ms-settings:", "Settings"),
 }
 SITES = {
-    r"youtube": "https://www.youtube.com", r"gmail|mail": "https://mail.google.com", r"github": "https://github.com",
+    r"you ?tube": "https://www.youtube.com", r"gmail|mail": "https://mail.google.com", r"github": "https://github.com",
     r"linkedin": "https://www.linkedin.com", r"claude": "https://claude.ai", r"(?:google )?calendar": "https://calendar.google.com",
     r"instagram|insta": "https://www.instagram.com", r"google|internet": "https://www.google.com",
     r"chatgpt": "https://chatgpt.com", r"facebook": "https://www.facebook.com", r"twitter": "https://x.com",
@@ -192,7 +192,7 @@ def match(text: str, mine: bool = False, apps: dict | None = None, now: datetime
         return Action("media", "prev", "Pichhla gaana.")
     if re.search(r"\block\b.*\b(karo|kar do|screen|laptop|pc)\b|^lock$", t):
         return Action("lock", "", "Laptop lock kar diya.")
-    if re.fullmatch(r"(ek )?screenshot( (lo|do|le lo|khicho|kheecho|karo))?", t):
+    if re.fullmatch(r"(ek )?screen ?shot( (lo|do|le lo|khicho|kheecho|karo))?", t):
         return Action("shot", "", "Screenshot le liya, Pictures ke Screenshots folder me hai.")
     if re.fullmatch(r"(sab (kuch )?(minimize|chhota) karo|minimize( sab)?( karo)?|desktop (dikhao|kholo|pe jao))", t):
         return Action("desktop", "", "Desktop saamne hai.")
@@ -202,7 +202,7 @@ def match(text: str, mine: bool = False, apps: dict | None = None, now: datetime
     if re.fullmatch(r"aaj (kya |kaun ?sa |kaunsi |ki )?(date|tarikh|din|day)( kya)?( hai| hain)?( batao)?", t):
         return Action("tell", "", f"Aaj {DAYS[now.weekday()]} hai, {now.day} {now:%B %Y}.")
     if re.fullmatch(r"(laptop (ki |me )?)?battery( kitn[aei])?( (bacha|bachi|charge))?( (hai|hain))?( batao)?", t):
-        return Action("tell", "", _battery())
+        return Action("tell", "battery", "")  # read in run(): voice.py matches too, and it has no psutil
     if mine and (m := next((m for p in FIND if (m := p.match(t))), None)) and not re.search(rf"{MINE}|{OPEN}", m["q"]):
         got = m.groupdict()
         site = got.get("site") or ("youtube" if got.get("play") else "google")
@@ -302,7 +302,7 @@ def _shot() -> None:
 
 def run(a: Action, workdir: str = "") -> str:
     if a.kind == "tell":
-        return a.say
+        return _battery() if a.arg == "battery" else a.say
     if sys.platform != "win32":
         return "Ye kaam sirf Windows laptop pe hota hai."
     if a.kind == "play":

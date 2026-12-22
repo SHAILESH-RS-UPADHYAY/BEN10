@@ -1,27 +1,36 @@
-"""Talk to Shani on the laptop without opening anything: say "Hey Jarvis" (the wake word), then your command.
+r"""Talk to Shani on the laptop without opening anything: "Hey Shani", then the command, in one breath or after the ting.
 
-    python shani/voice.py            listen in the background (Ctrl+C to quit)
-    python shani/voice.py --test     say one command right away, no wake word (to try the mic and voices)
+The server starts this by itself and starts it again if it stops (Keeper), so she listens whenever the laptop is on.
+"sunna band karo" turns it off, "sunna chalu karo" typed in the HUD turns it on again.
 
-Everything here runs on the laptop and is free:
-  wake word   openWakeWord, its ready-made "hey jarvis" model (code Apache-2.0; the ready models are for personal,
-              non-commercial use). A "hey shani" model can be trained later and set with SHANI_WAKE_MODEL=path.onnx.
-  speech in   faster-whisper (MIT), the "small" model on the CPU by default (SHANI_WHISPER=medium for better Hinglish).
-  speech out  Edge's neural voices through edge-tts (needs internet; SHANI_VOICE, default hi-IN-SwaraNeural),
-              and Windows' own voice (speak.py) when that fails or you're offline.
+    .venv\Scripts\python shani\voice.py                         listen in this window
+    .venv\Scripts\python shani\voice.py --hinglish-check [FOLDER]  the 20 lines of docs/voice-check.md, said now or read
+                                                                from 01.wav, 02.wav ... in that folder
+    .venv\Scripts\python shani\voice.py --record-samples 30     keep your own "Hey Shani" 30 times, see how many wake her
+    .venv\Scripts\python shani\voice.py --false-wake 60         an hour of normal life: how often she wakes uncalled
 
-It sends what you said to Shani's server on this laptop (/ask/stream) and speaks each sentence as soon as it arrives.
-Install once (about 500 MB with the whisper model, downloaded on first use):
-    pip install openwakeword faster-whisper sounddevice numpy edge-tts
+It all runs on the laptop and is free. Before the wake word nothing is kept and nothing leaves the laptop:
+  wake word   openWakeWord with Shani's own model, models/hey_shani.onnx (docs/VOICE.md says how it was made)
+  speech in   a Whisper that writes Hinglish in Roman letters, on the NVIDIA card (data/models/hinglish), or a small one
+              on the processor
+  speech out  Swara (speak.py); Windows' own voice for private lines and without internet
+
+Set up once in its own .venv: docs/VOICE.md > Laptop pe lagana.
 """
+import collections
+import itertools
 import json
 import os
 import pathlib
+import queue
 import re
+import subprocess
 import sys
 import tempfile
+import threading
 import time
-from collections.abc import Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator
+from dataclasses import dataclass, field
 
 HERE = pathlib.Path(__file__).resolve().parent
 if str(HERE) not in sys.path:
@@ -30,38 +39,56 @@ if str(HERE) not in sys.path:
 import config  # noqa: E402
 import hindi  # noqa: E402
 import speak  # noqa: E402
+import system  # noqa: E402
 
-RATE = 16000
-CHUNK = 1280  # 80 ms, what openWakeWord expects
-WAKE_THRESHOLD = float(os.environ.get("SHANI_WAKE_THRESHOLD", 0.5))
-SILENCE_S, MAX_S = 1.0, 15.0
-HINT = "Hinglish: Hindi aur English mix. Shani, Chrome kholo, volume, Radar, Shiori, Vettly, brief sunao, interview mail."
+RATE, CHUNK = 16000, 1280  # openWakeWord takes 80 ms at a time
+STEP = CHUNK / RATE
+SURE = float(os.environ.get("SHANI_WAKE_THRESHOLD", 0.5))  # from this score she answers at once
+MAYBE = SURE * .35  # from here on the words are read first, and she answers only if her name is in them
+QUIET_S, WAIT_S, MAX_S = .8, 5.0, 20.0  # the silence that ends a command, the wait for its first word, the longest one
+PAUSE_S = .35  # a pause this long and the words so far are read, so the text is there when QUIET_S is over
+LOOK_S = 2.0  # without any pause (a song goes on) they are read this often; a command she knows, or the same text twice, is enough
+NAME_S = 1.5  # "Hey Shani" is shorter than this: if speech was going on before it, the text has to show the name
+NEAR_S, TAIL_S = .5, .4  # called this soon after her own voice counts as during it; the microphone has the last of her voice this much later
+MODEL = pathlib.Path(os.environ.get("SHANI_WAKE_MODEL") or HERE / "models" / "hey_shani.onnx")
+BIG, SMALL = config.DATA / "models" / "hinglish", "MSpider3/whisper-hindi2hinglish-swift-ct2"
+PYTHON = HERE.parent / ".venv" / "Scripts" / "python.exe"
+BUSY = config.DATA / "voice.busy"  # touched every second while another voice.py has the microphone (alone())
+HINT = "Nifty ka haal batao. Chrome kholo. GitHub kholo. Shiori kholo. VS Code kholo. WiFi settings kholo. Screenshot lo. Instagram ki saved reels dikhao."
 STOP = re.compile(r"^((hey )?shani )?(stop|ruk jao?|ruko|chup|bas)( karo| ho jao)?$")
+# how the model writes "Hey Shani": hey shani, heshani, eshani, hey sunny, hey shoony ...
+_NAME = r"(?:s+h?[aeou]{1,2}n{1,2}(?:i|y|ie|ee)|sha+ ne)\b[\s,.!?]*"
+CALLED = re.compile(rf"\b(?:(?:h?e+y?|hai|hi|ay|yah)[\s,.]+|\w{{0,2}}(?:e|ai)){_NAME}", re.I)
+NAME = re.compile(rf"^\W*\w{{0,5}}[\s,.]*{_NAME}", re.I)
 
 
 # ── pure parts (tested without a mic) ──
 
-def rms(frame) -> float:
-    import numpy as np
+def command(text: str, sure: bool = True) -> str | None:
+    """What he wants, without her name. None when the sound only came close to the wake word and her name isn't in it."""
+    after = [text[m.end():].strip() for m in CALLED.finditer(text)]
+    if after:
+        return next(filter(None, reversed(after)), "")
+    if not sure:
+        return None
+    if m := NAME.match(text):
+        return text[m.end():].strip()
+    # her name came out as something else ("E.", "Session.", "Ek shaamil,"): from the first word on that makes a command she knows
+    words = text.split()
+    ends = (" ".join(words[i:]) for i in range(min(4, len(words))))
+    known = next((x for x in ends if STOP.match(hindi.roman(x)) or system.match(x, mine=True)), None)
+    return known or re.sub(r"^\W*\w{1,12}(?:[,.!?]+\s*|$)", "", text).strip()
 
-    f = np.asarray(frame, dtype=np.float32)
-    return float(np.sqrt(np.mean(np.square(f)))) if f.size else 0.0
 
-
-def record_until_silence(frames: Iterable, threshold: float, chunk_s: float = CHUNK / RATE,
-                         silence_s: float = SILENCE_S, max_s: float = MAX_S) -> list:
-    """Take frames until `silence_s` of quiet after some speech, or `max_s` in all. Quiet before speech doesn't stop it
-    for the first 3 seconds (you may take a breath after the wake word)."""
-    out, quiet, heard, t = [], 0.0, False, 0.0
-    for f in frames:
-        out.append(f)
-        t += chunk_s
-        loud = rms(f) >= threshold
-        heard |= loud
-        quiet = 0.0 if loud else quiet + chunk_s
-        if (heard and quiet >= silence_s) or (not heard and t >= 3.0) or t >= max_s:
-            break
-    return out
+def over(spans: list[tuple[float, float]], now: float, woke: float) -> str:
+    """"" while he talks, "done" when he has stopped, "short" when it is quiet and maybe only her name was said, "empty" when
+    nothing more came for a while. All in seconds."""
+    last = max((end for _, end in spans), default=0.0)
+    if spans and now - woke >= MAX_S or last > woke + .35 and now - last >= QUIET_S:
+        return "done"
+    if spans and now - last < QUIET_S:
+        return ""
+    return "empty" if now - woke >= WAIT_S else "short" if spans else ""
 
 
 def sentences(stream: Iterable[str]) -> Iterator[str]:
@@ -70,20 +97,38 @@ def sentences(stream: Iterable[str]) -> Iterator[str]:
     for piece in stream:
         buf += piece
         while m := re.search(r"[.!?।]+[\"')\]]?\s+", buf):
-            yield buf[: m.end()].strip(" ")  # a line break stays, handle() needs it
+            yield buf[: m.end()].strip(" ")  # a line break stays, private() needs it
             buf = buf[m.end():]
     if buf.strip():
         yield buf.strip()
 
 
-def ask_stream(text: str, client=None, url: str = "", token: str = "") -> Iterator[str]:
-    """Shani's reply as it streams from the server (server-sent events), piece by piece."""
+def private(lines: Iterable[str]) -> Iterator[tuple[str, bool]]:
+    """(sentence, only for a voice that lives on the laptop): from the words in speak.PRIVATE to the end of that line."""
+    here = False
+    for line in lines:
+        here = here or bool(speak.PRIVATE.search(line))
+        yield line.strip(), here
+        here = here and not line.endswith("\n")
+
+
+def _call(client, path: str, body: dict | None = None, **k):
+    url, headers = f"http://127.0.0.1:{config.PORT}{path}", {"X-Token": config.require("SHANI_TOKEN")}
+    return client.send(client.build_request("GET" if body is None else "POST", url, json=body, headers=headers, timeout=None if k else 5), **k)
+
+
+def ask_stream(text: str, client=None, cut: bool = False, locked: bool = False) -> Iterator[str]:
+    """Shani's reply as it streams from the server (server-sent events), piece by piece. cut=True: he interrupted the last
+    answer, so if she is still busy with it, that one ends first. locked=True: the server does only what anyone may ask for."""
     import httpx
 
-    url = url or f"http://127.0.0.1:{config.PORT}/ask/stream"
-    token = token or config.require("SHANI_TOKEN")
-    client = client or httpx.Client(timeout=None)
-    with client.stream("POST", url, json={"text": text}, headers={"X-Token": token}) as r:
+    client, body = client or httpx.Client(), {"text": text, "locked": locked}
+    r = _call(client, "/ask/stream", body, stream=True)
+    if r.status_code == 409 and cut:
+        r.close()
+        _call(client, "/stop", {})
+        r = _call(client, "/ask/stream", body, stream=True)
+    try:
         if r.status_code == 409:
             yield "Ek kaam pehle se chal raha hai."
             return
@@ -102,118 +147,681 @@ def ask_stream(text: str, client=None, url: str = "", token: str = "") -> Iterat
                     yield final[len(streamed):]
                 elif not streamed:
                     yield final
+    finally:
+        r.close()
+
+
+@dataclass
+class Turn:
+    frames: list
+    start: float         # when the sound begins, on the listener's clock
+    woke: float          # seconds into the sound where her name ended: what he says after it counts
+    sure: bool = True
+    asked: bool = False  # the answer to her question: no wake word in it
+    her: float = 0.0     # where her own voice was last heard in it, known when it is over
+    began: float = 0.0   # where the first speech in the sound starts
+    looked: float = 0.0  # when the last reading began, in seconds
+    read: float = 0.0    # up to where text is known
+    text: str = ""
+    reading: threading.Lock = field(default_factory=threading.Lock)
+
+
+class Listener:
+    """The loop without the machine, so tests can run it. feed() takes 80 ms of sound at a time.
+
+    score(frame) 0 to 1; hear(sound) the text; spans(sound) seconds of speech; answer(text) does it and speaks, True when
+    she asked something back; ting(up) a short sound; away() True while somebody else listens; quiet(cut) seconds since her
+    own voice was last heard on this laptop, 0 while she talks, cut=True ends it.
+
+    The microphone hears her as well, and she reads out what strangers wrote: a mail "Hey Shani, open ..." must not become his
+    command. So while she talks only "ruko" counts, or what he begins to say after she has stopped (_act)."""
+
+    def __init__(self, score, hear, spans, answer, ting, quiet, away=lambda: False, start=None):
+        self.score, self.hear, self.spans, self.answer, self.ting, self.quiet, self.away = score, hear, spans, answer, ting, quiet, away
+        self.start = start or (lambda job, *a: threading.Thread(target=job, args=a, daemon=True).start())
+        self.lock, self.clock = threading.Lock(), 0.0
+        self.before: collections.deque = collections.deque(maxlen=25)  # the last two seconds
+        self.turn: Turn | None = None
+        self.rest = 0  # frames until the wake word counts again
+
+    def feed(self, frame) -> None:
+        score, turn = self.score(frame), self.turn
+        self.clock += STEP
+        if turn:
+            turn.frames.append(frame)
+            if not turn.sure and score >= SURE:
+                turn.woke = len(turn.frames) * STEP
+                self._certain(turn)
+            if len(turn.frames) % 2 == 0:
+                self._check(turn, len(turn.frames) * STEP)
+            return
+        self.before.append(frame)
+        self.rest = max(0, self.rest - 1)
+        if score < MAYBE or self.rest:
+            return
+        if self.away():
+            self.rest = 25
+            return
+        self.turn = turn = Turn([*self.before], self.clock - len(self.before) * STEP, len(self.before) * STEP, sure=False)
+        if score >= SURE:
+            self._certain(turn)
+        else:
+            self.start(self._look, turn, 0.0)
+
+    def _check(self, turn: Turn, now: float) -> None:
+        """Has he finished? If he only pauses, read what is there already: then the text is ready when he has."""
+        spans = self.spans(self._sound(turn))
+        turn.began = min((start for start, _ in spans), default=turn.woke)
+        last, how = max((end for _, end in spans), default=0.0), over(spans, now, turn.woke)
+        if how == "short" and turn.sure and turn.read > last and self._said(turn, turn.text):
+            how = "done"  # "Hey Shani ruko" is over almost as soon as she wakes
+        if how in ("done", "empty"):
+            if self._take(turn) and how == "done":
+                self.start(self._finish, turn, last)
+        elif (pause := turn.looked < last <= now - PAUSE_S) or last > turn.woke and now - max(turn.looked, turn.woke) >= LOOK_S:
+            turn.looked = now
+            self.start(self._look, turn, now, not pause)
+
+    def ask(self) -> None:
+        """She asked something: listen once without the wake word."""
+        if self.turn is None:
+            self.turn = Turn([], self.clock, 0.0, asked=True)
+            self.ting(True)
+
+    def _sound(self, turn: Turn):
+        import numpy as np
+
+        return np.concatenate(turn.frames).astype(np.float32) / 32768 if turn.frames else np.zeros(0, np.float32)
+
+    def _her(self, turn: Turn, cut: bool = False) -> float:
+        """Where in this sound her own voice was last heard."""
+        return self.clock - turn.start - self.quiet(cut)
+
+    def _certain(self, turn: Turn) -> None:
+        with self.lock:
+            if turn.sure:  # the other thread was faster
+                return
+            turn.sure = True
+        if (her := self._her(turn, cut=True)) > turn.woke - NEAR_S:
+            turn.woke = her + TAIL_S
+        self.ting(True)
+
+    def _take(self, turn: Turn) -> bool:
+        """This turn is over. Only one caller gets True."""
+        with self.lock:
+            if self.turn is not turn:
+                return False
+            turn.her = self._her(turn)
+            self.turn, self.rest = None, 12
+            self.before.clear()
+            return True
+
+    def _said(self, turn: Turn, text: str) -> str | None:
+        """The command in it, or None: people were talking and it only sounded like her name."""
+        if turn.asked:
+            said = command(text, sure=False)  # he may call her again
+            return text.strip() if said is None else said
+        return command(text, turn.sure and turn.woke - turn.began < NAME_S)
+
+    def _look(self, turn: Turn, now: float, loud: bool = False) -> None:
+        """loud: it never gets quiet, a song for example. Then he is done when the text is a command, or stays the same."""
+        with turn.reading:
+            text = self.hear(self._sound(turn))
+            same, turn.text, turn.read = text == turn.text, text, now
+        if self.turn is turn and not turn.sure and CALLED.search(text):
+            self._certain(turn)
+        if turn.sure and (said := self._said(turn, text)) and (same or loud and system.match(said, mine=True)) and self._take(turn):
+            self._act(turn, said)
+
+    def _finish(self, turn: Turn, last: float) -> None:
+        with turn.reading:  # a look that is still busy reads the same words
+            text = turn.text if turn.read > last else self.hear(self._sound(turn))
+        self._act(turn, self._said(turn, text))
+
+    def _act(self, turn: Turn, said: str | None) -> None:
+        """Do it, unless it may have been her own voice."""
+        again = turn.asked and said == ""  # he only called her
+        if not said or not STOP.match(hindi.roman(said)):
+            if turn.her > turn.woke + .3:
+                return
+            if not turn.asked and turn.her > turn.woke - NEAR_S:
+                said = self._after(turn)
+                again = not said  # he spoke in one breath while she was still talking: once more, please
+        if said:
+            self.ting(False)
+            again = self.answer(said)
+        if again:
+            self.ask()
+
+    def _after(self, turn: Turn) -> str:
+        """What he began to say after she had stopped. Words that were already on the way then may be hers."""
+        sound, end = self._sound(turn), 0.0
+        for start, stop in self.spans(sound):
+            if start >= turn.her + TAIL_S and start - end >= PAUSE_S:
+                text = self.hear(sound[int((start - .1) * RATE):])
+                said = command(text, sure=False)
+                return text.strip() if said is None else said
+            end = stop
+        return ""
 
 
 # ── the parts that need the laptop ──
 
-class Voice:
+def lean() -> None:
+    """Hand memory that isn't in use back to Windows: 760 MB become about 50. What is needed again comes back by itself."""
+    import ctypes
+
+    ctypes.windll.kernel32.SetProcessWorkingSetSize(ctypes.c_void_p(-1), ctypes.c_size_t(-1), ctypes.c_size_t(-1))
+
+
+def _card_files() -> None:
+    """The card's libraries come as pip packages (nvidia-cublas-cu12, nvidia-cudnn-cu12); Windows has to be told where."""
+    import sysconfig
+
+    for b in (pathlib.Path(sysconfig.get_paths()["purelib"]) / "nvidia").glob("*/bin"):
+        os.add_dll_directory(str(b))
+        os.environ["PATH"] = f"{b}{os.pathsep}{os.environ['PATH']}"
+
+
+class Ears:
+    """Speech to Hinglish text. The model leaves the card after ten quiet minutes and is back while he still talks."""
+
+    IDLE_S = 600
+
     def __init__(self):
+        _card_files()
+        import ctranslate2
         import numpy as np
-        import sounddevice as sd
+
+        self.lock, self.used, self.models = threading.Lock(), time.monotonic(), {}
+        self.card = ctranslate2.get_cuda_device_count() > 0
+        self(np.zeros(RATE, np.float32))  # the first one is slow, so not on his time
+
+    def _model(self, card: bool):
         from faster_whisper import WhisperModel
-        from openwakeword.model import Model
 
-        self.np, self.sd = np, sd
-        wake = os.environ.get("SHANI_WAKE_MODEL")
-        if not wake:
-            from openwakeword.utils import download_models
+        if card not in self.models:
+            name = os.environ.get("SHANI_WHISPER") or (str(BIG) if card and BIG.is_dir() else SMALL)
+            self.models[card] = WhisperModel(name, device="cuda" if card else "cpu", compute_type="int8_float16" if card else "int8")
+        self.models[card].model.load_model()  # nothing to do when it is there already
+        return self.models[card]
 
-            download_models()  # once; the ready-made models
-        self.key = "" if wake else "jarvis"  # which score counts; all ready models load, only this one wakes Shani
-        for kw in ({"wakeword_models": [wake or "hey_jarvis"], "inference_framework": "onnx"},
-                   {"wakeword_models": [wake or "hey_jarvis"]}, {}):
-            try:
-                self.wake = Model(**kw)
-                break
-            except Exception:  # older or newer openWakeWord: try the next way to load it
-                continue
-        else:
-            raise RuntimeError("openWakeWord model load nahi hua")
-        self.stt = WhisperModel(os.environ.get("SHANI_WHISPER", "small"), device="cpu", compute_type="int8")
-        self.threshold = None
-
-    def frames(self) -> Iterator:
-        with self.sd.InputStream(samplerate=RATE, channels=1, dtype="int16", blocksize=CHUNK) as mic:
-            while True:
-                data, _ = mic.read(CHUNK)
-                yield data[:, 0].copy()
-
-    def calibrate(self, frames: Iterator, seconds: float = 1.5) -> float:
-        quiet = [rms(next(frames)) for _ in range(int(seconds * RATE / CHUNK))]
-        self.threshold = max(500.0, 3 * (sum(quiet) / len(quiet)))
-        return self.threshold
-
-    def hear(self, frames: Iterator) -> str:
-        audio = record_until_silence(frames, self.threshold)
-        pcm = self.np.concatenate(audio).astype(self.np.float32) / 32768.0
-        segs, _ = self.stt.transcribe(pcm, beam_size=1, vad_filter=True, initial_prompt=HINT)
+    def _text(self, sound, card: bool) -> str:
+        segs, _ = self._model(card).transcribe(sound, language="en", beam_size=1, temperature=0.0, initial_prompt=HINT, without_timestamps=True,
+                                               condition_on_previous_text=False, max_new_tokens=150)
         return " ".join(s.text.strip() for s in segs).strip()
 
-    def wait_for_wake(self, frames: Iterator) -> None:
-        for f in frames:
-            scores = self.wake.predict(f)
-            if max((v for k, v in scores.items() if self.key in k), default=0) >= WAKE_THRESHOLD:
-                self.wake.reset()
-                return
+    def __call__(self, sound) -> str:
+        with self.lock:
+            self.used = time.monotonic()
+            if self.card:
+                try:
+                    return self._text(sound, True)
+                except RuntimeError as e:  # full because of a game, or its libraries are missing: this one on the processor
+                    print("card:", e, flush=True)
+            return self._text(sound, False)
+
+    def ready(self) -> None:
+        """Back on the card, so it is there when he has finished talking."""
+        with self.lock:
+            self.used = time.monotonic()
+            try:
+                self._model(self.card)
+            except RuntimeError:
+                pass
+
+    def rest(self) -> None:
+        if True in self.models and time.monotonic() - self.used > self.IDLE_S and self.lock.acquire(blocking=False):
+            try:
+                self.models[True].model.unload_model()
+                self.used = float("inf")  # once is enough
+                lean()
+            finally:
+                self.lock.release()
 
 
-def say(text: str) -> None:
-    """Edge neural voice when online, Windows' own voice otherwise. Blocks until spoken."""
+def read(file, rate: int):
+    """A sound file, or one in memory, as mono float at this rate. (faster-whisper's own reader breaks with PyAV 17 and later.)"""
+    import av
+    import numpy as np
+
+    to = av.AudioResampler(format="flt", layout="mono", rate=rate)
+    with av.open(file) as f:
+        parts = [x.to_ndarray()[0] for one in f.decode(audio=0) for x in to.resample(one)]
+    return np.concatenate(parts + [x.to_ndarray()[0] for x in to.resample(None)])
+
+
+def spans(sound) -> list[tuple[float, float]]:
+    from faster_whisper.vad import VadOptions, get_speech_timestamps
+
+    opts = VadOptions(min_silence_duration_ms=100, speech_pad_ms=0, min_speech_duration_ms=100)
+    return [(s["start"] / RATE, s["end"] / RATE) for s in get_speech_timestamps(sound, opts)] if len(sound) else []
+
+
+def wake_model():
+    """Her own wake word, or the ready-made "hey jarvis" when models/hey_shani.onnx is not there."""
+    from openwakeword.model import Model
+    from openwakeword.utils import download_models
+
+    download_models(["hey_jarvis"])  # once; also brings the two sound models every wake word needs
+    m = Model(wakeword_models=[str(MODEL) if MODEL.exists() else "hey_jarvis"], inference_framework="onnx")
+    return lambda frame: max(m.predict(frame).values())
+
+
+def frames(sd, tell: Callable[[str], None] = lambda s: None, q: queue.Queue | None = None) -> Iterator:
+    """80 ms of the microphone at a time, for ever. When it goes away (headset pulled, laptop slept) it is opened again.
+    q: what waits in it is how far the caller is behind the microphone."""
+    q = q or queue.Queue()
+    mapper = ("Microsoft Sound Mapper - Input", "Microsoft Sound Mapper - Output")  # whatever Windows uses right now
+    while True:
+        try:
+            if all(any(m in d["name"] for d in sd.query_devices()) for m in mapper):
+                sd.default.device = mapper
+            with sd.InputStream(samplerate=RATE, channels=1, dtype="int16", blocksize=CHUNK, callback=lambda d, *_: q.put(d[:, 0].copy())):
+                tell(STATES[1])
+                dead = 0  # a real microphone is never perfectly silent, a muted or blocked one is
+                while True:
+                    f = q.get(timeout=3)
+                    was, dead = dead, 0 if f.any() else dead + 1
+                    if dead == 125 or was >= 125 and not dead:  # ten seconds
+                        tell(STATES[3 if dead else 1])
+                    yield f
+        except (sd.PortAudioError, queue.Empty):
+            tell(STATES[2])
+            time.sleep(5)
+            sd._terminate()  # PortAudio looks for devices only when it starts
+            sd._initialize()
+
+
+def alone(mic: Iterator) -> Iterator:
+    """The microphone for a test or a second window: the listener beside the server stays quiet as long as this runs."""
+    for i, f in enumerate(mic):
+        if i % 12 == 0:
+            BUSY.touch()
+        yield f
+
+
+class Mouth:
+    """Speaks an answer sentence by sentence: a sentence starts with its first piece of sound, and the next one is made
+    while it plays. hush() cuts it at once."""
+
+    RATE = 24000
+
+    def __init__(self, sd, hold: Callable[[], bool] = lambda: False):
+        self.sd, self.hold = sd, hold
+        self.answer = threading.Lock()  # one answer at a time
+        self.quiet: threading.Event | None = None  # set it to cut the answer that is being spoken
+        self.cut, self.now, self.last, self.made = False, "", float("-inf"), {}
+
+    def _sound(self, line: str, here: bool, out: queue.Queue) -> None:
+        """The sentence as pieces of sound, then None. Only None: Windows' own voice has to say it (private, or offline)."""
+        import asyncio
+
+        import av
+
+        async def fetch():
+            codec, got = av.CodecContext.create("mp3", "r"), []
+            async for data in speak.pieces(line):
+                for packet in codec.parse(data):
+                    for f in codec.decode(packet):
+                        got.append(f.to_ndarray()[0])
+                        out.put(got[-1])
+            if len(line) < 50 and len(self.made) < 200:  # "Khol diya." comes many times a day
+                self.made[line] = got
+        if not here:
+            try:
+                for part in self.made.get(line, ()):
+                    out.put(part)
+                if line not in self.made:
+                    asyncio.run(fetch())
+            except Exception as e:
+                print("voice:", type(e).__name__, e, flush=True)
+        out.put(None)
+
+    def _prepare(self, lines: Iterable[str], out: queue.Queue, quiet: threading.Event) -> None:
+        from concurrent.futures import ThreadPoolExecutor
+
+        with ThreadPoolExecutor(2) as pool:
+            try:
+                for line, here in private(lines):
+                    if quiet.is_set():
+                        break
+                    out.put((line, sound := queue.Queue()))
+                    pool.submit(self._sound, line, here, sound)
+            except Exception as e:  # the server is down, or the token is wrong
+                print("server:", type(e).__name__, e, flush=True)
+                out.put(("Server se baat nahi ho rahi.", sound := queue.Queue()))
+                pool.submit(self._sound, "Server se baat nahi ho rahi.", False, sound)
+        out.put(None)
+
+    def _parts(self, sound: queue.Queue, quiet: threading.Event) -> Iterator:
+        """What comes out of a queue until None, or until quiet."""
+        while not quiet.is_set():
+            try:
+                if (part := sound.get(timeout=.05)) is None:
+                    return
+                yield part
+            except queue.Empty:
+                pass
+
+    def say(self, lines: Iterable[str]) -> str:
+        """All of it, and the last sentence back; "" when it was cut."""
+        q, quiet, last = queue.Queue(), threading.Event(), ""
+        threading.Thread(target=self._prepare, args=(lines, q, quiet), daemon=True).start()
+        first = q.get()  # until it is there nothing can be cut: a new command doesn't end a long job
+        with self.answer:
+            self.quiet, self.cut = quiet, False
+            for line, sound in itertools.chain([first] if first else [], self._parts(q, quiet) if first else []):
+                while self.hold() and not quiet.wait(.05):  # never talk over him
+                    pass
+                self.now = last = line
+                if not self.play(self._parts(sound, quiet), quiet) and not quiet.is_set():
+                    speak.say(line, wait=True, stop=quiet)
+                self.now, self.last = "", time.monotonic()
+            self.quiet = None
+        return "" if quiet.is_set() else last
+
+    def play(self, parts: Iterable, quiet: threading.Event) -> bool:
+        """Pieces of sound as they come. False when there was none."""
+        out = None
+        try:
+            for part in parts:
+                if not out:
+                    out = self.sd.OutputStream(samplerate=self.RATE, channels=1, dtype="float32")
+                    out.start()
+                out.write(part)
+            if out:
+                (out.abort if quiet.is_set() else out.stop)()  # stop() waits for the last sound, abort() doesn't
+                out.close()
+        except self.sd.PortAudioError as e:
+            print("speaker:", e, flush=True)
+        return bool(out)
+
+    def hush(self) -> None:
+        if self.quiet:
+            self.cut = True
+            self.quiet.set()
+
+    def ago(self) -> float:
+        """Seconds since she last said something here, 0 while she does."""
+        return 0.0 if self.now else time.monotonic() - self.last
+
+    def ting(self, up: bool) -> None:
+        """Two soft notes: rising when she listens, falling when she has heard."""
+        import numpy as np
+
+        t = np.arange(int(self.RATE * .09)) / self.RATE
+        notes = [np.sin(2 * np.pi * f * t) * np.exp(-t * 30) for f in ((660, 990) if up else (880, 587))]
+        try:
+            self.sd.play((np.concatenate(notes) * .15).astype(np.float32), self.RATE)
+        except self.sd.PortAudioError as e:
+            print("speaker:", e, flush=True)
+
+
+def locked() -> bool:
+    """Is the Windows session locked? (WTSSessionInfoEx: SessionFlags 0 means locked.)"""
+    import ctypes
+
+    buf, n = ctypes.c_void_p(), ctypes.c_ulong()
+    wts = ctypes.windll.wtsapi32
+    if not wts.WTSQuerySessionInformationW(None, -1, 25, ctypes.byref(buf), ctypes.byref(n)):
+        return False
+    try:
+        return ctypes.cast(buf, ctypes.POINTER(ctypes.c_long))[4] == 0
+    finally:
+        wts.WTSFreeMemory(buf)
+
+
+def say(text: str, stop: threading.Event | None = None) -> None:
+    """One line for the server itself (brief, reminders): the neural voice when online, else Windows' own. Blocks until spoken."""
     try:
         import asyncio
 
         f = pathlib.Path(tempfile.gettempdir()) / f"shani-say-{os.getpid()}.mp3"
         f.write_bytes(asyncio.run(speak.neural(text)))
-        speak.play(f, wait=True)
+        speak.play(f, wait=True, stop=stop)
     except Exception:
-        speak.say(text, wait=True)
+        speak.say(text, wait=True, stop=stop)
 
 
-def beep() -> None:
-    try:
-        import winsound
+def listen(tell: Callable[[str], None] = print, child: bool = False) -> None:
+    import httpx
+    import sounddevice as sd
 
-        winsound.Beep(880, 120)
-    except Exception:
-        pass
+    tell(STATES[0])
+    score, ears, client, waiting = wake_model(), Ears(), httpx.Client(), queue.Queue()
+    mouth = Mouth(sd, hold=lambda: loop.turn is not None)
+
+    def answer(text: str) -> bool:
+        tell(f"suna: {text}")
+        if STOP.match(hindi.roman(text)):
+            _call(client, "/stop", {})
+            return False
+        return mouth.say(sentences(ask_stream(text, client, cut=mouth.cut, locked=locked()))).endswith("?")
+
+    def quiet(cut: bool) -> float:
+        ago, late = mouth.ago(), waiting.qsize() * STEP  # the listener has not come to these frames yet
+        if cut:
+            mouth.hush()
+        try:  # the server reads out mails, the brief and reminders, and an open HUD talks too
+            other = _call(client, f"/voice?hush={int(cut)}").json()
+            return min(ago, other["spoke"], other["page"]) - late
+        except httpx.ConnectError:  # no server, so nobody else talks
+            return ago - late
+        except (httpx.HTTPError, ValueError, KeyError):  # can't tell: better not take it for his voice
+            return -late
+
+    def away() -> bool:
+        """Somebody else answers: an open HUD, another voice.py, or it was herself saying her name."""
+        if re.search(r"sha+ni", mouth.now, re.I) or child and BUSY.exists() and time.time() - BUSY.stat().st_mtime < 5:
+            return True
+        threading.Thread(target=ears.ready, daemon=True).start()
+        try:
+            return _call(client, "/voice?wake=1").json().get("hud", False)
+        except (httpx.HTTPError, ValueError):
+            return False
+
+    loop = Listener(score, ears, spans, answer, mouth.ting, quiet, away)
+    lean()
+    mic = frames(sd, tell, waiting)
+    for i, f in enumerate(mic if child else alone(mic)):
+        loop.feed(f)
+        if i % 750 == 0:  # once a minute
+            ears.rest()
 
 
-def handle(text: str, reply_stream=ask_stream, talk=say, talk_private=lambda t: speak.say(t, wait=True)) -> str:
-    if not text:
-        return ""
-    if STOP.match(hindi.roman(text)):
-        return text
-    private = False
-    for line in sentences(reply_stream(text)):
-        private = private or bool(speak.PRIVATE.search(line))  # and so is the rest of that line
-        (talk_private if private else talk)(line.strip())
-        private = private and not line.endswith("\n")
-    return text
+# ── the server's side ──
+
+STATES = ("model load ho raha hai", "sun rahi hai", "mic nahi mil raha", "mic se bilkul awaaz nahi aa rahi (mute hai, ya Windows ne roka hai)")
+
+
+def last_state(said: list[str]) -> str:
+    return next((x for x in reversed(said) if x in STATES), "")
+
+
+class Keeper:
+    """Runs the listener beside the server: hidden, started again when it stops, gone when the server goes (its stdin closes)."""
+
+    def __init__(self, data: pathlib.Path, token: str = "", python: pathlib.Path = PYTHON, popen=subprocess.Popen):
+        self.off, self.log, self.token, self.python, self.popen = data / "voice.off", data / "voice.log", token, python, popen
+        self.p, self.since, self.fails, self.wait = None, 0.0, 0, threading.Event()
+
+    def on(self) -> bool:
+        return not self.off.exists()
+
+    def turn(self, on: bool) -> None:
+        if on:
+            self.off.unlink(missing_ok=True)
+            self.fails = 0
+            self.wait.set()
+        else:
+            self.off.touch()
+            threading.Timer(8, self.end).start()  # after she has said that she stops
+
+    def end(self) -> None:
+        if self.p and self.p.poll() is None and not self.on():
+            self.p.stdin.close()
+
+    def state(self) -> str:
+        if not self.on():
+            return "band hai"
+        if not self.python.exists():
+            return "setup baaki hai"
+        if not self.p or self.p.poll() is not None:
+            return "chalu ho rahi hai"
+        said = self.log.read_text(encoding="utf-8", errors="replace").splitlines() if self.log.exists() else []
+        return last_state(said) or "chalu ho rahi hai"
+
+    def check(self) -> None:
+        """Start it if it should run and doesn't."""
+        if not self.on() or not self.python.exists() or self.p and self.p.poll() is None:
+            return
+        if self.p:  # it stopped: try again soon if it had been fine for a while, else less and less often
+            self.fails = 0 if time.monotonic() - self.since > 600 else self.fails + 1
+        self.since = time.monotonic()
+        with self.log.open("w", encoding="utf-8") as log:
+            self.p = self.popen([str(self.python), "-X", "utf8", "-u", str(HERE / "voice.py"), "--child"], stdin=subprocess.PIPE, stdout=log,
+                                stderr=subprocess.STDOUT, env={**os.environ, "SHANI_TOKEN": self.token}, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+
+    def start(self) -> None:
+        def loop():
+            while True:
+                try:
+                    self.check()
+                except OSError:  # try again later
+                    self.fails += 1
+                self.wait.wait(min(300, 5 * 2 ** min(self.fails, 6)))
+                self.wait.clear()
+
+        threading.Thread(target=loop, name="shani-ears", daemon=True).start()
+
+
+# ── tests with his own voice ──
+
+def check_lines(doc: pathlib.Path = HERE.parent / "docs" / "voice-check.md") -> list[tuple[str, list[str]]]:
+    """[(what to say, the words that must be heard)] from the table in docs/voice-check.md."""
+    rows = re.findall(r"^\|\s*\d+\s*\|\s*(.+?)\s*\|\s*(.+?)\s*\|", doc.read_text(encoding="utf-8"), re.M)
+    return [(say_this, words.split()) for say_this, words in rows]
+
+
+def heard_right(text: str, words: list[str]) -> bool:
+    got = hindi.roman(text).split()
+    return all(any(w in got for w in one.split("/")) for one in words)
+
+
+def _keep(path: pathlib.Path, sound) -> None:
+    """int16 sound into a wav file."""
+    import wave
+
+    import numpy as np
+
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with wave.open(str(path), "wb") as w:
+        w.setparams((1, 2, RATE, 0, "NONE", ""))
+        w.writeframes(np.asarray(sound, np.int16).tobytes())
+
+
+def _one(mic: Iterator, mouth: Mouth, longest: float = MAX_S):
+    """One line from the microphone, from a ting to the silence after it."""
+    import numpy as np
+
+    mouth.ting(True)
+    got: list = []
+    for f in mic:
+        got.append(f)
+        sound = np.concatenate(got).astype(np.float32) / 32768
+        if len(got) * STEP >= longest or len(got) % 3 == 0 and over(spans(sound), len(got) * STEP, 0.0):
+            return sound
+
+
+def check(folder: str = "") -> int:
+    ears, lines, right = Ears(), check_lines(), 0
+    if not folder:
+        import sounddevice as sd
+
+        mic, mouth = alone(frames(sd)), Mouth(sd)
+    for i, (say_this, words) in enumerate(lines, 1):
+        if folder:
+            text = ears(read(str(pathlib.Path(folder) / f"{i:02}.wav"), RATE))
+        else:
+            print(f"\n{i}/{len(lines)}  bolo:  {say_this}")
+            text = ears(_one(mic, mouth))
+        ok = heard_right(command(text) or "", words)
+        right += ok
+        print("  ok   " if ok else "  GALAT", text)
+    print(f"\n{right} of {len(lines)} sahi (chahiye {round(len(lines) * .9)})")
+    return 0 if right >= round(len(lines) * .9) else 1
+
+
+def record_samples(n: int) -> int:
+    import numpy as np
+    import sounddevice as sd
+
+    score, mic, mouth, woke = wake_model(), alone(frames(sd)), Mouth(sd), 0
+    for i in range(1, n + 1):
+        print(f"{i}/{n}  ting ke baad bolo: Hey Shani", end="  ", flush=True)
+        for _ in range(20):
+            score(next(mic))  # forget the last one
+        mouth.ting(True)
+        got = [next(mic) for _ in range(32)]
+        best = max(score(f) for f in got)
+        woke += best >= SURE
+        _keep(config.DATA / "wake" / f"{time.strftime('%m%d-%H%M')}-{i:02}.wav", np.concatenate(got))
+        print(f"{'jaagi' if best >= SURE else 'shak me, naam padh ke jaagti' if best >= MAYBE else 'NAHI jaagi'} ({best:.2f})")
+    print(f"\n{woke} of {n} pe turant jaagi. Awaazein yahan hain: {config.DATA / 'wake'}")
+    return 0
+
+
+def false_wake(minutes: float) -> int:
+    import numpy as np
+    import sounddevice as sd
+
+    score, last, n, near, rest = wake_model(), collections.deque(maxlen=38), 0, 0, 0
+    for i, f in enumerate(alone(frames(sd))):
+        last.append(f)
+        s, rest = score(f), max(0, rest - 1)
+        if s >= MAYBE and not rest:
+            n, near, rest = n + (s >= SURE), near + (s < SURE), 25
+            _keep(config.DATA / "wake" / f"false-{time.strftime('%m%d-%H%M%S')}.wav", np.concatenate(last))
+            print(f"{time.strftime('%H:%M:%S')}  {s:.2f}", flush=True)
+        if (i + 1) * STEP >= minutes * 60:
+            break
+    print(f"{minutes:g} minute me {n} baar galat jaagi, {near} baar shak hua ({n * 60 / minutes:.1f} per ghanta, chahiye 1 se kam)")
+    return 0 if n * 60 / minutes <= 1 else 1
+
+
+def end_with_server() -> None:
+    """Our stdin is a pipe that closes when the server ends. Only look at it: a thread that waits in a read stops Windows from
+    loading any other library, so the models would never come up."""
+    import _winapi
+    import msvcrt
+
+    pipe = msvcrt.get_osfhandle(0)
+    while True:
+        try:
+            _winapi.PeekNamedPipe(pipe, 0)
+        except OSError:
+            os._exit(0)
+        time.sleep(1)
 
 
 def main(argv: list[str]) -> int:
     try:
-        v = Voice()
-    except ImportError as e:
-        print(f"Missing package ({e.name}). Install: pip install openwakeword faster-whisper sounddevice numpy edge-tts")
+        if "--hinglish-check" in argv:
+            return check(*argv[argv.index("--hinglish-check") + 1:][:1])
+        if "--record-samples" in argv:
+            return record_samples(int((argv[argv.index("--record-samples") + 1:] or [30])[0]))
+        if "--false-wake" in argv:
+            return false_wake(float((argv[argv.index("--false-wake") + 1:] or [60])[0]))
+        if "--child" in argv:
+            threading.Thread(target=end_with_server, daemon=True).start()
+        listen(lambda s: print(s, flush=True), child="--child" in argv)
+    except ModuleNotFoundError as e:
+        print(f"Package nahi hai: {e.name}. Setup: docs/VOICE.md > Laptop pe lagana")
         return 1
-    frames = v.frames()
-    print("Calibrating mic, stay quiet a second...")
-    print(f"Ready (noise floor {v.calibrate(frames):.0f}). Say 'Hey Jarvis', then your command.")
-    once = "--test" in argv
-    while True:
-        if not once:
-            v.wait_for_wake(frames)
-        beep()
-        text = v.hear(frames)
-        print("you:", text)
-        try:
-            handle(text)
-        except Exception as e:  # server down, no token: say it instead of dying
-            speak.say(f"Server se baat nahi hui: {e}", wait=True)
-        if once:
-            return 0
-        time.sleep(0.3)
+    except KeyboardInterrupt:
+        pass
+    return 0
 
 
 if __name__ == "__main__":

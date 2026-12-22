@@ -41,3 +41,13 @@ def test_timeout_stops_the_turn(tmp_path):
     text, err = b.ask_text("hang", timeout=1)
     assert err == "timeout" and time.monotonic() - t < 10
     b.close()
+
+
+def test_warm_starts_the_session_before_the_question(tmp_path):
+    b = Brain(FAKE, str(tmp_path), tmp_path / "s.json")
+    b.warm()
+    first = b.proc
+    b.warm()  # running already
+    assert b.proc is first and first.poll() is None
+    assert b.ask_text("hi") == ("you said hi", None) and b.proc is first
+    b.close()

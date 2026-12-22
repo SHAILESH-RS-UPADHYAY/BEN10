@@ -26,13 +26,13 @@ import chores, brief  # background chores and the morning brief
 import local, savings  # the laptop's own model when Claude can't answer; what that saved
 import agents  # ready-made jobs: "agent research: ..."
 import proposals  # last night's suggestions: "sujhaav 2 karo"
-import speak  # the natural Hindi voice, for the HUD
+import speak, voice  # the natural Hindi voice, for the HUD; the listener that hears "Hey Shani"
 import netsafe, traces  # rate limit per client; how each request went
 
 HERE = pathlib.Path(__file__).parent
 WORKDIR = os.environ.get("SHANI_WORKDIR", r"C:\Users\DELL\project")  # sees all projects
 TOKEN = config.secret("SHANI_TOKEN") or exit("Set SHANI_TOKEN first (Credential Manager service 'shani', or env)")
-DATA = HERE / "data"  # runtime files only (gitignored): audit log, MCP config, the built APK
+DATA = config.DATA  # runtime files only (gitignored): audit log, MCP config, the built APK
 DATA.mkdir(exist_ok=True)
 LOG = DATA / "audit.log"
 CFG = runtime.write(DATA)  # guard settings, MCP configs and Shani's system prompt, shared with Telegram/Remote Control
@@ -67,6 +67,10 @@ def trusted(request):  # this laptop or Tailscale: see the module docstring
     return any(ipaddress.ip_address(request.client.host) in n for n in TRUSTED)
 
 
+def here(request):  # this laptop itself: only it can say what its microphone and speaker do
+    return ipaddress.ip_address(request.client.host).is_loopback
+
+
 def kill(p):  # the whole tree: claude.cmd starts node, which starts the MCP servers
     subprocess.run(["taskkill", "/T", "/F", "/PID", str(p.pid)], capture_output=True)
 
@@ -74,6 +78,7 @@ def kill(p):  # the whole tree: claude.cmd starts node, which starts the MCP ser
 class Ask(BaseModel):
     text: str
     new: bool = False  # new=True starts a fresh conversation
+    locked: bool = False  # said into the microphone while the laptop is locked: anyone could be standing there
 
 
 NO_CACHE = {"Cache-Control": "no-cache"}  # browsers must re-check, or an updated UI shows the old copy
@@ -95,6 +100,8 @@ def _cmd(full: bool) -> list[str]:
         cmd += ["--permission-mode", "auto"]
         if os.environ.get("SHANI_CHROME", "1") == "1":
             cmd.append("--chrome")  # Claude in Chrome: your real Chrome with your sign-ins (guarded like every tool)
+        if os.environ.get("SHANI_ALL_MCP") != "1":  # his other 35 MCP servers made the first answer take 14 s instead of 5
+            cmd.append("--strict-mcp-config")
         # links + system (+ windows-mcp); last, because the flags are variadic
         return cmd + ["--mcp-config", str(MCP_FULL), "--allowedTools", "mcp__links", "mcp__system", "mcp__chores", "mcp__vault", "mcp__sandbox", "WebSearch"]
     # allow-lists, not the user's settings: no shell, no files, none of the user's other MCP servers
@@ -130,6 +137,12 @@ if os.environ.get("SHANI_CHORES", "1") == "1":
     atexit.register(CHORES.stop)
 
 
+EARS = voice.Keeper(DATA, TOKEN)  # "Hey Shani" on the laptop, for as long as this server runs
+if os.environ.get("SHANI_LISTEN", "1") == "1":
+    EARS.start()
+HUD = {"mic": 0.0, "talk": 0.0}  # when an open HUD last said that it listens itself; until when it talked
+
+
 def _brain(q: "Ask", request: Request) -> tuple[str, Brain]:
     mode = "full" if trusted(request) else "limited"
     if proposals.PICK.match(hindi.roman(q.text)):  # "sujhaav 2 karo": that suggestion becomes the request (laptop/Tailscale only)
@@ -158,20 +171,26 @@ REPLIES = {"timeout": "Bahut time lag gaya, kaam rok diya.", "stopped": "Theek h
 
 
 ALARM_OFF = re.compile(r"^(alarm )?(ko )?(band|off|roko)( karo| kar do| do)?$")  # only while one is ringing
+LISTEN = re.compile(r"^((hey )?shani )?(sunna|mic) ((?P<off>band|off)|chalu|on|start)( karo| kar do)?$")
 BRIEF_ASK = re.compile(r"\b(brief|briefing)\b.*\b(sunao|batao|padho|dikhao)\b|\b(aaj ka|morning|subah ka) brief\b", re.I)
+HARMLESS = ("volume", "media", "brightness", "tell")  # with an alarm, a reminder: all that a locked laptop does by voice
 
 
 def _fast(q: "Ask", request: Request) -> str | None:
-    """Volume, apps, folders, settings, media, lock, "brief sunao": done at once without the model, only from laptop/Tailscale."""
+    """Volume, apps, folders, settings, media, lock, "brief sunao": done at once without the model, only from laptop/Tailscale.
+    Never None for q.locked, so nothing said to a locked laptop gets any further."""
     if not trusted(request):
         return None
-    if BRIEF_ASK.search(hindi.roman(q.text)):
+    if not q.locked and BRIEF_ASK.search(hindi.roman(q.text)):
         reply = brief.today(DATA, pathlib.Path(WORKDIR))
         savings.record(DATA, "fast")
         _log("full", request.client.host, q.text, reply)
         return reply
     if ALARM_OFF.match(hindi.roman(q.text)) and chores.hush():
         return "Theek hai, band."
+    if not q.locked and (m := LISTEN.match(hindi.roman(q.text))):
+        EARS.turn(not m["off"])
+        return "Theek hai, ab nahi sunungi. Wapas chalu karna ho to HUD me likho: sunna chalu karo." if m["off"] else "Theek hai, ab Hey Shani bolo."
     now = datetime.datetime.now()
     if hit := remind.parse(q.text, now):
         chores.remind(CHORES.db, *hit)
@@ -179,7 +198,10 @@ def _fast(q: "Ask", request: Request) -> str | None:
         reply = f"Theek hai, {remind.when_said(hit[0], now)} " + (f"yaad dila dungi: {hit[1]}" if not hit[1].endswith(".") else "bata dungi.")
         _log("full", request.client.host, q.text, reply)
         return reply
-    if not (a := system.match(q.text, mine=True, apps=APPS)):
+    a = system.match(q.text, mine=True, apps=APPS)
+    if q.locked and not (a and a.kind in HARMLESS):
+        return "Laptop lock hai. Pehle kholo, phir bolo."
+    if not a:
         return None
     reply = system.run(a, WORKDIR)
     savings.record(DATA, "fast")
@@ -410,6 +432,24 @@ async def speak_text(q: Say, x_token: str = Header(None)):
         raise HTTPException(503, f"awaaz nahi bani ({type(e).__name__})") from e
 
 
+@app.get("/voice")
+def voice_state(request: Request, x_token: str = Header(None), wake: int = 0, hush: int = 0, talk: int | None = None):
+    """Is "Hey Shani" on, what it is doing, whether an open HUD listens itself (then the laptop's ears stay quiet), and how many
+    seconds ago the server ("spoke") and an open HUD ("page") last talked: what the microphone got then may be her own voice.
+    wake=1: she was just called, so the brain gets ready while he is still talking. hush=1 ends what the server is saying.
+    talk: a HUD on this laptop or his phone starts to say a sentence (1) or has stopped (0)."""
+    auth(x_token)
+    if talk is not None and trusted(request):
+        HUD["talk"] = time.time() + (60 if talk else 0)  # if the page dies in the middle, that ends by itself
+    now = {"on": EARS.on(), "state": EARS.state(), "hud": time.time() - HUD["mic"] < 75,  # Chrome lets a hidden tab report once a minute
+           "spoke": round(min(999.0, chores.spoke()), 2), "page": round(min(999.0, max(0.0, time.time() - HUD["talk"])), 2)}
+    if hush and here(request):
+        chores.hush()
+    if wake and trusted(request):
+        threading.Thread(target=BRAINS["full"].warm, daemon=True).start()
+    return now
+
+
 @app.get("/usage")
 def claude_usage(x_token: str = Header(None)):
     """Claude limits per account for the HUD (5-hour and weekly %, resets, today's tokens)."""
@@ -450,9 +490,11 @@ NIFTY = {"at": 0.0, "data": None}  # the ticker is fetched at most once a minute
 
 
 @app.get("/stats")
-def stats(request: Request, x_token: str = Header(None)):
-    """Live telemetry for the HUD panels."""
+def stats(request: Request, x_token: str = Header(None), mic: int | None = None):
+    """Live telemetry for the HUD panels. mic: a HUD on this laptop listens by itself now (1) or just stopped (0)."""
     auth(x_token)
+    if mic is not None and here(request):
+        HUD["mic"] = time.time() if mic else 0.0
     if time.time() - NIFTY["at"] > 60:
         NIFTY["at"] = time.time()
         try:

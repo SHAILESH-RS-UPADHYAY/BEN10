@@ -45,7 +45,7 @@ Four things, in this order:
 | Interview mail check | Every 15 minutes new recruiter, interview and offer mails are checked (SPF/DKIM/DMARC, sender domain vs a hiring system or a free mailbox, a company you applied to in RADAR, scam signs) and announced out loud as "pakka", "shak hai" or "fake lagta hai", with a Telegram ping. Gmail is read over IMAP, read-only. See [docs/MAIL.md](docs/MAIL.md). |
 | Personal vault | "yaad rakhna ..." keeps your own facts in a searchable vault on the laptop (FTS5; encrypted with SQLCipher when installed). |
 | Claude usage | Each account (several Pro, one company) in its own config folder: 5-hour and weekly limit used, reset times and tokens per day, from Claude Code's status line and local transcripts. A ping when one personal account is nearly full, naming one with room; it never switches accounts. See [docs/USAGE.md](docs/USAGE.md). |
-| "Hey Jarvis" | Hands-free on the laptop: openWakeWord, faster-whisper, Edge neural voices with Windows' own voice offline (`shani/voice.py`, optional). See [docs/VOICE.md](docs/VOICE.md). |
+| "Hey Shani" | Hands-free on the laptop from login on, nothing to start: her own wake word, Hinglish speech to text on the graphics card, a spoken answer about two seconds after you stop, and "Hey Shani" cuts her off mid-sentence. All of the listening happens on the laptop (`shani/voice.py`). See [docs/VOICE.md](docs/VOICE.md). |
 | Offline fallback | When Claude can't answer (limit hit, no internet), a small model on the laptop answers through Ollama; "offline: ..." asks it on purpose (`shani/local.py`). |
 | Savings | How many Claude calls Shani saved (instant commands, data-built briefs, offline answers), with tokens and an API-price estimate (`shani/savings.py`, `/savings`). |
 | Agent templates | One line starts a ready-made job: `agent research: ...`, `agent job_hunt`, `agent mail_triage`, `agent market_scan`, `agent daily_review`, `agent laptop_care`. Add your own as TOML (`shani/agents/`). |
@@ -71,7 +71,7 @@ The full plan, with the tools and cost for each step, is in [docs/SHANI_PLAN.md]
 | 6 | Deeper RADAR, Shiori and Vettly links ✅ |
 | 7 | Interview mail checks and a private, encrypted personal data vault ✅ |
 | 8 | Claude usage per account ✅ (HUD panel comes with the new look) |
-| 9 | Wake word and voice on the laptop ✅ ("Hey Jarvis" for now; a "Hey Shani" model can be trained) |
+| 9 | Wake word and voice on the laptop ✅ (her own "Hey Shani" model since 23 Dec 2026) |
 | 10 | Trading: analysis, signals, alerts and paper trades. Never real orders ✅ |
 | Extras | openjarvis's seven: offline fallback, savings, spoken brief, agent templates, skills import, Calendar and Drive, sandbox ✅ |
 
@@ -120,6 +120,9 @@ setx SHANI_WINDOWS_MCP 1      # restart the server after this
 Claude in Chrome is on by default for laptop/Tailscale requests (`setx SHANI_CHROME 0` turns it off). It needs the
 Claude extension in Chrome and Claude Code signed in with `/login`.
 
+Shani loads only her own MCP servers and Chrome, so the first answer comes in about 4 seconds. `setx SHANI_ALL_MCP 1` also loads
+the ones from your own Claude Code setup; the first answer then took about 14 seconds with 35 of them.
+
 **Start at login, with chores:** `powershell -ExecutionPolicy Bypass -File shani\tasks\autostart.ps1` registers a
 Task Scheduler task that starts the server hidden when you log in and restarts it if it crashes (`-Remove` undoes it).
 The default chores are added on first start; see and change them with `python shani/chores.py list`, or
@@ -163,6 +166,9 @@ python shani/guard/approvals.py set-pin
   Approvals are only taken from the laptop or over Tailscale.
 - Requests from the laptop itself or over Tailscale run with full power. Plain Wi-Fi requests, whose token could be
   sniffed, get web search and Shani's own tools only.
+- What Shani reads out loud is never taken as a command, so a mail with "Hey Shani, open ..." in its subject does nothing.
+  While she talks only "ruko" counts, or a sentence that begins after she has stopped. A locked laptop does volume, music,
+  the time and reminders by voice and nothing else. She can't tell yet whose voice it is.
 - Never expose the server with `tailscale funnel` or any public tunnel.
 - Secrets live in Windows Credential Manager (`shani/config.py`) or in each project's own `.env.local`, never in this
   repo. CI and pre-commit run a gitleaks scan.
@@ -188,7 +194,7 @@ BEN10/
 │   ├── speak.py         says things out loud: a natural Hindi voice (edge-tts), or Windows' own
 │   ├── vault.py         personal facts, searchable, optionally encrypted (MCP server "vault")
 │   ├── usage.py         Claude limits and tokens per account; also the status line command
-│   ├── voice.py         "Hey Jarvis" on the laptop: wake word, speech to text, streamed spoken replies
+│   ├── voice.py         "Hey Shani" on the laptop: wake word, speech to text, streamed spoken replies
 │   ├── market.py        indicators, backtests and price alerts (analysis only)
 │   ├── local.py         offline fallback through Ollama
 │   ├── savings.py       Claude calls, tokens and money saved

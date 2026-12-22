@@ -1,6 +1,10 @@
-# Optional: "Hey Jarvis" on the laptop (shani/voice.py). pip install -r shani/requirements-voice.txt
+# "Hey Shani" on the laptop (shani/voice.py), in its own .venv: docs/VOICE.md > Laptop pe lagana
 openwakeword>=0.6
 faster-whisper>=1.2
 sounddevice>=0.5
 numpy>=2.3
 edge-tts>=7.2
+httpx>=0.28
+# for an NVIDIA card; without one they only take space
+nvidia-cublas-cu12
+nvidia-cudnn-cu12>=9

@@ -3,6 +3,7 @@ shani/data/
 
 # Python
 __pycache__/
+.venv/
 
 # Phone app build output (rebuilt by npm run sync)
 shani/app/node_modules/

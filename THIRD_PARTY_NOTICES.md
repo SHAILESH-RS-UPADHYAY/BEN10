@@ -20,3 +20,17 @@ Files planned for later phases (scheduler, memory extractor, Gmail sync, hybrid 
 
 Unless the license requires otherwise, OpenJarvis is distributed on an "AS IS" basis, without warranties or
 conditions of any kind.
+
+## "Hey Shani" wake word model
+
+`shani/models/hey_shani.onnx` was trained for this project. Part of its training data allows non-commercial use only, so the
+model file is shared under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) and must not go into anything that is sold.
+
+| Data | Used for | Licence |
+|---|---|---|
+| [openWakeWord](https://github.com/dscripka/openWakeWord) feature models and [feature sets](https://huggingface.co/datasets/davidscripka/openwakeword_features) | input features, sounds she must ignore, tuning | code Apache-2.0, models and features CC BY-NC-SA 4.0 |
+| [Piper voices](https://huggingface.co/rhasspy/piper-voices) | the spoken phrase and words that sound like it | differs per voice; `hi_IN-pratham` and `hi_IN-priyamvada` are CC BY-NC-SA 4.0 |
+| [FLEURS](https://huggingface.co/datasets/google/fleurs), Hindi part | speech she must ignore, test | CC BY 4.0 |
+| [SLR103](https://www.openslr.org/103/), MUCS 2021 | speech she must ignore, tuning | a Microsoft Research Open Data licence; the page it links to no longer opens |
+| [SLR28](https://www.openslr.org/28/) | room echo and noise | Apache-2.0 |
+| [SLR104](https://www.openslr.org/104/) | test only | CC BY-SA 4.0 |

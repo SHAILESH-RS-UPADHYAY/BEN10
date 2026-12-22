@@ -21,6 +21,7 @@ Saved to data/briefs/YYYY-MM-DD.md. Say "brief sunao" on the HUD to hear it.
 import datetime
 import pathlib
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 
 DAYS = ["Somvaar", "Mangalvaar", "Budhvaar", "Guruvaar", "Shukravaar", "Shanivaar", "Ravivaar"]
 
@@ -143,12 +144,13 @@ def build(ctx) -> str:
     lines = [f"Good morning Shailesh. Aaj {DAYS[now.weekday()]}, {now:%d %b}."]
     if now.hour >= 12:
         lines[0] = f"Aaj ka brief der se (laptop band tha). {DAYS[now.weekday()]}, {now:%d %b}."
-    for _name, fn in SECTIONS:
+    def part(section):
         try:
-            if line := fn(now):
-                lines.append(line)
+            return section[1](now)
         except Exception:  # Shiori signed out, Radar down, no network: skip that part
-            continue
+            return None
+    with ThreadPoolExecutor(len(SECTIONS)) as pool:  # most of them wait for the network
+        lines += filter(None, pool.map(part, SECTIONS))
     if held := chores.take_held(ctx.data):
         lines.append("Raat ki khabar: " + " | ".join(h["text"][:120] for h in held[-5:]))
     for check in (chores.check_disk, chores.check_battery):

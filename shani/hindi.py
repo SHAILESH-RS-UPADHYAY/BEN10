@@ -13,7 +13,7 @@ import unicodedata
 _LINES = """
 kholo खोलो खोल खोलिए खोलना खोलकर
 open ओपन ओपेन
-chalao चलाओ चला चलाना चलाइए
+chalao चलाओ चला चलाना चलाइए chala chalana
 start स्टार्ट
 launch लॉन्च
 dikhao दिखाओ दिखा दिखाना
@@ -36,6 +36,7 @@ badhao बढ़ाओ बढ़ा बढ़ाना
 cancel कैंसिल
 hatao हटाओ हटा
 kam कम
+kaam काम
 ghatao घटाओ घटा
 tez तेज़ तेज
 dheere धीरे धीमी धीमा
@@ -122,7 +123,7 @@ whatsapp व्हाट्सएप व्हाट्सऐप वॉट्स
 maps मैप्स मैप
 drive ड्राइव
 radar रडार राडार रेडार
-shiori शिओरी शियोरी
+shiori शिओरी शियोरी shori
 diary डायरी
 offline ऑफलाइन
 vettly वेटली
@@ -160,7 +161,7 @@ date डेट तारीख
 din दिन
 baje बजे
 baj बज
-kitne कितने कितनी कितना
+kitne कितने कितनी कितना kitni kitna
 kya क्या
 kaun कौन
 kaunsa कौनसा
@@ -201,6 +202,13 @@ bees बीस
 tees तीस
 chalis चालीस
 pachas पचास
+pachees पच्चीस पचीस pachchis
+paintalis पैंतालीस पैंतालिस
+saath साठ
+sattar सत्तर
+assi अस्सी
+nabbe नब्बे
+sau सौ
 apply अप्लाई अप्लाइ
 interview इंटरव्यू
 aaye आए आये आया आयी आई
@@ -218,10 +226,20 @@ shani शनि शनी शानी
 hey हे हाय
 zara ज़रा जरा
 please प्लीज़ प्लीज
+chai चाय
+sunna सुनना
+mic माइक माइक्रोफोन
 """
 
 NUMBERS = {"aadhe": .5, "ek": 1, "do": 2, "teen": 3, "char": 4, "chaar": 4, "paanch": 5, "panch": 5, "chhe": 6, "saat": 7, "aath": 8,
-           "nau": 9, "das": 10, "gyarah": 11, "barah": 12, "pandrah": 15, "bees": 20, "tees": 30, "chalis": 40, "pachas": 50}
+           "nau": 9, "das": 10, "gyarah": 11, "barah": 12, "pandrah": 15, "bees": 20, "tees": 30, "chalis": 40, "pachas": 50,
+           "pachees": 25, "paintalis": 45, "saath": 60, "sattar": 70, "assi": 80, "nabbe": 90, "sau": 100}
+
+
+def _spelt(w: str) -> str:
+    """One spelling for the many in Roman letters: aavaaz, awaz and awaaz; sunaav and sunao; chaay and chai."""
+    w = re.sub("aav$", "ao", w).replace("ee", "i").replace("oo", "u").translate(str.maketrans("wy", "vi"))
+    return re.sub(r"(.)\1+", r"\1", w)
 
 
 def _key(w: str) -> str:
@@ -230,7 +248,8 @@ def _key(w: str) -> str:
     return w.translate(str.maketrans("ॉँीूईऊ", "ांिुइउ"))
 
 
-WORDS = {_key(w): line.split()[0] for line in _LINES.strip().splitlines() for w in line.split()[1:]}
+WORDS = {_key(w): line.split()[0] for line in _LINES.strip().splitlines() for w in line.split()}
+ROMAN = {_spelt(w): line.split()[0] for line in reversed(_LINES.strip().splitlines()) for w in line.split() if w.isascii()}
 
 
 def words(text: str) -> list[str]:
@@ -240,7 +259,7 @@ def words(text: str) -> list[str]:
 
 def roman(text: str) -> str:
     """Lower-case Roman words for matching, one for each of words(text)."""
-    return " ".join(WORDS.get(_key(w), w) for w in words(text.lower()))
+    return " ".join(WORDS.get(_key(w)) or ROMAN.get(_spelt(w), w) for w in words(text.lower()))
 
 
 def own(text: str, start: int, end: int) -> str:

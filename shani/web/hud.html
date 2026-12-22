@@ -410,10 +410,11 @@ function browserSay(text, then, onLaptop){   // onLaptop: only a voice that does
   u.onerror = e => { next(); if (!/interrupted|canceled/.test(e.error)) voiceFail(e.error) };
   speechSynthesis.speak(u);
 }
+const talks = on => call("/voice?talk=" + on, { keepalive: true }).catch(() => {});   // "Hey Shani" on the laptop must not obey what this page reads out
 function nextLine(){
   const t = talk.shift();
-  if (t === undefined){ talking = false; if (state === "speaking") setState(rest()); return; }
-  talking = true; setState("speaking"); speakOne(t, nextLine);
+  if (t === undefined){ talking = false; talks(0); if (state === "speaking") setState(rest()); return; }
+  talking = true; talks(1); setState("speaking"); speakOne(t, nextLine);
 }
 function say(text){   // adds to what is being said
   text.split("\n").forEach((line, i) => {
@@ -424,7 +425,7 @@ function say(text){   // adds to what is being said
   if (!talking && talk.length) nextLine();
 }
 function speak(text){ hush(); say(text) }                                                   // replaces it
-function hush(){ talk = []; talking = false; priv = false; turn++; audio.pause(); native ? TTS.stop().catch(() => {}) : speechSynthesis.cancel() }
+function hush(){ if (talking) talks(0); talk = []; talking = false; priv = false; turn++; audio.pause(); native ? TTS.stop().catch(() => {}) : speechSynthesis.cancel() }
 
 // The reply streams from /ask/stream: the log fills in as it comes and each finished sentence is spoken at once.
 // If streaming isn't there (an older server), the old one-shot /ask is used.
@@ -478,10 +479,11 @@ async function askOnce(body){
 }
 function stop(){ hush(); call("/stop", { method: "POST" }).catch(() => {}); log("sys", "STOP — sab rok diya."); setState(rest()) }
 // "stop" alone stops everything; otherwise a line with the wake word (or anything said after a tap) is a command.
-function heard(said, direct){
+async function heard(said, direct){
   if (STOP.test(said)) return stop();
   if (state === "thinking" || state === "speaking") return;   // never take Shani's own voice as a command
   if (!direct && !WAKE.test(said)) return;
+  if (!direct && await call("/voice").then(r => r.json()).then(v => Math.min(v.spoke, v.page) < 2, () => false)) return;   // nor what it has just read out: Chrome's text comes a second late
   const cmd = said.replace(direct ? CALLED : WAKE, "").replace(/^[\s,]+/, "");
   cmd ? ask(cmd) : speak("Haan boliye");
 }
@@ -512,6 +514,7 @@ $("#reactor").onclick = () => {
   if (!rec) return log("sys", "Is browser me voice nahi hai — Chrome use karo.");
   wake = !wake;
   try { wake ? rec.start() : rec.stop() } catch {}
+  wake ? poll() : micOff();
   if (state === "idle" || state === "armed") setState(rest());
   $("#hint").textContent = wake ? "sun raha hoon — \"Shani …\" bolo" : "reactor dabao, phir \"Shani …\" bolo";
 };
@@ -569,13 +572,15 @@ function showMode(mode){
 }
 async function poll(){
   clearTimeout(poll.t);
-  if (token && !document.hidden){
-    try { renderStats(await (await call("/stats")).json()) }
+  if (token && (wake || !document.hidden)){   // mic=1: this page listens itself, so the laptop's own "Hey Shani" stays quiet
+    try { renderStats(await (await call(wake ? "/stats?mic=1" : "/stats")).json()) }
     catch(e){ if (e.message !== "token"){ $("#link").textContent = "LINK LOST"; $("#link").className = "chip bad" } }
   }
   poll.t = setTimeout(poll, 4000);
 }
 document.addEventListener("visibilitychange", () => { if (!document.hidden) poll() });
+const micOff = () => call("/stats?mic=0", { keepalive: true }).catch(() => {});
+addEventListener("pagehide", () => { if (wake) micOff(); if (talking) talks(0) });
 function tickClock(){
   const d = new Date();
   $("#clock").textContent = d.toLocaleTimeString("en-GB");

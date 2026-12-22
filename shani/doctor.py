@@ -19,6 +19,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).parent))
 import config  # noqa: E402
 import local  # noqa: E402
 import sources  # noqa: E402
+import voice  # noqa: E402
 
 REPO = config.HERE.parent
 SECRETS = {  # name -> (what it is for, where the steps are)
@@ -30,7 +31,6 @@ SECRETS = {  # name -> (what it is for, where the steps are)
     "GMAIL_APP_PASSWORD": ("mail check ka app password", "docs/MAIL.md"),
 }
 PLAIN = {"RADAR_URL", "GMAIL_USER"}  # not secret: typed with input(), so a typo shows on screen
-VOICE = ("openwakeword", "faster_whisper", "sounddevice", "numpy", "edge_tts")
 
 
 def save_cmd(name: str) -> str:
@@ -152,11 +152,18 @@ def check_windows_mcp(which=shutil.which) -> dict:
     return row("Windows-MCP", "missing", "uv nahi mila", "winget install astral-sh.uv")
 
 
-def check_voice(find=importlib.util.find_spec) -> dict:
-    gone = [m for m in VOICE if find(m) is None]
-    if not gone:
-        return row("voice packages", "ok")
-    return row("voice packages", "missing", ", ".join(gone), "pip install -r shani/requirements-voice.txt")
+def check_voice(data: pathlib.Path, python: pathlib.Path = voice.PYTHON, big: pathlib.Path = voice.BIG) -> dict:
+    """"Hey Shani": its own .venv, the Hinglish model, and what the running listener last said."""
+    if not python.exists():
+        return row("Hey Shani", "missing", "voice ka .venv nahi bana", "docs/VOICE.md > Laptop pe lagana")
+    if (data / "voice.off").exists():
+        return row("Hey Shani", "ok", "band rakha hai; HUD me likho: sunna chalu karo")
+    model = "bada Hinglish model" if big.is_dir() else "chhota model (bada: docs/VOICE.md)"
+    log = data / "voice.log"
+    said = log.read_text(encoding="utf-8", errors="replace").splitlines() if log.exists() else []
+    if said and said[-1].startswith("Package nahi hai"):
+        return row("Hey Shani", "missing", said[-1].split(".")[0], "docs/VOICE.md > Laptop pe lagana")
+    return row("Hey Shani", "ok", f"{model}; {voice.last_state(said) or 'server chalu hote hi sunna shuru karegi'}")
 
 
 def startup_dir() -> pathlib.Path:
@@ -222,7 +229,7 @@ def check_radar(secret=config.secret, get=http_get) -> dict:
 
 def checks(data: pathlib.Path = config.DATA) -> list[dict]:
     return [check_keyring(), *check_secrets(), check_pin(data), check_server(), check_claude(), check_ollama(),
-            check_docker(), check_drive(), check_windows_mcp(), check_voice(), check_autostart(), check_precommit(),
+            check_docker(), check_drive(), check_windows_mcp(), check_voice(data), check_autostart(), check_precommit(),
             check_tailscale(), check_shiori(data), check_radar()]
 
 

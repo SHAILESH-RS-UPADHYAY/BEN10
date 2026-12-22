@@ -35,6 +35,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -347,10 +348,6 @@ def check_mail(ctx: Ctx, fetch=None, speak=None) -> tuple[str, bool]:
     user, pw = config.secret("GMAIL_USER"), config.secret("GMAIL_APP_PASSWORD")
     if not (user and pw):
         return "Mail: Gmail abhi juda nahi (docs/MAIL.md)", False
-    if speak is None:
-        import speak as speech
-
-        speak = speech.say
     db = ctx.data / "mail.db"
     first = mailcheck.last_uid(db) == 0
     news = []
@@ -364,7 +361,7 @@ def check_mail(ctx: Ctx, fetch=None, speak=None) -> tuple[str, bool]:
         return "Mail: koi naya job mail nahi", False
     lines = [mailcheck.say_line(c) for c in news]
     if not quiet(ctx.now):
-        speak(" ".join(lines))
+        (speak or aloud)("\n".join(lines))
     return "\n".join(lines), True
 
 
@@ -410,6 +407,7 @@ def check_proposals(ctx: Ctx) -> tuple[str, bool]:
 
 
 _hush, _ringing, _mouth = threading.Event(), threading.Event(), threading.Lock()  # one voice at a time
+_last = [float("-inf")]  # when it ended
 
 
 def _sound(name: str) -> bool:
@@ -431,7 +429,9 @@ def _sound(name: str) -> bool:
 
 
 def aloud(text: str, sound: str = "", times: int = 1) -> None:
-    """Speak on the laptop without waiting, line by line, so only the job mail line falls back to Windows' own voice."""
+    """Speak on the laptop without waiting, line by line, so only the job mail line falls back to Windows' own voice.
+    Whatever is said out loud apart from an answer goes through here in the server, so spoke() is right and "Hey Shani" doesn't
+    obey a mail she reads."""
     import voice
 
     def go():
@@ -445,11 +445,17 @@ def aloud(text: str, sound: str = "", times: int = 1) -> None:
                     for line in text.splitlines():
                         if _hush.is_set():
                             return
-                        voice.say(line)
+                        voice.say(line, _hush)
             finally:
+                _last[0] = time.monotonic()
                 _ringing.clear()
 
     threading.Thread(target=go, daemon=True).start()
+
+
+def spoke() -> float:
+    """Seconds since the server last said something out loud, 0 while it does."""
+    return 0.0 if _ringing.is_set() else time.monotonic() - _last[0]
 
 
 def hush() -> bool:
@@ -644,6 +650,7 @@ def _cli(argv: list[str]) -> int:
         if not ch:
             print("no such chore")
             return 1
+        _mouth.acquire()  # shown here, not spoken: only the server talks, so that it knows when it did
         print(Runner(DATA, workdir).run_one(ch, scheduled=False))
     elif cmd == "history":
         for r in recent_runs(db):
