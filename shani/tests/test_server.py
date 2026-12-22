@@ -46,6 +46,7 @@ def server(tmp_path_factory):
         assert server.DATA == config.DATA and runtime  # nothing here touches the real one
         m.setattr(system, "run", lambda a, workdir="": f"[{a.kind}]")
         m.setattr(server.brief, "today", lambda *a: "[brief]")
+        m.setattr(server.links, "chart", lambda *a: [{"regularMarketPrice": 1.0}])  # no network
         yield server
     sys.modules.pop("server", None)
 

@@ -502,7 +502,7 @@ def stats(request: Request, x_token: str = Header(None), mic: int | None = None)
             NIFTY["data"] = {"price": m["regularMarketPrice"], "change_pct": round(m.get("regularMarketChangePercent") or 0, 2)}
         except Exception:
             pass  # keep the last value; tried again in a minute
-    b, d = psutil.sensors_battery(), psutil.disk_usage(os.path.splitdrive(WORKDIR)[0] + "\\")
+    b, d = psutil.sensors_battery(), psutil.disk_usage(pathlib.Path(WORKDIR).anchor or "/")
     return {"cpu": psutil.cpu_percent(), "ram": psutil.virtual_memory().percent,
             "battery": b and round(b.percent), "plugged": b and b.power_plugged,
             "disk_free_gb": round(d.free / 1e9), "disk_total_gb": round(d.total / 1e9),
