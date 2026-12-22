@@ -10,7 +10,7 @@ import psutil
 from fastapi import FastAPI, Header, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, Response, StreamingResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from PIL import ImageGrab
 
 from brain import Brain  # the one live Claude Code session per mode
@@ -25,6 +25,7 @@ import chores, brief  # background chores and the morning brief
 import local, savings  # the laptop's own model when Claude can't answer; what that saved
 import agents  # ready-made jobs: "agent research: ..."
 import proposals  # last night's suggestions: "sujhaav 2 karo"
+import speak  # the natural Hindi voice, for the HUD
 import netsafe, traces  # rate limit per client; how each request went
 
 HERE = pathlib.Path(__file__).parent
@@ -377,6 +378,22 @@ def doctor_report(request: Request, x_token: str = Header(None)):
 
     rows = doctor.checks(DATA)
     return {"checks": rows, "missing": sum(r["status"] == "missing" for r in rows)}
+
+
+class Say(BaseModel):
+    text: str = Field(min_length=1, max_length=5000)
+
+
+@app.post("/speak")
+async def speak_text(q: Say, x_token: str = Header(None)):
+    """One line as mp3 in Shani's own voice, so the HUD sounds the same in every browser."""
+    auth(x_token)
+    if speak.PRIVATE.search(q.text):
+        return Response(status_code=204)  # the HUD reads this one with a voice that lives on the laptop
+    try:
+        return Response(await speak.neural(q.text), media_type="audio/mpeg")
+    except Exception as e:  # offline, or edge-tts missing: the HUD falls back to the browser's voice
+        raise HTTPException(503, f"awaaz nahi bani ({type(e).__name__})") from e
 
 
 @app.get("/usage")

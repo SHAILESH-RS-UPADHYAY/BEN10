@@ -5,5 +5,6 @@ pydantic>=2.13
 psutil>=7.2
 pillow>=12.2
 httpx>=0.28
+edge-tts>=7.2  # Shani's natural Hindi voice: free, no key, needs internet
 mcp>=2.3,<3
 tzdata>=2025.2; sys_platform == "win32"  # Windows has no time zone database of its own (calendar TZIDs)

@@ -321,8 +321,12 @@ const store = {
 };
 let API = native ? store.get("shaniUrl") || "" : "";
 let token = store.get("shaniToken") || "";
-const WAKE = /\b(shani|shanni|shaani|शनि|ben ?10|बेन ?10)\b/i;
-const STOP = /^\s*((shani|शनि)[\s,]*)?(stop|ruk ja|ruko|chup|bas)\s*$/i;  // only when that is all that was said
+// Chrome hears in hi-IN and writes the name as शनि, सनी or "sunny". \b only knows a-z, so words get Unicode edges here.
+const HEY = "(?:(?:hey|hi|hello|हे|हाय|हेलो|हैलो|अरे|ए|ओ)[\\s,]+)?";
+const NAME = HEY + "(?:shani|shanni|shaani|shanny|शनि|शनी|शानी|शन्नी|ben ?10|बेन ?10|बेन टेन)";
+const CALLED = new RegExp(`(?<![\\p{L}\\p{M}])${NAME}(?![\\p{L}\\p{M}])`, "iu");
+const WAKE = new RegExp(`${CALLED.source}|^\\s*${HEY}(?:sunny|सनी|सन्नी)(?![\\p{L}\\p{M}])`, "iu");   // misheard names count only at the start of a spoken line
+const STOP = new RegExp(`^\\s*(?:${NAME}[\\s,]*)?(?:stop|ruk ja|ruko|chup|bas|स्टॉप|रुक जाओ|रुक जा|रुको|चुप|बस)[\\s.!।]*$`, "iu");  // only when that is all that was said
 
 // One word of state drives the reactor, the readout and which voice input is accepted.
 const LABEL = { idle: "STANDBY", armed: "AWAITING ‘SHANI’", listening: "LISTENING", thinking: "PROCESSING", speaking: "RESPONDING" };
@@ -350,19 +354,19 @@ async function call(path, opts = {}){
   const headers = { "X-Token": token };
   if (opts.body) headers["Content-Type"] = "application/json";
   const r = await fetch(API + path, { ...opts, headers });
-  if (r.status === 401){ token = ""; store.set("shaniToken"); setup("Token galat hai — dobara daalo."); throw Error("token"); }
+  if (r.status === 401){ token = ""; store.set("shaniToken"); setup(WRONG); throw Error("token"); }
   return r;
 }
 
-// ── voice: whatever was picked in the ⚙ panel; otherwise Emma (Edge), then softer fallbacks ──
-const VOICES = [/Emma.*Multilingual/i, /Swara.*Natural/i, /Neerja.*Natural/i, /Sonia.*Natural/i, /Google हिन्दी/i, /Google UK English Female/i, /Heera|Kalpana/i, /hi-IN|en-IN/];
+// ── voice: whatever was picked in the ⚙ panel; otherwise Swara from the laptop (/speak), then the browser's best Hindi ──
+const VOICES = [/Swara.*Natural/i, /Neerja.*Natural/i, /Sonia.*Natural/i, /Google हिन्दी/i, /Google UK English Female/i, /Heera|Kalpana/i, /hi-IN|en-IN/];
 let voices = [];   // [{ v, i }]: i is the index the phone's TTS plugin wants
 const voiceName = v => v.name.replace(/^(hi|en)-in-x-(\w+)-(local|network)$/i, (m, l, c, k) => (l.toLowerCase() === "hi" ? "Hindi" : "Indian English") + " · " + c + (k === "network" ? " · online" : ""));
 async function loadVoices(){
   const all = native ? (await TTS.getSupportedVoices().catch(() => ({ voices: [] }))).voices : speechSynthesis.getVoices();
   voices = all.map((v, i) => ({ v, i })).filter(({ v }) => /^(hi|en-IN)/i.test(v.lang) || /Multilingual|Sonia|Libby/i.test(v.name));
   const saved = store.get("shaniVoice");
-  $("#voice").replaceChildren(new Option(native ? "Phone ki default" : "Apne aap (Edge me Emma)", ""), ...voices.map(({ v }) => new Option(voiceName(v), v.name)));
+  $("#voice").replaceChildren(new Option(native ? "Phone ki default" : "Apne aap (Swara, Hindi)", ""), ...voices.map(({ v }) => new Option(voiceName(v), v.name)));
   $("#voice").value = voices.some(x => x.v.name === saved) ? saved : "";
 }
 function pickVoice(){
@@ -375,12 +379,31 @@ const voiceFail = why => { $("#setupMsg").textContent = "Ye awaaz nahi chali (" 
 if (!native) speechSynthesis.onvoiceschanged = loadVoices;
 loadVoices();
 // Spoken lines wait in a queue, so a streamed reply can start talking after its first sentence.
-let talk = [], talking = false;
-function speakOne(text, next){
+let talk = [], talking = false, turn = 0;   // turn changes on hush(), so a late sound file is dropped
+const PRIVATE = /\b(job|interview)[\s-]*mails?\b/i;   // same rule as speak.py: job mail is read only by a voice that lives on the laptop
+let priv = false;
+const audio = new Audio();
+const fetchLine = text => native || !token || store.get("shaniVoice") ? null   // made ahead, so there is no gap between sentences
+  : fetch(API + "/speak", { method: "POST", headers: { "X-Token": token, "Content-Type": "application/json" }, body: JSON.stringify({ text }) })
+      .then(r => r.status === 204 ? "private" : r.ok ? r.blob() : null).catch(() => null);
+async function speakOne({ text, sound }, next){
+  const mine = turn, blob = await sound;
+  if (mine !== turn) return;
+  if (!blob || blob === "private") return browserSay(text, next, !!blob);
+  const src = URL.createObjectURL(blob);
+  let over = false;
+  const end = then => { if (over) return; over = true; URL.revokeObjectURL(src); if (mine === turn) then() };
+  audio.src = src; audio.onended = () => end(next); audio.ontimeupdate = () => { kick = 1 };
+  audio.onerror = () => end(() => browserSay(text, next));
+  audio.play().catch(() => end(() => browserSay(text, next)));
+}
+function browserSay(text, then, onLaptop){   // onLaptop: only a voice that doesn't send the text anywhere
+  const mine = turn, next = () => { if (mine === turn) then() };   // a line that was replaced must not start the next one
   if (native){ const p = pickVoice(); TTS.speak(p ? { text, lang: p.v.lang, voice: p.i } : { text, lang: "hi-IN" }).catch(e => { voiceFail(e?.message || "error"); return TTS.speak({ text }) }).finally(next); return; }
   const u = new SpeechSynthesisUtterance(text);
   u.lang = "hi-IN";
-  const p = pickVoice();
+  const p = onLaptop ? { v: speechSynthesis.getVoices().find(v => v.localService && /^(hi|en-IN)/i.test(v.lang)) } : pickVoice();
+  if (onLaptop && !p.v) return next();   // it is on the screen anyway
   if (p){ u.voice = p.v; u.lang = p.v.lang }
   u.onboundary = () => { kick = 1 };   // every spoken word kicks the waveform
   u.onend = next;
@@ -392,9 +415,16 @@ function nextLine(){
   if (t === undefined){ talking = false; if (state === "speaking") setState(rest()); return; }
   talking = true; setState("speaking"); speakOne(t, nextLine);
 }
-function say(text){ if (text.trim()){ talk.push(text.trim()); if (!talking) nextLine() } }   // adds to what is being said
+function say(text){   // adds to what is being said
+  text.split("\n").forEach((line, i) => {
+    if (i) priv = false;                      // private lasts to the end of its line, also when that comes in pieces
+    priv ||= PRIVATE.test(line);
+    if (line = line.trim()) talk.push({ text: line, sound: priv ? "private" : fetchLine(line) });
+  });
+  if (!talking && talk.length) nextLine();
+}
 function speak(text){ hush(); say(text) }                                                   // replaces it
-function hush(){ talk = []; talking = false; native ? TTS.stop().catch(() => {}) : speechSynthesis.cancel() }
+function hush(){ talk = []; talking = false; priv = false; turn++; audio.pause(); native ? TTS.stop().catch(() => {}) : speechSynthesis.cancel() }
 
 // The reply streams from /ask/stream: the log fills in as it comes and each finished sentence is spoken at once.
 // If streaming isn't there (an older server), the old one-shot /ask is used.
@@ -452,7 +482,7 @@ function heard(said, direct){
   if (STOP.test(said)) return stop();
   if (state === "thinking" || state === "speaking") return;   // never take Shani's own voice as a command
   if (!direct && !WAKE.test(said)) return;
-  const cmd = said.replace(WAKE, "").replace(/^[\s,]+/, "");
+  const cmd = said.replace(direct ? CALLED : WAKE, "").replace(/^[\s,]+/, "");
   cmd ? ask(cmd) : speak("Haan boliye");
 }
 
@@ -463,6 +493,9 @@ if (!native && SR){
   rec = new SR(); rec.lang = "hi-IN"; rec.continuous = true; rec.interimResults = false;
   rec.onresult = e => heard(e.results[e.results.length - 1][0].transcript.trim());
   rec.onend = () => { if (wake) try { rec.start() } catch {} };
+  const WHY = { "not-allowed": "Mic ki ijazat nahi hai: address bar ke mic icon se Allow karo.", "service-not-allowed": "Is browser ne sunna roka hua hai. Chrome use karo.",
+    "audio-capture": "Mic nahi mila.", network: "Sunne ke liye internet chahiye (Chrome me chalta hai)." };
+  rec.onerror = e => { if (WHY[e.error] && wake){ $("#reactor").click(); log("sys", WHY[e.error]) } };
 }
 // Phone app: tap the reactor and say one line (Android's own recognizer).
 async function listenOnce(){
@@ -552,17 +585,23 @@ setInterval(tickClock, 1000); tickClock();
 function hostOf(){ try { return new URL(API || location.href).host || "—" } catch { return "—" } }
 
 // ── secure link: token (and, in the app, the laptop's address) without browser dialogs ──
+const COPY = "Laptop pe ben10 folder me chalao: python shani\\config.py token (copy ho jayega), phir yahan Ctrl+V.";
+const WRONG = "Ye token laptop wale se nahi mila." + (native ? "" : " " + COPY);
 function setup(msg){
-  $("#setupMsg").textContent = msg || (native ? "Laptop ka address aur Shani token daalo." : "Shani token daalo (laptop pe SHANI_TOKEN me hai).");
+  $("#setupMsg").textContent = msg || (native ? "Laptop ka address aur Shani token daalo." : "Shani token daalo. " + COPY);
   $("#addrRow").hidden = !native; $("#addr").value = API; $("#tok").value = "";
   $("#setup").hidden = false; loadVoices(); (native && !API ? $("#addr") : $("#tok")).focus();
 }
-$("#setupForm").onsubmit = e => {
+$("#setupForm").onsubmit = async e => {
   e.preventDefault();
   if (native){ API = $("#addr").value.trim().replace(/\/+$/, ""); if (API && !/^https?:\/\//.test(API)) API = "http://" + API }
-  const t = $("#tok").value.trim();
-  if (t) token = t;
-  if (!token || (native && !API)) return setup(native ? "Address aur token dono chahiye." : "Token chahiye.");
+  const t = $("#tok").value.trim() || token, say = m => { $("#setupMsg").textContent = m };
+  if (!t || (native && !API)) return setup(native ? "Address aur token dono chahiye." : "Token chahiye.");
+  say("Jaanch rahi hoon…");
+  const r = await fetch(API + "/approvals", { headers: { "X-Token": t } }).catch(() => null);   // the panel stays until the laptop says yes
+  if (!r) return say("Laptop se link nahi hua. Shani ka server chalu hai?");
+  if (!r.ok && r.status !== 403){ $("#tok").select(); return say(r.status === 401 ? WRONG : "Shani ka server theek jawab nahi de raha (" + r.status + ").") }   // 403: right token, plain Wi-Fi
+  token = t;
   store.set("shaniUrl", API); store.set("shaniToken", token);
   $("#setup").hidden = true; $("#host").textContent = hostOf(); poll();
 };

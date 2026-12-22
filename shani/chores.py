@@ -418,7 +418,8 @@ def check_brief(ctx: Ctx, speak=None) -> tuple[str, bool]:
         if speak is None:
             import voice
 
-            speak = lambda t: threading.Thread(target=voice.say, args=(t,), daemon=True).start()  # noqa: E731
+            # line by line, so only the job mail line falls back to Windows' own voice (speak.PRIVATE)
+            speak = lambda t: threading.Thread(target=lambda: [voice.say(x) for x in t.splitlines()], daemon=True).start()  # noqa: E731
         speak(text)
     return text, True
 

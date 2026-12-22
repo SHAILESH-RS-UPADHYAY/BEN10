@@ -1,12 +1,19 @@
 """Say something out loud on the laptop, in the background, with Windows' own voice (System.Speech). Free, offline.
-play() plays a sound file (voice.py uses it for Edge's neural voices).
+play() plays a sound file. neural() makes one with Microsoft's natural Hindi voice (edge-tts: free, no key, needs
+internet; the text goes to Microsoft). voice.py and the HUD use it.
 
 The text or file path goes in through an environment variable, never into the command line, so nothing in a mail
 subject can turn into a PowerShell command. On other systems, or if it fails, it quietly does nothing.
 """
 import os
+import re
 import subprocess
 import sys
+
+# Swara reads Roman Hinglish as clearly as Devanagari; the en-US multilingual voices don't (docs/VOICE.md has the test).
+VOICE = os.environ.get("SHANI_VOICE", "hi-IN-SwaraNeural")
+# Job mail stays on the laptop: from these words to the end of that line only Windows' own voice reads. Same rule in hud.html.
+PRIVATE = re.compile(r"\b(job|interview)[\s-]*mails?\b", re.I)
 
 SAY = ("Add-Type -AssemblyName System.Speech; $s = New-Object System.Speech.Synthesis.SpeechSynthesizer; "
        "$v = $s.GetInstalledVoices() | Where-Object { $_.VoiceInfo.Culture.Name -like 'en-IN*' } | Select-Object -First 1; "
@@ -33,6 +40,15 @@ def _ps(script: str, env: dict, wait: bool, run) -> bool:
 
 def say(text: str, run=None, wait: bool = False) -> bool:
     return bool(text.strip()) and _ps(SAY, {"SHANI_SAY": text[:600]}, wait, run)
+
+
+async def neural(text: str) -> bytes:
+    """The text as mp3. Raises for a private line, offline, or without edge-tts, so the caller can fall back."""
+    if PRIVATE.search(text):
+        raise PermissionError("this line stays on the laptop")
+    import edge_tts
+
+    return b"".join([c["data"] async for c in edge_tts.Communicate(text, VOICE).stream() if c["type"] == "audio"])
 
 
 def play(path, run=None, wait: bool = False) -> bool:

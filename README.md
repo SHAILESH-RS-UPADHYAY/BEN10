@@ -103,7 +103,7 @@ python shani/server.py
 
 (`$env:SHANI_TOKEN` works too if you skip `keyring`.)
 
-Open http://localhost:8010 and enter the token once in the ⚙ panel.
+Open http://localhost:8010 and enter the token once in the ⚙ panel (`python shani/config.py token` copies it without showing it).
 
 **Check the setup:** `python shani/doctor.py` lists every secret, tool and service Shani needs, says OK or MISSING for
 each, and gives the next command for a missing one. It only checks that a secret is there and never prints it. The
@@ -182,7 +182,7 @@ BEN10/
 │   ├── chores.py        background chores: scheduler, checks, CLI and MCP server
 │   ├── brief.py         the morning brief
 │   ├── mailcheck.py     interview mail check: real, doubtful or fake, from Gmail IMAP (read-only)
-│   ├── speak.py         says things out loud with Windows' own voice
+│   ├── speak.py         says things out loud: a natural Hindi voice (edge-tts), or Windows' own
 │   ├── vault.py         personal facts, searchable, optionally encrypted (MCP server "vault")
 │   ├── usage.py         Claude limits and tokens per account; also the status line command
 │   ├── voice.py         "Hey Jarvis" on the laptop: wake word, speech to text, streamed spoken replies

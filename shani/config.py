@@ -7,6 +7,8 @@ Secrets live in Windows Credential Manager (DPAPI, tied to your Windows login) u
 
 If the optional `keyring` package isn't installed, or the secret isn't there, an environment variable with
 the same name is used instead. Nothing secret is ever written into this repo.
+
+    python shani/config.py token     copies the HUD token, without showing it
 """
 import os
 import pathlib
@@ -36,3 +38,13 @@ def require(name: str) -> str:
     if not value:
         raise SystemExit(f"Set {name} first: Credential Manager (service 'shani') or an environment variable")
     return value
+
+
+if __name__ == "__main__":
+    import subprocess
+    import sys
+
+    if sys.argv[1:] != ["token"]:
+        raise SystemExit("python shani/config.py token")
+    subprocess.run(["clip"], input=require("SHANI_TOKEN"), text=True, check=True)
+    print("Token copy ho gaya. HUD ke TOKEN box me Ctrl+V karo.")

@@ -7,7 +7,7 @@ Everything here runs on the laptop and is free:
   wake word   openWakeWord, its ready-made "hey jarvis" model (code Apache-2.0; the ready models are for personal,
               non-commercial use). A "hey shani" model can be trained later and set with SHANI_WAKE_MODEL=path.onnx.
   speech in   faster-whisper (MIT), the "small" model on the CPU by default (SHANI_WHISPER=medium for better Hinglish).
-  speech out  Edge's neural voices through edge-tts (needs internet; SHANI_VOICE, default en-IN-NeerjaNeural),
+  speech out  Edge's neural voices through edge-tts (needs internet; SHANI_VOICE, default hi-IN-SwaraNeural),
               and Windows' own voice (speak.py) when that fails or you're offline.
 
 It sends what you said to Shani's server on this laptop (/ask/stream) and speaks each sentence as soon as it arrives.
@@ -69,7 +69,7 @@ def sentences(stream: Iterable[str]) -> Iterator[str]:
     for piece in stream:
         buf += piece
         while m := re.search(r"[.!?।]+[\"')\]]?\s+", buf):
-            yield buf[: m.end()].strip()
+            yield buf[: m.end()].strip(" ")  # a line break stays, handle() needs it
             buf = buf[m.end():]
     if buf.strip():
         yield buf.strip()
@@ -161,10 +161,8 @@ def say(text: str) -> None:
     try:
         import asyncio
 
-        import edge_tts
-
         f = pathlib.Path(tempfile.gettempdir()) / f"shani-say-{os.getpid()}.mp3"
-        asyncio.run(edge_tts.Communicate(text, os.environ.get("SHANI_VOICE", "en-IN-NeerjaNeural")).save(str(f)))
+        f.write_bytes(asyncio.run(speak.neural(text)))
         speak.play(f, wait=True)
     except Exception:
         speak.say(text, wait=True)
@@ -179,13 +177,16 @@ def beep() -> None:
         pass
 
 
-def handle(text: str, reply_stream=ask_stream, talk=say) -> str:
+def handle(text: str, reply_stream=ask_stream, talk=say, talk_private=lambda t: speak.say(t, wait=True)) -> str:
     if not text:
         return ""
     if STOP.match(text):
         return text
+    private = False
     for line in sentences(reply_stream(text)):
-        talk(line)
+        private = private or bool(speak.PRIVATE.search(line))  # and so is the rest of that line
+        (talk_private if private else talk)(line.strip())
+        private = private and not line.endswith("\n")
     return text
 
 

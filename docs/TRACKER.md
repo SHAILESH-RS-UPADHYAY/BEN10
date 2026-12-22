@@ -2,7 +2,7 @@
 
 Ye file batati hai ki Shani pe kya kaam ho chuka hai, kis commit me, aur aage kya karna hai. Kaam Claude Duet (claude.ai) me shuru hua. Agar laptop pe Claude Code se aage badhana ho, use pehle ye file, phir `CLAUDE.md` aur `docs/SHANI_PLAN.md` padhwao, aur bolo "Phase N se aage badho".
 
-**Abhi kahan:** Saare 11 phase (0 se 10), 7 extras aur Round 2 ho gaye. 21 Dec: setup check ban gaya (`python shani/doctor.py`) aur Radar token chal raha hai. Laptop pe 12 cheezein baaki hain, Shailesh ke saath ek ek command se ho rahi hain (neeche "Setup check"). Uske baad "Hey Shani" wake word, phir Life OS. Look baad me.
+**Abhi kahan:** Saare 11 phase (0 se 10), 7 extras aur Round 2 ho gaye. 21 Dec: setup check ban gaya (`python shani/doctor.py`). 23 Dec: HUD aur laptop dono Swara ki Hindi awaaz me bolte hain. Laptop pe 12 cheezein baaki hain, Shailesh ke saath ek ek command se ho rahi hain (neeche "Setup check"). Uske baad "Hey Shani" wake word, phir Life OS. Look baad me.
 
 ## Shailesh ke niyam (har phase me)
 
@@ -406,3 +406,32 @@ Laptop pe doctor ka nateeja (21 Dec):
 
 Commit: is entry wala hi (`git log --oneline -1 -- shani/doctor.py`).
 Kharcha: ₹0. Ruka hua: kuch nahi.
+
+### Awaaz: Swara har jagah (23 Dec 2026)
+
+Shailesh: "sahi aawaj proper hinglish me ya hindi me nhi bolti", aur "free wala hi chahiye".
+
+Research: Deepgram, Sarvam, ElevenLabs ke apne price page; IndicF5, Kokoro, Chatterbox, Svara, Pocket TTS Hindi ke model card; edge-tts ke docs.
+Phir laptop pe naapa: 4 voice, 2 lipi, 3 vaakya, whisper se wapas likhwa ke. Table `docs/VOICE.md` me.
+
+Kiya:
+- Wajah: HUD Edge me sabse pehle Emma (en-US) chunta tha, jo Roman Hinglish saaf nahi padhti. Chrome me natural Hindi voice hoti hi nahi.
+- `POST /speak` (token ke saath) vaakya ka mp3 deta hai, `speak.neural()` se. HUD agla vaakya pehle se mangwa leta hai, taaki beech me gap na aaye.
+- `voice.py` aur subah ka brief bhi Swara se. Job mail wali line ab har jagah (HUD, `voice.py`, brief) laptop ki apni voice padhti hai, us line
+  ke ant tak, taaki mail ki baat Microsoft tak na jaye. Niyam ek hi hai: `speak.PRIVATE`.
+- "Shani bola, kuch nahi suna" ki asli wajah HUD me thi: Chrome Hindi me "शनि" likhta hai aur HUD ka rule Hindi lipi pe match hi nahi karta tha
+  (JavaScript ka `\b` sirf a-z jaanta hai). Ab शनि, सनी, "hey sunny" sab chalte hain, aur रुको / चुप / बस bhi.
+- Mic band ho ya net na ho to HUD ab wajah likhta hai, pehle chupchaap koshish karta rehta tha.
+- Token wala panel ab tab tak khula rehta hai jab tak laptop token maan na le. `python shani/config.py token` sahi token copy kar deta hai,
+  bina dikhaye. Shani ka apna dimaag ye command nahi chala sakta (guard me never, red-team me case).
+- HUD ka look nahi badla, sirf ⚙ ki pehli line ka naam aur ye sandesh.
+
+Skills/MCP: Context7 (edge-tts), WebSearch aur web-fetch (voices ki research), Playwright (HUD me asli play, mute karke), code-review do baar
+(7 kamiyan mili, sab theek), token wale hisse ka security check, humanizer.
+
+Tests: `test_voice.py` me 3 naye, red-team me 3 naye case. Poora suite 181 pass, ruff saaf. Browser me dekha: do vaakya ek ke baad ek, STOP ke baad
+chup, `/speak` band ho to browser ki voice, chuni hui voice waisi hi. Token panel asli Chrome me chalu server (8010) ke saath: galat token pe
+wajah, sahi pe LINK SECURE, F5 ke baad bhi juda.
+
+Install: `edge-tts` (Shailesh ne haan kaha tha). Kharcha: ₹0.
+Laptop pe karna: server ek baar restart, tabhi `/speak` chalega. Tab tak HUD browser ki Hindi voice se kaam chalata hai.
