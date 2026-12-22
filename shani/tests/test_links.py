@@ -4,6 +4,7 @@ import pathlib
 import sys
 
 import httpx
+import pytest
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 
@@ -20,10 +21,11 @@ def _radar(monkeypatch, handler):
     calls = []
 
     def wrapped(req):
+        assert req.url.path == "/api/shani"  # with a slash at the end Radar answers a 308 and every call fails
         calls.append(req)
         return handler(req)
 
-    monkeypatch.setattr(links, "radar_api", lambda: httpx.Client(base_url="https://radar.example/api/shani",
+    monkeypatch.setattr(links, "radar_api", lambda: httpx.Client(base_url="https://radar.example/api",
                                                                  transport=httpx.MockTransport(wrapped)))
     monkeypatch.setattr(links, "radar", lambda: (_ for _ in ()).throw(AssertionError("service key must not be used")))
     return calls
@@ -41,21 +43,16 @@ def test_radar_matches_through_token(monkeypatch):
 
 
 def test_radar_mark_through_token(monkeypatch):
-    shiori = []
-    monkeypatch.setattr(links, "shiori_put", lambda tbl, data: shiori.append((tbl, data)))
-
     def handler(req):
         if req.method == "GET":
             assert req.url.params["view"] == "job" and req.url.params["id"] == JOB_ID
             return httpx.Response(200, json={"id": MATCH_ID, "score": 80, "status": "saved", "jobs": JOB})
-        assert json.loads(req.content) == {"ids": [MATCH_ID], "status": "applied"}
+        assert json.loads(req.content) == {"ids": [MATCH_ID], "status": "saved"}
         return httpx.Response(200, json={"updated": 1})
 
     calls = _radar(monkeypatch, handler)
-    msg = links.radar_mark(JOB_ID, "applied")
-    assert "AI Engineer @ Acme ab 'applied'" in msg and "Shiori me bhi" in msg
+    assert "AI Engineer @ Acme ab 'saved'" in links.radar_mark(JOB_ID, "saved")
     assert [c.method for c in calls] == ["GET", "PATCH"]
-    assert shiori[0][0] == "entries" and shiori[0][1]["stage"] == "Approached"
 
 
 def test_radar_mark_missing_match(monkeypatch):
@@ -81,6 +78,26 @@ def test_radar_needs_you_and_applications(monkeypatch):
     assert a["stage"] == "interview" and a["since"] == "2026-12-17"
 
 
+def test_radar_empty_list_or_wrong_account(monkeypatch):
+    """0 applications is only said when the account has jobs; a token on an old account says so."""
+    other = {"matches": [{"id": MATCH_ID}]}
+
+    def handler(req):
+        view = req.url.params["view"]
+        if view == "queue":
+            return httpx.Response(500, json={"error": "Something went wrong"})
+        return httpx.Response(200, json={"applications": []} if view == "ops" else other)
+
+    _radar(monkeypatch, handler)
+    assert links.radar_applications() == []
+    with pytest.raises(RuntimeError, match="500"):
+        links.radar_today()
+    other = {"matches": []}
+    for call in (links.radar_applications, links.radar_matches, links.radar_today):
+        with pytest.raises(RuntimeError, match="SHANI_USER_ID"):
+            call()
+
+
 def test_radar_today_needs_token(monkeypatch):
     monkeypatch.setattr(links, "radar_api", lambda: None)
     assert "token" in links.radar_today()["error"]
@@ -92,7 +109,8 @@ def test_radar_api_is_off_without_both_secrets(monkeypatch):
     monkeypatch.setattr(links.config, "secret", lambda name, default=None: {"RADAR_URL": "https://radar.example/",
                                                                              "RADAR_SHANI_TOKEN": "t" * 40}[name])
     c = links.radar_api()
-    assert str(c.base_url) == "https://radar.example/api/shani/" and c.headers["authorization"] == "Bearer " + "t" * 40
+    assert str(c.build_request("GET", "shani", params={"view": "ops"}).url) == "https://radar.example/api/shani?view=ops"
+    assert c.headers["authorization"] == "Bearer " + "t" * 40
 
 
 def test_shiori_task_fields(monkeypatch):

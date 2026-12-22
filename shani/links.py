@@ -56,7 +56,18 @@ def radar_api():
     url, tok = config.secret("RADAR_URL"), config.secret("RADAR_SHANI_TOKEN")
     if not (url and tok):
         return None
-    return httpx.Client(base_url=url.rstrip("/") + "/api/shani", timeout=30, headers={"Authorization": f"Bearer {tok}"})
+    # calls ask for "shani" under /api: a base of /api/shani makes httpx send /api/shani/, which Radar answers with a 308
+    return httpx.Client(base_url=url.rstrip("/") + "/api", timeout=30, headers={"Authorization": f"Bearer {tok}"})
+
+
+def radar_view(c, key, **params):
+    """One view of the token route. When its list is empty or fails, the account is checked: Radar adds matches every day,
+    so one without a single open match is not his (his Clerk id changed), and "0 applications" would be a wrong answer."""
+    r = c.get("shani", params=params)
+    if (r.is_error or not r.json().get(key)) and not ok(c.get("shani", params={"view": "matches", "min": 0, "limit": 1}))["matches"]:
+        raise RuntimeError("Radar ka token jis account pe hai usme ek bhi job nahi hai. Radar ke server pe SHANI_USER_ID "
+                           "me apni abhi wali Clerk id daalni hogi (docs/LINKS.md > Radar)")
+    return ok(r)
 
 
 def radar():
@@ -95,8 +106,8 @@ def radar_matches(min_score: int = 70, status: str = "", limit: int = 10) -> lis
     empty = everything except dismissed."""
     if api := radar_api():
         with api as c:
-            params = {"view": "matches", "min": min_score, "limit": min(limit, 50), **({"status": status} if status else {})}
-            return [_match(r) for r in ok(c.get("", params=params))["matches"]]
+            return [_match(r) for r in radar_view(c, "matches", view="matches", min=min_score, limit=min(limit, 50),
+                                                  **({"status": status} if status else {}))["matches"]]
     with radar() as c:
         rows = ok(c.get("/match_scores", params={
             "select": f"id,job_id,score,status,reasoning,missing_skills,jobs!inner({JOB})",
@@ -122,7 +133,7 @@ def radar_needs_you() -> list[dict]:
     """Today's Zero-day jobs that Radar left to Shailesh (NEEDS YOU) or that failed, with the reason and the form link."""
     if api := radar_api():
         with api as c:
-            return [_queue_row(r) for r in ok(c.get("", params={"view": "parked"}))["parked"]]
+            return [_queue_row(r) for r in radar_view(c, "parked", view="parked")["parked"]]
     with radar() as c:
         rows = ok(c.get("/apply_queue", params={
             "select": "rank,status,reason,form_url,match_scores!inner(score,jobs!inner(title,employer,apply_url,companies(name)))",
@@ -139,7 +150,7 @@ def radar_today() -> dict:
     if not api:
         return {"error": "Radar token set nahi hai; ye sirf token ke saath chalta hai (docs/LINKS.md)."}
     with api as c:
-        q = ok(c.get("", params={"view": "queue"}))
+        q = radar_view(c, "queue", view="queue")
     rows = q.get("queue") or []
     by = {}
     for r in rows:
@@ -153,7 +164,7 @@ def radar_applications(limit: int = 20) -> list[dict]:
     """Shailesh's applications in Radar's C2 Ops, newest first, with their stage (applied, interview, offer...) and notes."""
     if api := radar_api():
         with api as c:
-            rows = ok(c.get("", params={"view": "ops", "limit": min(limit, 200)}))["applications"]
+            rows = radar_view(c, "applications", view="ops", limit=min(limit, 200))["applications"]
     else:
         with radar() as c:
             rows = ok(c.get("/match_scores", params={
@@ -166,51 +177,28 @@ def radar_applications(limit: int = 20) -> list[dict]:
 
 
 @mcp.tool()
-def radar_mark(job_id: str, status: Literal["saved", "applied", "dismissed", "new"]) -> str:
-    """Move a Radar match to saved (the Vault), applied, dismissed or back to new.
-    'applied' also writes the company into today's Shiori page (stage Approached)."""
+def radar_mark(job_id: str, status: Literal["saved", "dismissed", "new"]) -> str:
+    """Move a Radar match to saved (the Vault), dismissed or back to new. Applied is written by Radar itself when the form
+    goes out; a job he applied to somewhere else goes in Shiori: shiori_add(kind="company", stage="Approached")."""
     if api := radar_api():
         with api as c:
-            r = c.get("", params={"view": "job", "id": job_id})
+            r = c.get("shani", params={"view": "job", "id": job_id})
             if r.status_code == 404:
                 return "Radar me ye match nahi mila."
             m = ok(r)
-            done = ok(c.patch("", json={"ids": [m["id"]], "status": status}))["updated"]
-        job = m["jobs"]
-        if not done:
-            return "Radar me ye match nahi badla (shayad pehle se applied hai)."
-        return _marked(job, status)
+            if not ok(c.patch("shani", json={"ids": [m["id"]], "status": status}))["updated"]:
+                return "Radar me ye match nahi badla (shayad pehle se applied hai)."
+        return f"Radar: {m['jobs']['title']} @ {company(m['jobs'])} ab '{status}' hai."
     t = now()
-    base = {"status": status, "status_changed_at": t, **({} if status == "saved" else {"auto_saved": False})}
-    applied = status == "applied"
-    ops = {"stage": "applied", "stage_changed_at": t, "applied_at": t} if applied else \
-          {"stage": None, "stage_changed_at": None, "applied_at": None}
-    version = {} if applied else {"resume_version_id": None}
     with radar() as c:
-        params = {"user_id": f"eq.{radar_user(c)}", "job_id": f"eq.{job_id}"}
-        if applied:  # same rule as radar/src/lib/vault.ts: never reset an application that moved on
-            params["status"] = "neq.applied"
-        # newest schema first, like radar/src/lib/vault.ts, so it works on a database without 005/006
-        for body in ({**base, **ops, **version}, {**base, **ops}, base):
-            r = c.patch("/match_scores", params=params, json=body, headers={"Prefer": "return=representation"})
-            if not (r.status_code == 400 and ("PGRST204" in r.text or "42703" in r.text)):
-                break
-        if not ok(r):
+        # an application keeps its stage, the same rule as Radar's own route
+        params = {"user_id": f"eq.{radar_user(c)}", "job_id": f"eq.{job_id}", "status": "neq.applied"}
+        if not ok(c.patch("/match_scores", params=params, headers={"Prefer": "return=representation"},
+                          json={"status": status, "status_changed_at": t,
+                                **({} if status == "saved" else {"auto_saved": False})})):
             return "Radar me ye match nahi mila (ya pehle se applied hai)."
         job = radar_job(c, job_id)
-    return _marked(job, status)
-
-
-def _marked(job, status):
-    msg = f"Radar: {job['title']} @ {company(job)} ab '{status}' hai."
-    if status == "applied":
-        try:
-            shiori_put("entries", entry(kind="company", text=company(job), role=job["title"], channel="Radar",
-                                        stage="Approached", url=job["apply_url"]))
-            msg += " Shiori me bhi likh diya."
-        except Exception as e:
-            msg += f" Shiori me nahi likh paya: {e}"
-    return msg
+    return f"Radar: {job['title']} @ {company(job)} ab '{status}' hai."
 
 
 # ── Shiori (its Supabase as Shailesh himself: row-level security still applies) ──
@@ -331,7 +319,7 @@ def vettly_prep_for_job(job_id: str) -> str:
     write one technical and one behavioral question with answers for it. They also land in Vettly's Q&A bank."""
     if api := radar_api():
         with api as c:
-            job = ok(c.get("", params={"view": "job", "id": job_id}))["jobs"]
+            job = ok(c.get("shani", params={"view": "job", "id": job_id}))["jobs"]
     else:
         with radar() as c:
             job = radar_job(c, job_id, ",description")

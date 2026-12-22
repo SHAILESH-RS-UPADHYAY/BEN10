@@ -2,7 +2,7 @@
 
 Ye file batati hai ki Shani pe kya kaam ho chuka hai, kis commit me, aur aage kya karna hai. Kaam Claude Duet (claude.ai) me shuru hua. Agar laptop pe Claude Code se aage badhana ho, use pehle ye file, phir `CLAUDE.md` aur `docs/SHANI_PLAN.md` padhwao, aur bolo "Phase N se aage badho".
 
-**Abhi kahan:** Saare 11 phase (0 se 10), 7 extras aur Round 2 ho gaye. 21 Dec: setup check ban gaya (`python shani/doctor.py`). 23 Dec: HUD aur laptop dono Swara ki Hindi awaaz me bolte hain. Laptop pe 12 cheezein baaki hain, Shailesh ke saath ek ek command se ho rahi hain (neeche "Setup check"). Uske baad "Hey Shani" wake word, phir Life OS. Look baad me.
+**Abhi kahan:** Saare 11 phase (0 se 10), 7 extras aur Round 2 ho gaye. 21 Dec: setup check ban gaya (`python shani/doctor.py`). 23 Dec: HUD aur laptop dono Swara ki Hindi awaaz me bolte hain, RADAR ka raasta theek ho gaya. Laptop pe 12 cheezein baaki hain, Shailesh ke saath ek ek command se ho rahi hain (neeche "Setup check"). Uske baad "Hey Shani" wake word, phir Life OS. Look baad me.
 
 ## Shailesh ke niyam (har phase me)
 
@@ -426,8 +426,8 @@ Kiya:
   bina dikhaye. Shani ka apna dimaag ye command nahi chala sakta (guard me never, red-team me case).
 - HUD ka look nahi badla, sirf ⚙ ki pehli line ka naam aur ye sandesh.
 
-Skills/MCP: Context7 (edge-tts), WebSearch aur web-fetch (voices ki research), Playwright (HUD me asli play, mute karke), code-review do baar
-(7 kamiyan mili, sab theek), token wale hisse ka security check, humanizer.
+Skills/MCP: Context7 (edge-tts), WebSearch aur web-fetch (voices ki research), Playwright (HUD me asli play, mute karke), code-review teen baar
+(8 kamiyan mili, sab theek), token wale hisse ka security check, humanizer.
 
 Tests: `test_voice.py` me 3 naye, red-team me 3 naye case. Poora suite 181 pass, ruff saaf. Browser me dekha: do vaakya ek ke baad ek, STOP ke baad
 chup, `/speak` band ho to browser ki voice, chuni hui voice waisi hi. Token panel asli Chrome me chalu server (8010) ke saath: galat token pe
@@ -435,3 +435,18 @@ wajah, sahi pe LINK SECURE, F5 ke baad bhi juda.
 
 Install: `edge-tts` (Shailesh ne haan kaha tha). Kharcha: ₹0.
 Laptop pe karna: server ek baar restart, tabhi `/speak` chalega. Tab tak HUD browser ki Hindi voice se kaam chalata hai.
+
+### RADAR ka raasta theek (23 Dec 2026)
+
+Kiya:
+- `radar_matches`, `radar_needs_you`, `radar_today` aur `radar_applications` sab fail ho rahe the. Shani ka pata `/api/shani/` ban jaata tha
+  (aakhir me slash), RADAR uspe 308 bhejta tha. Ab pata seedha `/api/shani` hai, aur test me yahi pakka jaancha jaata hai.
+- Pata theek hone ke baad bhi 0 job aayi. RADAR ki git history me 20 Dec ko data purani Clerk dev id se nayi production id pe gaya, par server
+  ka `SHANI_USER_ID` 19 Dec ka hai. Shani ab aise me "0 apply" nahi bolti, saaf batati hai ki token purane account pe hai. Doctor bhi.
+- `radar_mark` se "applied" hata diya: RADAR ab use sirf tab likhta hai jab form jaata hai aur bahar se mana karta hai. Kahin aur apply kiya ho to
+  Shani use Shiori me likhti hai.
+
+Skills/MCP: Context7 (httpx redirect), code-review, humanizer.
+Tests: `test_links.py` me 1 naya, 3 badle, `test_doctor.py` me 1 naya haal. Chalu RADAR pe bhi chala ke dekha (sirf padha).
+Kharcha: ₹0.
+Laptop pe karna: RADAR ke server pe `SHANI_USER_ID` me nayi Clerk id, command `docs/LINKS.md` > Radar me. Tab tak apply ki ginti nahi aayegi.

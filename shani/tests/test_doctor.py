@@ -150,14 +150,14 @@ def test_radar():
 
     def get(url, headers=None):
         seen.update(url=url, headers=headers)
-        return Resp(200, {"jobs": []})
+        return Resp(200, {"matches": [{"id": "m"}]})
 
     ok = doctor.check_radar(secret=have, get=get)
     assert ok["status"] == "ok" and "fake-token" not in str(ok)
-    assert seen["url"] == "https://radar.example/api/shani?view=parked"
+    assert seen["url"] == "https://radar.example/api/shani?view=matches&min=0&limit=1"
     assert seen["headers"] == {"Authorization": "Bearer fake-token"}
     assert doctor.check_radar(secret=lambda n: None, get=boom)["status"] == "skip"
-    for resp in (Resp(401, {"error": "no"}), Resp(200, None), Resp(500, {}), Resp(302, None)):
+    for resp in (Resp(401, {"error": "no"}), Resp(200, None), Resp(500, {}), Resp(302, None), Resp(200, {"matches": []})):
         r = doctor.check_radar(secret=have, get=lambda u, h=None, resp=resp: resp)
         assert r["status"] == "missing" and "fake-token" not in str(r)
     assert doctor.check_radar(secret=have, get=boom)["status"] == "missing"

@@ -11,7 +11,7 @@ Shani in teeno apps se `shani/links.py` (MCP server "links") ke through baat kar
 | `radar_needs_you` | aaj ki Zero-day queue me jo job tumhare liye ruki (NEEDS YOU) ya fail hui, wajah aur form link ke saath |
 | `radar_today` | aaj ki Zero-day queue: kitni job, kis haal me, agli kaunsi (sirf token ke saath) |
 | `radar_applications` | C2 Ops: tumhari applications aur unka stage |
-| `radar_mark` | match ko Vault, applied, dismissed ya wapas new me; applied pe Shiori me company bhi likhti hai |
+| `radar_mark` | match ko Vault, dismissed ya wapas new me. Applied RADAR khud likhta hai jab form jaata hai; kahin aur apply kiya ho to Shani use Shiori me likhti hai |
 
 Apply Shani khud nahi karti. Form Radar extension bharta hai; captcha, consent, self-ID, work authorization/sponsorship,
 terms aur age wale box tumhare hain. Video ya login/sign-up maangne wali job skip.
@@ -41,7 +41,15 @@ build aur `pm2 restart` karta hai). Token set hone tak wo har request ko 401 det
    python -c "import keyring; keyring.set_password('shani', 'RADAR_SHANI_TOKEN', input('token: '))"
    ```
 
-Check: `curl.exe -H "Authorization: Bearer <token>" "https://radar-jobs.tech/api/shani?view=parked"` JSON de to ho gaya.
+Check: `python shani/doctor.py` me "Radar route" theek dikhe to ho gaya.
+
+Clerk ki id badli ho (jaise 20 Dec ko dev se production) to token sahi hote hue bhi us account me 0 job milti hain. Shani tab
+"0 apply" nahi bolti, saaf batati hai. Theek karne ke liye server pe nayi id daalo:
+
+```bash
+cd /home/ubuntu/apps/radar && sed -i 's/^SHANI_USER_ID=.*/SHANI_USER_ID=<user_...>/' .env.production && pm2 restart radar --update-env
+```
+
 Iske baad `links.py` khud token wala raasta leta hai; dono secrets na hon to purana service key wala.
 
 ## Shiori

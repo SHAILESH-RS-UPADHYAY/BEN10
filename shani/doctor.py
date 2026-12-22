@@ -202,20 +202,22 @@ def check_radar(secret=config.secret, get=http_get) -> dict:
     if not (url and tok):
         return row("Radar route", "skip", "RADAR_URL aur RADAR_SHANI_TOKEN pehle")
     try:
-        r = get(url.rstrip("/") + "/api/shani?view=parked", {"Authorization": f"Bearer {tok}"})
+        r = get(url.rstrip("/") + "/api/shani?view=matches&min=0&limit=1", {"Authorization": f"Bearer {tok}"})
     except Exception as e:
         return row("Radar route", "missing", f"jawab nahi aaya ({type(e).__name__})", "docs/LINKS.md > Radar")
     if r.status_code == 401:
         return row("Radar route", "missing", "401: laptop ka token server ke SHANI_TOKEN_SHA256 se nahi milta",
                    "docs/LINKS.md > Radar ke 3 step")
     try:
-        r.json()
-        good = r.status_code == 200
+        rows = r.json().get("matches") if r.status_code == 200 else None
     except ValueError:
-        good = False
-    if good:
-        return row("Radar route", "ok", "token chal raha hai")
-    return row("Radar route", "missing", f"HTTP {r.status_code}, JSON nahi", "docs/LINKS.md > Radar")
+        rows = None
+    if rows is None:
+        return row("Radar route", "missing", f"HTTP {r.status_code}, jobs ki list nahi", "docs/LINKS.md > Radar")
+    if not rows:  # the token is right but SHANI_USER_ID on the server is an old or wrong account
+        return row("Radar route", "missing", "token sahi hai, par us account me ek bhi job nahi",
+                   "docs/LINKS.md > Radar: server pe SHANI_USER_ID me abhi wali Clerk id")
+    return row("Radar route", "ok", "token chal raha hai")
 
 
 def checks(data: pathlib.Path = config.DATA) -> list[dict]:
