@@ -63,6 +63,7 @@ DEFAULTS = [  # name, schedule, kind, target, notify
     ("usage", "every 30m", "builtin", "usage", "alert"),
     ("market", "every 15m", "builtin", "market", "alert"),
     ("proposals", "daily 22:30", "builtin", "proposals", "never"),
+    ("about", "weekly sun 10:00", "builtin", "about", "never"),
 ]
 
 
@@ -486,9 +487,17 @@ def check_brief(ctx: Ctx, speak=None) -> tuple[str, bool]:
     return text, True
 
 
+def check_about(ctx: Ctx) -> tuple[str, bool]:
+    """Read his resume, portfolio and GitHub into the vault again."""
+    import about
+
+    return about.refresh(ctx.data / "vault.db"), False
+
+
 BUILTINS: dict[str, Callable[[Ctx], tuple[str, bool]]] = {
     "disk": check_disk, "battery": check_battery, "temp": check_temp, "downloads": check_downloads,
     "git": check_git, "brief": check_brief, "mail": check_mail, "usage": check_usage, "market": check_market, "proposals": check_proposals,
+    "about": check_about,
 }
 
 

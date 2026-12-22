@@ -26,6 +26,7 @@ import chores, brief  # background chores and the morning brief
 import local, savings  # the laptop's own model when Claude can't answer; what that saved
 import agents  # ready-made jobs: "agent research: ..."
 import proposals  # last night's suggestions: "sujhaav 2 karo"
+import life  # sentences about his own life, kept on the laptop
 import speak, voice  # the natural Hindi voice, for the HUD; the listener that hears "Hey Shani"
 import netsafe, traces  # rate limit per client; how each request went
 
@@ -151,7 +152,7 @@ def _brain(q: "Ask", request: Request) -> tuple[str, Brain]:
         if not (hit := proposals.pick(DATA, q.text)):
             raise HTTPException(404, "Is number ka aaj koi sujhaav nahi hai")
         q.text = hit["action"]
-    if hit := agents.match(q.text):  # an agent template: its prompt goes to the brain instead of the bare words
+    elif hit := agents.match(q.text):  # an agent template: its prompt goes to the brain instead of the bare words
         t, given = hit
         if t["mode"] == "full" and mode != "full":
             raise HTTPException(403, f"agent {t['name']} poora laptop chalata hai: sirf laptop ya Tailscale se")
@@ -196,6 +197,10 @@ def _fast(q: "Ask", request: Request) -> str | None:
         chores.remind(CHORES.db, *hit)
         savings.record(DATA, "fast")
         reply = f"Theek hai, {remind.when_said(hit[0], now)} " + (f"yaad dila dungi: {hit[1]}" if not hit[1].endswith(".") else "bata dungi.")
+        _log("full", request.client.host, q.text, reply)
+        return reply
+    if not q.locked and (reply := life.handle(q.text, DATA)):
+        savings.record(DATA, "fast")
         _log("full", request.client.host, q.text, reply)
         return reply
     a = system.match(q.text, mine=True, apps=APPS)

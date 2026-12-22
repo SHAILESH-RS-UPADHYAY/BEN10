@@ -36,9 +36,16 @@ Ek line me poora kaam, jaise openjarvis ke recipes:
 | `agent mail_triage` | kal se aaye job mail, nateeja aur agla kadam |
 | `agent market_scan: RELIANCE, ITC` | watchlist ka trend, RSI, range, kaun se alert lagaye (sirf analysis) |
 | `agent daily_review` | din me kya hua, kal ke liye kya, kharcha, kya seekha |
+| `agent idea_check: <idea>` ya "ye idea check karo: ..." | pehle se bana hai kya, kaun paise dega, weekend me sabse chhota kya ban sakta hai |
+| `agent proposal: <post ya link>` ya "is kaam ke liye proposal likho" | freelance post ka jawab, sirf tumhare asli kaam se. Bhejna tumhara kaam |
+| `agent linkedin_post` ya "LinkedIn ke liye post likho" | hafte ke commits me se ek baat, post ka draft. Post ka button tumhara |
+| `agent linkedin_feed` ya "LinkedIn feed scroll karo" | 12 tak posts dheere dheere, 4 tak reply ke draft. LinkedIn automation pasand nahi karta, isliye kuch click nahi karti |
+| `agent referral: <company>` ya "X me kaun refer kar sakta hai" | team ke log jo khule me likhte ya bolte hain, aur pehla message |
+| `agent learn_plan` ya "mujhe kya seekhna chahiye" | Radar ke achhe jobs me kaun si skill baar baar kam padti hai, 7 din ka plan |
+| `agent story` ya "aaj ki story banao" | aaj ke kaam se 3 chhote text aur photo ka idea |
 | `agent laptop_care` | disk, temp, purane downloads, startup apps, updates (sirf report; poora laptop, isliye sirf laptop/Tailscale se) |
 
-Apna template: `shani/agents/` me ek `.toml` (name, description, mode, prompt me `{input}`). Chore se bhi:
+Apna template: `shani/agents/` me ek `.toml` (name, description, mode, prompt me `{input}`; `say` me wo shabd jinse bina "agent" bole chale). Chore se bhi:
 `python shani/chores.py add review "daily 21:00" ask "agent:daily_review"`. `GET /agents` list deta hai.
 Templates aur `.claude/skills` me likhna guard ke liye laal hai, taaki koi web page chupke se naya kaam na bo sake.
 

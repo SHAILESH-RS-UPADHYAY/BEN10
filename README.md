@@ -44,11 +44,12 @@ Four things, in this order:
 | Morning brief | Read out on the laptop and sent to Telegram at 08:00: today's Shiori tasks, new strong RADAR matches, overnight alerts, low disk or battery, unpushed repos, the NSE open, weather, three headlines and unread GitHub notifications, or "brief sunao" on the HUD. Built from data, so no tokens (`shani/brief.py`). |
 | Interview mail check | Every 15 minutes new recruiter, interview and offer mails are checked (SPF/DKIM/DMARC, sender domain vs a hiring system or a free mailbox, a company you applied to in RADAR, scam signs) and announced out loud as "pakka", "shak hai" or "fake lagta hai", with a Telegram ping. Gmail is read over IMAP, read-only. See [docs/MAIL.md](docs/MAIL.md). |
 | Personal vault | "yaad rakhna ..." keeps your own facts in a searchable vault on the laptop (FTS5; encrypted with SQLCipher when installed). |
+| Your work | She has read your resume, your portfolio and your public GitHub, one fact at a time with its source, and reads them again every Sunday. Phone, mail and city are left out. "Mere profile me jodo ki ..." adds a line at once (`shani/about.py`). |
 | Claude usage | Each account (several Pro, one company) in its own config folder: 5-hour and weekly limit used, reset times and tokens per day, from Claude Code's status line and local transcripts. A ping when one personal account is nearly full, naming one with room; it never switches accounts. See [docs/USAGE.md](docs/USAGE.md). |
 | "Hey Shani" | Hands-free on the laptop from login on, nothing to start: her own wake word, Hinglish speech to text on the graphics card, a spoken answer about two seconds after you stop, and "Hey Shani" cuts her off mid-sentence. All of the listening happens on the laptop (`shani/voice.py`). See [docs/VOICE.md](docs/VOICE.md). |
 | Offline fallback | When Claude can't answer (limit hit, no internet), a small model on the laptop answers through Ollama; "offline: ..." asks it on purpose (`shani/local.py`). |
 | Savings | How many Claude calls Shani saved (instant commands, data-built briefs, offline answers), with tokens and an API-price estimate (`shani/savings.py`, `/savings`). |
-| Agent templates | One line starts a ready-made job: `agent research: ...`, `agent job_hunt`, `agent mail_triage`, `agent market_scan`, `agent daily_review`, `agent laptop_care`. Add your own as TOML (`shani/agents/`). |
+| Agent templates | One line starts a ready-made job: `agent research: ...`, `agent job_hunt`, `agent mail_triage`, `agent market_scan`, `agent daily_review`, `agent laptop_care`. Or in your own words: "ye idea check karo: ...", "LinkedIn ke liye post likho", "is kaam ke liye proposal likho", "mujhe kya seekhna chahiye". Whatever goes out in your name stays a draft. Add your own as TOML (`shani/agents/`). |
 | Skills import | `python shani/skills.py add owner/repo/path` brings an outside Claude skill into Shani after an injection and risky-command scan; scripts only on request. |
 | Calendar and Drive | Today's events from the calendar's private iCal address (daily and weekly repeats understood) in the brief and on request, and search over the Google Drive folder that Drive for desktop syncs. Read-only, no OAuth app (`shani/sources.py`). |
 | Sandbox | Unknown scripts and code from the web run in a throwaway Docker box: no network, read-only system, 1 GB RAM, deleted afterwards (`shani/sandbox.py`). |
@@ -193,6 +194,8 @@ BEN10/
 │   ├── mailcheck.py     interview mail check: real, doubtful or fake, from Gmail IMAP (read-only)
 │   ├── speak.py         says things out loud: a natural Hindi voice (edge-tts), or Windows' own
 │   ├── vault.py         personal facts, searchable, optionally encrypted (MCP server "vault")
+│   ├── about.py         resume, portfolio and GitHub read into the vault
+│   ├── life.py          sentences about your own life, handled on the laptop without the model
 │   ├── usage.py         Claude limits and tokens per account; also the status line command
 │   ├── voice.py         "Hey Shani" on the laptop: wake word, speech to text, streamed spoken replies
 │   ├── market.py        indicators, backtests and price alerts (analysis only)

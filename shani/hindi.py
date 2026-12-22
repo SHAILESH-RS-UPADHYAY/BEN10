@@ -229,6 +229,26 @@ please प्लीज़ प्लीज
 chai चाय
 sunna सुनना
 mic माइक माइक्रोफोन
+profile प्रोफाइल
+post पोस्ट
+feed फीड
+story स्टोरी
+idea आइडिया
+check चेक
+proposal प्रपोजल
+referral रेफरल रेफ़रल
+refer रेफर
+plan प्लान
+learn लर्न
+skill स्किल स्किल्स skills
+scroll स्क्रोल स्क्रॉल
+reply रिप्लाई रिप्लाय
+comment कमेंट कॉमेंट
+likho लिखो लिख लिखना लिखिए
+banao बनाओ बना बनाना बनाइए
+seekhna सीखना सीखूं सीखूँ सीखें seekhu seekhun
+kaisa कैसा कैसी कैसे
+jodo जोड़ो जोड़ जोड़ना
 """
 
 NUMBERS = {"aadhe": .5, "ek": 1, "do": 2, "teen": 3, "char": 4, "chaar": 4, "paanch": 5, "panch": 5, "chhe": 6, "saat": 7, "aath": 8,

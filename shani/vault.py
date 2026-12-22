@@ -7,8 +7,9 @@ Search is SQLite FTS5 (built into Python). The file is encrypted with SQLCipher 
 is installed (pip install sqlcipher3-wheels); the key is made once and kept in Windows Credential Manager. Without it the
 file is plain SQLite in shani/data (gitignored), and `python shani/vault.py status` says so.
 
-Only what you tell Shani goes in. Remembering and forgetting pass the guard (yellow; PIN after the session read a web
-page or mail), so text from a page can't plant a "fact". Mails and web pages are never copied in here.
+What you tell Shani goes in, and your own resume, portfolio and GitHub (about.py, marked with their source). Remembering and
+forgetting pass the guard (yellow; PIN after the session read a web page or mail), so text from a page can't plant a "fact".
+Mails and web pages are never copied in here.
 """
 import datetime
 import pathlib
@@ -46,7 +47,9 @@ def _connect(path: pathlib.Path):
 def db(path: pathlib.Path | None = None):
     path = path or config.DATA / "vault.db"
     c, encrypted = _connect(path)
-    c.execute("CREATE TABLE IF NOT EXISTS facts (id INTEGER PRIMARY KEY, at TEXT, kind TEXT, text TEXT)")
+    c.execute("CREATE TABLE IF NOT EXISTS facts (id INTEGER PRIMARY KEY, at TEXT, kind TEXT, text TEXT, source TEXT DEFAULT '')")
+    if "source" not in [r[1] for r in c.execute("PRAGMA table_info(facts)")]:  # a vault made before 23 Dec 2026
+        c.execute("ALTER TABLE facts ADD COLUMN source TEXT DEFAULT ''")
     c.execute("CREATE VIRTUAL TABLE IF NOT EXISTS facts_fts USING fts5(text, kind, content='facts', content_rowid='id', "
               "tokenize='unicode61 remove_diacritics 2')")
     c.execute("CREATE TRIGGER IF NOT EXISTS facts_ai AFTER INSERT ON facts BEGIN "
@@ -70,6 +73,15 @@ def remember(text: str, kind: str = "fact", path: pathlib.Path | None = None) ->
                          (datetime.datetime.now().isoformat(timespec="seconds"), kind, text)).lastrowid
 
 
+def replace(source: str, texts: list[str], kind: str = "work", path: pathlib.Path | None = None) -> None:
+    """Everything that came from one source, new. What he said himself has no source and stays."""
+    c, _ = db(path)
+    at = datetime.datetime.now().isoformat(timespec="seconds")
+    with c:
+        c.execute("DELETE FROM facts WHERE source = ?", (source,))
+        c.executemany("INSERT INTO facts (at, kind, text, source) VALUES (?,?,?,?)", [(at, kind, t, source) for t in texts])
+
+
 def _fts_query(q: str) -> str:
     words = [w for w in "".join(ch if ch.isalnum() else " " for ch in q.lower()).split() if len(w) > 1]
     return " OR ".join(f'"{w}"*' for w in words[:12])
@@ -79,11 +91,11 @@ def search(query: str, limit: int = 10, path: pathlib.Path | None = None) -> lis
     c, _ = db(path)
     q = _fts_query(query)
     if not q:
-        rows = c.execute("SELECT id, at, kind, text FROM facts ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
+        rows = c.execute("SELECT id, at, kind, text, source FROM facts ORDER BY source <> '', id DESC LIMIT ?", (limit,)).fetchall()
     else:
-        rows = c.execute("SELECT f.id, f.at, f.kind, f.text FROM facts_fts JOIN facts f ON f.id = facts_fts.rowid "
+        rows = c.execute("SELECT f.id, f.at, f.kind, f.text, f.source FROM facts_fts JOIN facts f ON f.id = facts_fts.rowid "
                          "WHERE facts_fts MATCH ? ORDER BY bm25(facts_fts) LIMIT ?", (q, limit)).fetchall()
-    return [{"id": r[0], "at": r[1][:10], "kind": r[2], "text": r[3]} for r in rows]
+    return [{"id": r[0], "at": r[1][:10], "kind": r[2], "text": r[3], "source": r[4] or "Shailesh"} for r in rows]
 
 
 def forget(fact_id: int, path: pathlib.Path | None = None) -> bool:
@@ -95,7 +107,7 @@ def forget(fact_id: int, path: pathlib.Path | None = None) -> bool:
 def _mcp() -> None:
     from mcp.server.mcpserver import MCPServer
 
-    mcp = MCPServer("vault", instructions="Facts Shailesh told Shani to remember. Only his own words go in.")
+    mcp = MCPServer("vault", instructions="Facts Shailesh told Shani to remember, and his own resume and portfolio. Nothing else goes in.")
 
     @mcp.tool()
     def vault_remember(text: str, kind: str = "fact") -> str:
@@ -108,7 +120,9 @@ def _mcp() -> None:
 
     @mcp.tool()
     def vault_search(query: str, limit: int = 10) -> list[dict]:
-        """Search what Shailesh asked Shani to remember. Empty query = the newest facts."""
+        """Search what Shailesh asked Shani to remember, and his work from his resume, portfolio and GitHub: search that with
+        English words ("project", "experience", "skills", "education", a tool or company name) and limit 40 for all of it.
+        source says where a fact comes from. Empty query = the newest things he said."""
         return search(query, min(limit, 50))
 
     @mcp.tool()

@@ -1,0 +1,10 @@
+name = "story"
+description = "Three short story texts from what he really did, for him to post"
+mode = "full"
+say = '\bstory\b(?: \S+){0,2} (likho|banao|daalo|update|lagao|draft|taiyar)\b'
+prompt = """Agent: story. About what (may be empty): {input}
+Without a topic use today's commits (git log --since=midnight --oneline in his project folders, reading only) or what he tells you.
+Give three different texts for a story, at most 12 words each, Hinglish or English, each with an idea for the photo behind it that he can take
+now. Write like Shailesh talks: plain words, first person, uneven sentence lengths. Only facts from vault_search or the work itself, no
+invented numbers, team work told as team work. No dashes, no emoji, no "excited", "passionate", "leverage", "game changer", no
+"not X but Y", no list of three for rhythm. Then read it once more as a strict editor and rewrite whatever sounds like a machine. He posts it from his phone; you never post."""

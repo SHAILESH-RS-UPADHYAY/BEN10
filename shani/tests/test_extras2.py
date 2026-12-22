@@ -31,6 +31,23 @@ def test_match_and_expand():
     assert "(kuch nahi)" in agents.expand(agents.match("agent daily_review")[0], "")
 
 
+def test_asked_for_in_his_own_words():
+    said = {"ye idea check karo: reels ka organiser": "idea_check", "LinkedIn ke liye ek post likho": "linkedin_post", "लिंक्डइन के लिए पोस्ट बनाओ": "linkedin_post",
+            "LinkedIn feed scroll karo aur reply likho": "linkedin_feed", "लिंक्डइन पोस्ट पर कमेंट करो": "linkedin_feed", "Sarvam AI me kaun refer kar sakta hai": "referral",
+            "is kaam ke liye proposal likho": "proposal", "mujhe kya seekhna chahiye": "learn_plan", "aaj ki story banao": "story",
+            "Need a bot for our shop. " * 40 + "iske liye proposal likho": "proposal", "Referral dhoondho: Sarvam AI": "referral", "ye app ka idea kaisa hai": "idea_check"}
+    for text, name in said.items():
+        hit = agents.match(text)
+        assert hit and hit[0]["name"] == name and hit[1] == text, text
+    for text in ("LinkedIn pe jo message aaya uska reply likho", "aaj kya seekha", "koi idea batao", "ek kahani sunao", "proposal 2 karo", "LinkedIn kholo",
+                 "Vettly me LinkedIn post banane wala feature banao", "mail check karo aur koi idea do", "referral ka mail aaya kya",
+                 "LinkedIn pe " + "kuch bhi " * 20 + "post ke liye code likho"):
+        assert agents.match(text) is None, text
+    for name in ("linkedin_feed", "linkedin_post", "proposal", "referral", "story"):  # anything in his name stays a draft
+        t = agents.load()[name]
+        assert t["mode"] == "full" and any(x in t["prompt"].lower() for x in ("never send", "never post", "button is his")), name
+
+
 def test_bad_template_is_skipped(tmp_path):
     (tmp_path / "bad.toml").write_text('name = "x"\n', encoding="utf-8")
     (tmp_path / "evil.toml").write_text('name = "y"\ndescription = "d"\nprompt = "p"\nmode = "root"\n', encoding="utf-8")

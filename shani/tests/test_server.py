@@ -1,4 +1,6 @@
 """The server itself, with its own data folder and a fake brain: what is done at once, what a locked laptop does, who may ask."""
+import datetime
+import json
 import pathlib
 import sys
 
@@ -60,6 +62,15 @@ def _client(server, host="127.0.0.1"):
 def _ask(server, text, host="127.0.0.1", **k):
     server.netsafe._buckets.clear()  # 20 a minute is not what these tests are about
     return _client(server, host).post("/ask", json={"text": text, **k}).json()["reply"]
+
+
+def test_a_suggestion_goes_to_the_brain_as_it_is(server):
+    """A task called "LinkedIn feed" is moved, it does not start the agent of that name."""
+    do = "Shiori me task 'LinkedIn feed' ko aaj ke stack me daal do."
+    (server.DATA / "proposals.json").write_text(json.dumps({"for": datetime.date.today().isoformat(), "items": [{"n": 1, "text": "x", "action": do}]}), encoding="utf-8")
+    assert _ask(server, "sujhaav 1 karo") == "dimaag ne kaha" and server.BRAINS["full"].asked[-1] == do
+    assert _ask(server, "LinkedIn feed scroll karo") == "dimaag ne kaha" and server.BRAINS["full"].asked[-1].startswith("Agent: linkedin_feed")
+    assert "sirf laptop" in _client(server, "192.168.1.9").post("/ask", json={"text": "LinkedIn feed scroll karo"}).json()["detail"]
 
 
 def test_a_locked_laptop_does_only_harmless_things(server):

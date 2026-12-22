@@ -31,7 +31,7 @@ Ye file batati hai ki Shani pe kya kaam ho chuka hai, kis commit me, aur aage ky
 | 9 | Awaaz (wake word) | ho gaya | 0f52a9a |
 | 10 | Trading (analysis, signals, alerts) | ho gaya | de6f406 |
 | Setup | Setup check (doctor) aur laptop ka baaki setup | doctor ho gaya, laptop ke kadam chal rahe hain | neeche log me |
-| Awaaz 2 | "Hey Shani" wake word, false-wake aur Hinglish check | ho gaya, Shailesh ki awaaz se test baaki | neeche log me |
+| Awaaz 2 | "Hey Shani" wake word, false-wake aur Hinglish check | ho gaya, Shailesh ki awaaz se test baaki | 76b60cd, 38c893c |
 | Life OS | saved library, jobs, profile, paisa, SHIORI day log, ek dashboard | baaki | |
 
 ## Log
@@ -501,3 +501,25 @@ poochne pe program ka gir jaana. Poora raasta bina awaaz ke chala ke dekha: reco
 Kharcha: ₹0.
 Laptop pe karna: server restart, phir apni awaaz se `--hinglish-check`, `--record-samples 30` aur `--false-wake 60` (sab `docs/VOICE.md` me).
 Atka: kuch nahi.
+
+### Shani ko Shailesh ka kaam pata hai (23 Dec 2026)
+
+Shailesh: "mere baare me ek ek cheez jaane: mera resume, mera portfolio, mera sab kuch".
+
+Kiya:
+- `shani/about.py` resume (LaTeX ke saath wali .txt), portfolio ka `data.ts` aur public GitHub padh ke vault me ek ek baat rakhta hai, source ke saath.
+  Pehli baar me 88 baatein. Har Ravivar 10 baje dobara padhta hai: resume se jo hataoge, yahan se bhi hat jayega. Koi source na khule to purani baatein rehti hain.
+- Phone, mail, shehar aur salary nahi aate. Resume ka upar wala hissa padha hi nahi jaata.
+- "Mere profile me jodo ki maine Docker ka course kiya" turant vault me, Claude ke bina (`shani/life.py`).
+- 7 naye agent, apne shabdon me bhi chalte hain: idea check, proposal, LinkedIn post, LinkedIn feed, referral, seekhne ka plan, story. Jo Shailesh ke naam se
+  bahar jaana hai wo draft hi rehta hai, bhejne ka button Shailesh ka. List `docs/EXTRAS.md` me.
+
+Asli dimaag se 3 sawaal pooche (alag data folder, port 8011): profile ka jodna turant, Vettly ke baare me jawab 12 second me source ke saath, aur "saved reels
+organiser" ke idea pe 84 second me BADLO, teen milti cheezein links ke saath.
+
+Skills/MCP: Claude Code ke andar ka WebSearch, ponytail, security-review, humanizer.
+`/security-review`: koi khatra nahi mila. Ek galti dikhayi, theek ki: Shiori ke task ke naam me "LinkedIn feed" ho to "sujhaav 1 karo" us task ki jagah agent chala
+deta tha.
+Tests: `test_about.py` naya, extras me bolne ke tareeke aur 10 vaakya jinpe agent nahi chalna chahiye. Poora suite 284 pass, ruff saaf.
+Nahi jaancha: LinkedIn feed wala asli LinkedIn pe (Shailesh ke saath karna hai).
+Kharcha: ₹0. Laptop pe karna: server restart, bas.
