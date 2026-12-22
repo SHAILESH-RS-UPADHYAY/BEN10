@@ -24,6 +24,9 @@ def test_match_and_expand():
     assert t["name"] == "research" and given == "free vector databases 2026"
     assert "free vector databases 2026" in agents.expand(t, given)
     assert agents.match("agent:job_hunt")[0]["name"] == "job_hunt"
+    t, given = agents.match("एजेंट जॉब हंट चलाओ")  # spoken
+    assert t["name"] == "job_hunt" and given == ""
+    assert agents.match("एजेंट रिसर्च सबसे अच्छा फ्री डेटाबेस")[1] == "सबसे अच्छा फ्री डेटाबेस"
     assert agents.match("agent nonexistent hi") is None and agents.match("chrome kholo") is None
     assert "(kuch nahi)" in agents.expand(agents.match("agent daily_review")[0], "")
 

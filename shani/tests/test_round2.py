@@ -34,7 +34,7 @@ def test_build_and_brief_line(tmp_path):
 
 def test_pick_marks_done(tmp_path):
     _build(tmp_path)
-    assert proposals.pick(tmp_path, "Sujhaav 2 karo", TOMORROW)["action"].startswith("radar_needs_you")
+    assert proposals.pick(tmp_path, "सुझाव दो करो", TOMORROW)["action"].startswith("radar_needs_you")
     assert proposals.pick(tmp_path, "sujhaav 2 karo", TOMORROW) is None  # already done
     assert [i["n"] for i in proposals.current(tmp_path, TOMORROW)] == [1, 3]
     assert proposals.pick(tmp_path, "proposal 9", TOMORROW) is None

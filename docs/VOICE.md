@@ -25,6 +25,29 @@ powershell -ExecutionPolicy Bypass -File shani\tasks\autostart.ps1 -Voice   # lo
 "Hey Shani" ka apna model openWakeWord ke training notebook se banta hai (ek baar, free, Colab); bana ke
 `setx SHANI_WAKE_MODEL C:\path\hey_shani.onnx`. Galti se jaagti ho to `setx SHANI_WAKE_THRESHOLD 0.6`.
 
+## Bolte hi hone wale kaam
+
+Ye Claude tak jaate hi nahi, isliye turant hote hain aur token nahi lagta. Hindi me bolo ya Roman me likho, dono chalte hain.
+
+| Bolo | Hota hai |
+|---|---|
+| "यूट्यूब खोलो", "Instagram kholo", "लिंक्डइन पे जाओ" | site khulti hai (Gmail, GitHub, RADAR, Shiori, ChatGPT, Naukri... bhi) |
+| "टेलीग्राम खोलो", "excel kholo" | laptop pe installed koi bhi app, Start menu wale naam se |
+| "अरिजीत सिंह के गाने चलाओ", "youtube pe lofi bajao" | YouTube ka pehla video chal jaata hai |
+| "google karo ...", "linkedin pe python jobs search karo" | us site pe search khulta hai (Google, YouTube, GitHub, LinkedIn, Amazon, Flipkart, Maps) |
+| "वॉल्यूम 40% करो", "ब्राइटनेस कम करो", "गाना रोको" | volume, brightness, gaana |
+| "स्क्रीनशॉट लो", "desktop dikhao", "लैपटॉप लॉक करो" | wahi |
+| "कितने बजे हैं", "aaj kya date hai", "battery kitni hai" | turant jawab |
+| "10 मिनट बाद याद दिलाना कि चाय देखनी है", "kal subah 9 baje yaad dilana ...", "20 minute ka timer" | time pe bol ke batati hai, Telegram pe bhi. Raat me bhi, kyunki waqt tumne chuna hai |
+| "सुबह 7 बजे का अलार्म लगाओ" | ghanti ke saath 45 second tak bolti hai. "stop" ya "alarm band karo" se chup |
+
+Vaakya me kuch aur bhi ho ("GitHub ke issues dikhao", "mere tasks dikhao") to wo dimaag ko jaata hai. "Roz 8 baje", "somvaar ko" aur
+"alarm cancel karo" bhi dimaag hi karta hai. Laptop band ho ya so raha ho to alarm nahi bajega; jaagte hi bolegi (12 ghante ke andar).
+
+23 Dec 2026 ko 40 commands banayi hui awaaz se asli Chrome ko sunaye. Pehle ek bhi seedha nahi chalta tha, kyunki Chrome Hindi lipi me likhta hai aur
+rules Roman me the. Ab jo is table ke kaam the wo saare chalte hain. Chrome ne teen naam galat sune: "Shiori" ko "चोरी" (iski jagah
+"डायरी खोलो" bolo), "saved reels" ko "सैलरी", aur "mail aaye" ko "महिलाएं".
+
 ## Awaaz: Swara har jagah
 
 HUD aur `voice.py` dono ab ek hi awaaz bolte hain. HUD har vaakya `/speak` se mp3 mangata hai, isliye Chrome me bhi wahi awaaz

@@ -5,7 +5,7 @@ Power depends on the channel. Requests from this laptop or over Tailscale (encry
 in Claude Code's auto mode, whose classifier still blocks destructive actions. Plain Wi-Fi/LAN requests, whose
 token could be sniffed, only get Shani's own tools. Never expose this with `tailscale funnel`.
 """
-import atexit, datetime, io, ipaddress, json, os, pathlib, re, secrets, shutil, subprocess, time
+import atexit, datetime, io, ipaddress, json, os, pathlib, re, secrets, shutil, subprocess, threading, time
 import psutil
 from fastapi import FastAPI, Header, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -18,6 +18,7 @@ import links  # Shani's own tools; the HUD's market ticker reuses its Yahoo char
 from guard import approvals, audit  # every tool call passes the guard hook; answers come back through here
 from redact import redact  # keys and tokens never reach the audit log
 import system  # "volume 40%", "Chrome kholo": done instantly, no tokens
+import hindi, remind  # commands in Hindi script; "10 minute baad yaad dilana"
 import runtime  # writes the shared configs
 import devices  # one token per phone, revocable
 import config  # secrets from Credential Manager first, then env
@@ -41,6 +42,8 @@ os.environ.setdefault("SHANI_WORKDIR", WORKDIR)
 TRUSTED = [ipaddress.ip_network(n) for n in ("127.0.0.0/8", "::1/128", "100.64.0.0/10")]  # this laptop, Tailscale
 
 SYSTEM = runtime.SYSTEM
+APPS: dict[str, str] = {}  # every installed app by its Start menu name, filled a moment after the start
+threading.Thread(target=lambda: APPS.update(system.installed(DATA / "apps.json")), daemon=True).start()
 
 app = FastAPI()
 app.add_middleware(CORSMiddleware, allow_origins=["https://localhost"],  # the phone app's own origin
@@ -129,7 +132,7 @@ if os.environ.get("SHANI_CHORES", "1") == "1":
 
 def _brain(q: "Ask", request: Request) -> tuple[str, Brain]:
     mode = "full" if trusted(request) else "limited"
-    if proposals.PICK.match(q.text):  # "sujhaav 2 karo": that suggestion becomes the request (laptop/Tailscale only)
+    if proposals.PICK.match(hindi.roman(q.text)):  # "sujhaav 2 karo": that suggestion becomes the request (laptop/Tailscale only)
         if mode != "full":
             raise HTTPException(403, "sujhaav sirf laptop ya Tailscale se chalte hain")
         if not (hit := proposals.pick(DATA, q.text)):
@@ -154,6 +157,7 @@ def _log(mode: str, host: str, text: str, reply: str) -> None:
 REPLIES = {"timeout": "Bahut time lag gaya, kaam rok diya.", "stopped": "Theek hai, kaam rok diya."}
 
 
+ALARM_OFF = re.compile(r"^(alarm )?(ko )?(band|off|roko)( karo| kar do| do)?$")  # only while one is ringing
 BRIEF_ASK = re.compile(r"\b(brief|briefing)\b.*\b(sunao|batao|padho|dikhao)\b|\b(aaj ka|morning|subah ka) brief\b", re.I)
 
 
@@ -161,12 +165,21 @@ def _fast(q: "Ask", request: Request) -> str | None:
     """Volume, apps, folders, settings, media, lock, "brief sunao": done at once without the model, only from laptop/Tailscale."""
     if not trusted(request):
         return None
-    if BRIEF_ASK.search(q.text):
+    if BRIEF_ASK.search(hindi.roman(q.text)):
         reply = brief.today(DATA, pathlib.Path(WORKDIR))
         savings.record(DATA, "fast")
         _log("full", request.client.host, q.text, reply)
         return reply
-    if not (a := system.match(q.text)):
+    if ALARM_OFF.match(hindi.roman(q.text)) and chores.hush():
+        return "Theek hai, band."
+    now = datetime.datetime.now()
+    if hit := remind.parse(q.text, now):
+        chores.remind(CHORES.db, *hit)
+        savings.record(DATA, "fast")
+        reply = f"Theek hai, {remind.when_said(hit[0], now)} " + (f"yaad dila dungi: {hit[1]}" if not hit[1].endswith(".") else "bata dungi.")
+        _log("full", request.client.host, q.text, reply)
+        return reply
+    if not (a := system.match(q.text, mine=True, apps=APPS)):
         return None
     reply = system.run(a, WORKDIR)
     savings.record(DATA, "fast")
@@ -311,6 +324,7 @@ def audit_recent(request: Request, x_token: str = Header(None), limit: int = 50)
 def stop(x_token: str = Header(None)):
     auth(x_token)
     LAST_STOP["at"] = time.time()
+    chores.hush()
     for b in BRAINS.values():
         b.stop()
     return {"stopped": True}

@@ -17,6 +17,7 @@ from guard import rules  # noqa: E402
 def test_wants_local():
     assert local.wants_local("offline: kal ka plan?") == (True, "kal ka plan?")
     assert local.wants_local("Local se batao, 2+2") == (True, "batao, 2+2")
+    assert local.wants_local("ऑफलाइन में भारत की राजधानी क्या है") == (True, "भारत की राजधानी क्या है")
     assert local.wants_local("chrome kholo")[0] is False
 
 

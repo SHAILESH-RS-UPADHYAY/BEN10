@@ -28,6 +28,7 @@ if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
 
 import config  # noqa: E402
+import hindi  # noqa: E402
 import speak  # noqa: E402
 
 RATE = 16000
@@ -35,7 +36,7 @@ CHUNK = 1280  # 80 ms, what openWakeWord expects
 WAKE_THRESHOLD = float(os.environ.get("SHANI_WAKE_THRESHOLD", 0.5))
 SILENCE_S, MAX_S = 1.0, 15.0
 HINT = "Hinglish: Hindi aur English mix. Shani, Chrome kholo, volume, Radar, Shiori, Vettly, brief sunao, interview mail."
-STOP = re.compile(r"^\s*(stop|ruk ja|ruko|chup|bas)\s*[.!]?\s*$", re.I)
+STOP = re.compile(r"^((hey )?shani )?(stop|ruk jao?|ruko|chup|bas)( karo| ho jao)?$")
 
 
 # ── pure parts (tested without a mic) ──
@@ -180,7 +181,7 @@ def beep() -> None:
 def handle(text: str, reply_stream=ask_stream, talk=say, talk_private=lambda t: speak.say(t, wait=True)) -> str:
     if not text:
         return ""
-    if STOP.match(text):
+    if STOP.match(hindi.roman(text)):
         return text
     private = False
     for line in sentences(reply_stream(text)):

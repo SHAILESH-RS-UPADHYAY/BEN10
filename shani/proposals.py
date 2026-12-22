@@ -11,7 +11,9 @@ import json
 import pathlib
 import re
 
-PICK = re.compile(r"^\s*(sujhaa?v|sujhav|suggestion|proposal)\s*(?:no\.?|number)?\s*(\d)\s*(karo|kar do|chalao|do it)?\s*[.!]?\s*$", re.I)
+import hindi
+
+PICK = re.compile(r"^\s*(sujhaa?v|sujhav|suggestion|proposal)\s*(?:no\.?|number)?\s*(\d|ek|do|teen|char|paanch)\s*(karo|kar do|chalao|do it)?\s*[.!]?\s*$", re.I)
 
 
 def build(ctx, sources: dict | None = None) -> list[dict]:
@@ -78,12 +80,13 @@ def current(data: pathlib.Path, today: datetime.date | None = None) -> list[dict
 
 def pick(data: pathlib.Path, text: str, today: datetime.date | None = None) -> dict | None:
     """The suggestion a "sujhaav 2 karo" asks for (marked done), or None."""
-    m = PICK.match(text)
+    m = PICK.match(hindi.roman(text))
     if not m:
         return None
+    number = int(hindi.NUMBERS.get(m[2].lower(), 0) or m[2])
     f = data / "proposals.json"
     items = current(data, today)
-    hit = next((i for i in items if i["n"] == int(m[2])), None)
+    hit = next((i for i in items if i["n"] == number), None)
     if hit:
         d = json.loads(f.read_text(encoding="utf-8"))
         for i in d["items"]:

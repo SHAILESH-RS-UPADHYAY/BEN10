@@ -48,7 +48,12 @@ async def neural(text: str) -> bytes:
         raise PermissionError("this line stays on the laptop")
     import edge_tts
 
-    return b"".join([c["data"] async for c in edge_tts.Communicate(text, VOICE).stream() if c["type"] == "audio"])
+    for again in (True, False):  # Microsoft now and then closes the line before the first sound; the second try gets it
+        try:
+            return b"".join([c["data"] async for c in edge_tts.Communicate(text, VOICE).stream() if c["type"] == "audio"])
+        except Exception:
+            if not again:
+                raise
 
 
 def play(path, run=None, wait: bool = False) -> bool:

@@ -1,13 +1,15 @@
 """Shani's background chores: small jobs that run on their own, on a schedule, while the server is up.
 
-A chore is one of three kinds:
+A chore is one of four kinds:
   fast     a laptop command system.py already knows ("volume 20%", "downloads kholo"): no model, no tokens
   builtin  a check written here: disk, battery, temp, downloads, git, mail (interview mails, see mailcheck.py),
            brief (the morning brief, see brief.py)
   ask      a question for the limited brain (Shani's own links + web search, no shell, no files)
+  say      a sentence to speak and send: reminders, timers and alarms (remind.py). Spoken in quiet hours too, unless
+           it is an "every ..." one.
 
 Schedules, in the laptop's local time:
-  every 15m | every 2h | daily 08:00 | weekdays 21:00 | weekly mon 10:00 | once 2026-12-20 09:00
+  every 15m | every 2h | daily 08:00 | weekdays 21:00 | weekly mon 10:00 | once 2026-12-20 09:00[:30]
 
 Checks only report; none of them deletes or moves anything. A run the laptop slept through gets one catch-up run
 when it wakes, if it is less than 12 hours late; older ones are skipped (the same rule Claude Desktop uses, shorter).
@@ -44,7 +46,7 @@ if str(HERE) not in sys.path:
 import notify  # noqa: E402
 
 DATA = HERE / "data"
-KINDS = ("fast", "builtin", "ask")
+KINDS = ("fast", "builtin", "ask", "say")
 NOTIFY = ("alert", "always", "never")  # alert = only when the check finds a problem
 CATCH_UP = datetime.timedelta(hours=12)
 MAX_FAILS = 5
@@ -68,7 +70,7 @@ DEFAULTS = [  # name, schedule, kind, target, notify
 _EVERY = re.compile(r"^every\s+(\d+)\s*([mh])$")
 _AT = re.compile(r"^(daily|weekdays)\s+(\d{1,2}):(\d{2})$")
 _WEEKLY = re.compile(r"^weekly\s+(mon|tue|wed|thu|fri|sat|sun)\s+(\d{1,2}):(\d{2})$")
-_ONCE = re.compile(r"^once\s+(\d{4}-\d{2}-\d{2})[ t](\d{1,2}):(\d{2})$")
+_ONCE = re.compile(r"^once\s+(\d{4}-\d{2}-\d{2})[ t](\d{1,2}):(\d{2})(?::([0-5]\d))?$")
 
 
 def parse(spec: str) -> tuple:
@@ -85,7 +87,7 @@ def parse(spec: str) -> tuple:
             if hh > 23 or mm > 59:
                 raise ValueError("time must be HH:MM, 00:00 to 23:59")
             if kind == "once":
-                return ("once", datetime.datetime.fromisoformat(m[1]).replace(hour=hh, minute=mm))
+                return ("once", datetime.datetime.fromisoformat(m[1]).replace(hour=hh, minute=mm, second=int(m[4] or 0)))
             return (kind or m[1], m[1] if kind == "weekly" else None, hh, mm)
     raise ValueError("schedule must look like: every 15m | daily 08:00 | weekdays 21:00 | weekly mon 10:00 | once 2026-12-20 09:00")
 
@@ -407,6 +409,65 @@ def check_proposals(ctx: Ctx) -> tuple[str, bool]:
     return (f"Kal ke liye {len(items)} sujhaav" if items else "Kal ke liye koi sujhaav nahi"), False
 
 
+_hush, _ringing, _mouth = threading.Event(), threading.Event(), threading.Lock()  # one voice at a time
+
+
+def _sound(name: str) -> bool:
+    """One of Windows' own sounds. True when hush() cut it short."""
+    try:
+        import wave
+        import winsound
+
+        path = os.path.join(os.environ.get("WINDIR", r"C:\Windows"), "Media", name)
+        with wave.open(path) as w:
+            seconds = w.getnframes() / w.getframerate()
+        winsound.PlaySound(path, winsound.SND_FILENAME | winsound.SND_ASYNC)
+        if _hush.wait(seconds):
+            winsound.PlaySound(None, 0)
+            return True
+    except (ImportError, OSError, RuntimeError, EOFError):  # not Windows, or no such sound
+        pass
+    return False
+
+
+def aloud(text: str, sound: str = "", times: int = 1) -> None:
+    """Speak on the laptop without waiting, line by line, so only the job mail line falls back to Windows' own voice."""
+    import voice
+
+    def go():
+        with _mouth:
+            _hush.clear()
+            _ringing.set()
+            try:
+                for _ in range(times):
+                    if sound and _sound(sound):
+                        return
+                    for line in text.splitlines():
+                        if _hush.is_set():
+                            return
+                        voice.say(line)
+            finally:
+                _ringing.clear()
+
+    threading.Thread(target=go, daemon=True).start()
+
+
+def hush() -> bool:
+    """End the alarm that rings now. False when none does."""
+    on = _ringing.is_set()
+    _hush.set()
+    return on
+
+
+def remind(db: pathlib.Path, when: datetime.datetime, what: str, now: datetime.datetime | None = None) -> Chore:
+    """Keep one reminder. Two at the same second are fine."""
+    for n in range(20):
+        name = f"yaad-{when:%m%d-%H%M%S}" + (f"-{n}" if n else "")
+        if not get(db, name):
+            return add(db, name, f"once {when:%Y-%m-%d %H:%M:%S}", "say", what, "always", now)
+    raise ValueError("us waqt ke 20 reminder pehle se hain")
+
+
 def check_brief(ctx: Ctx, speak=None) -> tuple[str, bool]:
     """The morning brief, sent to the phone and read out on the laptop (Edge voice, Windows voice offline)."""
     import brief
@@ -415,12 +476,7 @@ def check_brief(ctx: Ctx, speak=None) -> tuple[str, bool]:
     text = brief.build(ctx)
     savings.record(ctx.data, "brief", day=ctx.now.date())
     if not quiet(ctx.now):
-        if speak is None:
-            import voice
-
-            # line by line, so only the job mail line falls back to Windows' own voice (speak.PRIVATE)
-            speak = lambda t: threading.Thread(target=lambda: [voice.say(x) for x in t.splitlines()], daemon=True).start()  # noqa: E731
-        speak(text)
+        (speak or aloud)(text)
     return text, True
 
 
@@ -468,6 +524,19 @@ class Runner:
             if not a:
                 raise ValueError(f"'{ch.target}' fast command nahi hai")
             return system.run(a, str(self.workdir)), False
+        if ch.kind == "say":
+            import system
+
+            if ch.target == "Alarm.":
+                text = f"Alarm. {system.clock(now)}"
+                aloud(text, "Alarm01.wav", 5)
+                return text, True
+            due = datetime.datetime.fromisoformat(ch.next_run) if ch.next_run else now
+            late = f"Laptop band tha, ye {due:%d %b %H:%M} pe yaad dilana tha" if now - due > datetime.timedelta(minutes=5) else "Yaad dila rahi hoon"
+            text = ch.target if ch.target.endswith(".") else f"{late}: {ch.target}"
+            if not (ch.schedule.startswith("every") and quiet(now)):
+                aloud(text, "Windows Notify Calendar.wav")
+            return text, True
         if ch.kind == "builtin":
             ctx = Ctx(self.data, self.workdir, ch.state, now)
             return BUILTINS[ch.target](ctx)
@@ -503,8 +572,12 @@ class Runner:
                       (now.isoformat(timespec="seconds"), text[:2000], fails, status, nxt.isoformat() if nxt else None,
                        json.dumps(ch.state), ch.id))
             c.execute("INSERT INTO runs VALUES (?,?,?,?)", (ch.name, now.isoformat(timespec="seconds"), int(ok), text[:2000]))
+            if ch.kind == "say" and status == "done":  # a reminder that has rung is only history
+                c.execute("DELETE FROM chores WHERE id=?", (ch.id,))
         if ch.notify == "always" or (alert and ch.notify == "alert") or fails >= MAX_FAILS:
-            if quiet(now) and ch.target != "brief":
+            if quiet(now) and ch.kind == "say" and ch.schedule.startswith("every"):
+                pass  # "every hour: drink water" is of no use in the morning
+            elif quiet(now) and ch.target != "brief" and ch.kind != "say":
                 hold(self.data, f"{ch.name}: {text}", now)
             else:
                 self.send(text)
@@ -518,7 +591,7 @@ class Runner:
             due = datetime.datetime.fromisoformat(ch.next_run)
             if due > now:
                 continue
-            if now - due > CATCH_UP:  # slept through it long ago: skip, don't replay
+            if now - due > CATCH_UP and not (ch.kind == "say" and ch.schedule.startswith("once") and ch.target != "Alarm."):  # slept through it: skip
                 nxt = next_after(ch.schedule, now)
                 with _db(self.db) as c:
                     c.execute("UPDATE chores SET next_run=?, status=? WHERE id=?",
@@ -529,7 +602,7 @@ class Runner:
             done.append(self.run_one(ch, now))
         return done
 
-    def start(self, every: float = 30) -> None:
+    def start(self, every: float = 10) -> None:
         def loop():
             while not self._stop.wait(every):
                 try:
@@ -627,8 +700,8 @@ def _mcp() -> None:
     @mcp.tool()
     def add_chore(name: str, schedule: str, kind: str, target: str, notify: str = "alert") -> str:
         """Add a chore. schedule: 'every 15m' | 'daily 08:00' | 'weekdays 21:00' | 'weekly mon 10:00' | 'once 2026-12-20 09:00'.
-        kind: 'fast' (a laptop command like 'volume 20%'), 'builtin' (disk, battery, temp, downloads, git, brief) or
-        'ask' (a question for Shani's limited brain). notify: alert | always | never."""
+        kind: 'say' (a reminder: speak and send this sentence), 'fast' (a laptop command like 'volume 20%'), 'builtin'
+        (disk, battery, temp, downloads, git, brief) or 'ask' (a question for Shani's limited brain). notify: alert | always | never."""
         try:
             return "Chore add ho gaya: " + _show(add(db, name, schedule, kind, target, notify))
         except ValueError as e:

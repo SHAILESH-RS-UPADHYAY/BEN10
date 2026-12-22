@@ -12,8 +12,10 @@ import pathlib
 import re
 import tomllib
 
+import hindi
+
 FOLDER = pathlib.Path(__file__).resolve().parent / "agents"
-CALL = re.compile(r"^\s*agent[\s:]+([a-z_]+)\b[\s:,-]*(.*)$", re.I | re.S)
+START = {"chalao", "karo", "start karo", "chalu karo"}  # "agent job hunt chalao" gives it no input
 
 
 def load(folder: pathlib.Path = FOLDER) -> dict[str, dict]:
@@ -30,12 +32,20 @@ def load(folder: pathlib.Path = FOLDER) -> dict[str, dict]:
 
 
 def match(text: str, folder: pathlib.Path = FOLDER) -> tuple[dict, str] | None:
-    """(template, input) when the text starts with "agent <name>" (or "agent:<name>"), else None."""
-    m = CALL.match(text)
-    if not m:
+    """(template, input) when the text starts with "agent <name>" (or "agent:<name>"), else None. Spoken too: "एजेंट जॉब हंट"."""
+    said = hindi.roman(text)
+    if not said.startswith("agent"):
         return None
-    t = load(folder).get(m[1].lower())
-    return (t, m[2].strip()) if t else None
+    for name, t in load(folder).items():
+        call = re.compile(rf"^\s*agent[\s:]+{name.replace('_', '[_ ]')}\b[\s:,-]*(.*)$", re.I | re.S)
+        if m := call.match(text):
+            given = m[1].strip()
+        elif m := call.match(said):
+            given = hindi.own(text, *m.span(1))
+        else:
+            continue
+        return t, "" if hindi.roman(given) in START else given
+    return None
 
 
 def expand(t: dict, user_input: str) -> str:

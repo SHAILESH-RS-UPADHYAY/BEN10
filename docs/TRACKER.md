@@ -2,7 +2,7 @@
 
 Ye file batati hai ki Shani pe kya kaam ho chuka hai, kis commit me, aur aage kya karna hai. Kaam Claude Duet (claude.ai) me shuru hua. Agar laptop pe Claude Code se aage badhana ho, use pehle ye file, phir `CLAUDE.md` aur `docs/SHANI_PLAN.md` padhwao, aur bolo "Phase N se aage badho".
 
-**Abhi kahan:** Saare 11 phase (0 se 10), 7 extras aur Round 2 ho gaye. 21 Dec: setup check ban gaya (`python shani/doctor.py`). 23 Dec: HUD aur laptop dono Swara ki Hindi awaaz me bolte hain, RADAR ka raasta theek ho gaya. Laptop pe 12 cheezein baaki hain, Shailesh ke saath ek ek command se ho rahi hain (neeche "Setup check"). Uske baad "Hey Shani" wake word, phir Life OS. Look baad me.
+**Abhi kahan:** Saare 11 phase (0 se 10), 7 extras aur Round 2 ho gaye. 21 Dec: setup check ban gaya (`python shani/doctor.py`). 23 Dec: HUD aur laptop dono Swara ki Hindi awaaz me bolte hain, RADAR ka raasta theek ho gaya, Hindi me bole hue commands turant chalte hain aur reminder/alarm aa gaye. Laptop pe 12 cheezein baaki hain, Shailesh ke saath ek ek command se ho rahi hain (neeche "Setup check"). Uske baad "Hey Shani" wake word, phir Life OS. Look baad me.
 
 ## Shailesh ke niyam (har phase me)
 
@@ -450,3 +450,26 @@ Skills/MCP: Context7 (httpx redirect), code-review, humanizer.
 Tests: `test_links.py` me 1 naya, 3 badle, `test_doctor.py` me 1 naya haal. Chalu RADAR pe bhi chala ke dekha (sirf padha).
 Kharcha: ₹0.
 Laptop pe karna: RADAR ke server pe `SHANI_USER_ID` me nayi Clerk id, command `docs/LINKS.md` > Radar me. Tab tak apply ki ginti nahi aayegi.
+
+### Bolte hi hone wale kaam (23 Dec 2026)
+
+Shailesh: "mera Chrome open karna, mera Instagram, LinkedIn, sab kuch open karna", "mere laptop ka poora access".
+
+Kiya:
+- 40 commands asli Chrome ko sunaye to ek bhi seedha nahi chala: Chrome Hindi lipi me likhta hai aur Shani ke turant wale rules Roman me the.
+  Ab `shani/hindi.py` har shabd ko Roman me badalta hai, sirf rule milane ke liye. Claude ko hamesha asli shabd jaate hain.
+- `system.py` me nayi sites, un pe search, YouTube ka pehla gaana, laptop pe installed koi bhi app (Start menu ke naam se), screenshot,
+  desktop, time, date aur battery.
+- `shani/remind.py`: reminder, timer aur alarm. Restart ke baad bhi bache rehte hain, laptop pe bolte hain aur Telegram pe jaate hain. "stop" se
+  alarm chup. Roz wale, tareekh wale aur cancel karne wale Claude karta hai, uske paas chores ke tool hain.
+- Search, web address, gaana aur app sirf Shailesh ke apne shabdon se khulte hain. Claude wahi tool bulaye to nahi, kyunki kisi page me chhupa
+  hukum address ke andar data bahar bhej sakta tha.
+- Swara ki line kabhi kabhi pehli awaaz se pehle kat jaati thi, ab ek baar dobara koshish hoti hai.
+
+Skills/MCP: Playwright (chhupa hua Chrome), humanizer. `code-review` do baar beech me atak gaya, isliye poora diff haath se padha: 4 kamiyan
+mili aur theek hui (do reminder ek saath bolne lagte, 12 ghante purana reminder gayab ho jaata, awaaz fail hone pe "band karo" atakta, "kal 5 baje
+ka alarm" shaam ka lagta).
+Tests: `test_remind.py` naya, `test_system.py` aur extras me naye case. Poora suite 256 pass, ruff saaf. 180 alag alag vaakya haath se bhi
+chala ke dekhe: galat khulne wale (jaise "desktop kholo" pe Docker) theek kiye.
+Nahi jaancha: alarm asli awaaz ke saath (raat thi), aur reminder ka Telegram tak jaana.
+Kharcha: ₹0. Laptop pe karna: server ek baar restart, tabhi ye sab chalega.

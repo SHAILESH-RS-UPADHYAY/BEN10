@@ -10,6 +10,8 @@ import os
 
 import httpx
 
+import hindi
+
 HOST = os.environ.get("OLLAMA_HOST", "http://127.0.0.1:11434").rstrip("/")
 if not HOST.startswith("http"):
     HOST = "http://" + HOST
@@ -21,10 +23,10 @@ ASK_LOCAL = ("offline:", "local:", "local se", "offline me")
 
 
 def wants_local(text: str) -> tuple[bool, str]:
-    low = text.strip().lower()
+    said = hindi.roman(text)  # "ऑफलाइन में ..." too
     for p in ASK_LOCAL:
-        if low.startswith(p):
-            return True, text.strip()[len(p):].strip(" ,:")
+        if said.startswith(p):
+            return True, text.strip()[len(p):].strip(" ,:") if text.strip().lower().startswith(p) else hindi.own(text, len(p), len(said))
     return False, text
 
 

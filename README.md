@@ -37,7 +37,8 @@ Four things, in this order:
 | Claude Code brain | One live Claude Code session per mode (`shani/brain.py`), so there's no start-up wait per question. `/ask/stream` sends the reply word by word. Trusted channels get the whole laptop, plain Wi-Fi gets only safe tools. |
 | Links | RADAR (matches, today's Zero-day queue, NEEDS YOU, C2 Ops stages, move a match to the Vault), Shiori (diary, money, tasks with priority and today's stack), Vettly (job-grounded questions with answers, practice questions, lessons). See [docs/LINKS.md](docs/LINKS.md). |
 | Market | NSE/BSE quotes with SMA, RSI and returns; honest backtests (next-day fills, costs, buy-and-hold and drawdown beside them); price alerts on the phone while NSE is open; paper trading with a Shiori journal; optional read-only Zerodha Kite MCP. Never a real order. See [docs/TRADING.md](docs/TRADING.md). |
-| Open anything | "volume 40%", "Chrome kholo", "terminal kholo", "WiFi settings", "Downloads kholo", "gaana roko", "brightness 60", "lock karo": done instantly from the laptop or Tailscale, no tokens spent (`shani/system.py`). |
+| Open anything | "volume 40%", "Chrome kholo", "WiFi settings", "gaana roko", "brightness 60", "lock karo", "screenshot lo", "youtube pe arijit singh ke gaane chalao", "kitne baje hain" and any installed app by name, spoken in Hindi or typed in Roman: done instantly from the laptop or Tailscale, no tokens spent (`shani/system.py`, `shani/hindi.py`). |
+| Reminders | "10 minute baad yaad dilana chai dekhni hai", "kal subah 9 baje yaad dilana interview hai", "20 minute ka timer lagao", "subah 7 baje ka alarm": spoken on the laptop and sent to Telegram, and they survive a restart. An alarm rings until you say stop, 45 seconds at most (`shani/remind.py`). |
 | Whole laptop | Claude in Chrome for the web with your sign-ins, and Windows-MCP for clicks, typing and reading the screen once you turn it on. |
 | Chores | Scheduled jobs that run by themselves: laptop commands, disk/battery/temp/downloads/git checks, and your own questions for Shani. One catch-up after the laptop sleeps, quiet hours, auto-pause on repeated failure (`shani/chores.py`). |
 | Morning brief | Read out on the laptop and sent to Telegram at 08:00: today's Shiori tasks, new strong RADAR matches, overnight alerts, low disk or battery, unpushed repos, the NSE open, weather, three headlines and unread GitHub notifications, or "brief sunao" on the HUD. Built from data, so no tokens (`shani/brief.py`). |
@@ -175,7 +176,9 @@ BEN10/
 ├── shani/
 │   ├── server.py        FastAPI: HUD, /ask, /ask/stream, /stop, /approvals, /audit, /chores, /brief, /mail, /usage, /savings, /agents, /traces, /doctor, /stats, /screen
 │   ├── brain.py         the live Claude Code session (stream-json), resumed after restarts
-│   ├── system.py        fast laptop commands: apps, folders, settings, volume, brightness, media, lock
+│   ├── system.py        fast laptop commands: apps, sites, searches, settings, volume, brightness, media, lock
+│   ├── hindi.py         spoken Hindi script to the Roman words the fast commands use
+│   ├── remind.py        reminders, timers and alarms by voice
 │   ├── runtime.py       guard settings, MCP configs and Shani's prompt, shared by every way in
 │   ├── devices.py       one token per phone, revocable
 │   ├── notify.py        Telegram ping when the guard is waiting on you, and the brief

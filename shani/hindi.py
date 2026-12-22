@@ -1,0 +1,250 @@
+"""Hindi script in, the Roman words Shani's fast commands are written in: "यूट्यूब खोलो" -> "youtube kholo".
+
+Chrome writes what he says in Hindi script, and system.py, the brief, reminders and agents match Roman words. This is
+only for matching: the brain always gets his own words. One word in, one word out, so own() can hand a part of the
+sentence back exactly as he said it ("youtube pe अरिजीत सिंह के गाने chalao").
+
+The words are what Chrome's hi-IN recognition really wrote for spoken commands (23 Dec 2026), plus common spellings, a few
+of them Roman ("gaane" is the same word as "gaana").
+"""
+import re
+import unicodedata
+
+_LINES = """
+kholo खोलो खोल खोलिए खोलना खोलकर
+open ओपन ओपेन
+chalao चलाओ चला चलाना चलाइए
+start स्टार्ट
+launch लॉन्च
+dikhao दिखाओ दिखा दिखाना
+jao जाओ
+bajao बजाओ बजा
+lagao लगाओ लगा लगाना लगवाओ
+karo करो कर करना कीजिए कीजिये करें
+do दो
+lo लो ले
+band बंद बन्द
+chalu चालू शुरू
+roko रोको रोक
+ruko रुको रुकिए
+ruk रुक
+ja जा
+chup चुप
+bas बस
+stop स्टॉप
+badhao बढ़ाओ बढ़ा बढ़ाना
+cancel कैंसिल
+hatao हटाओ हटा
+kam कम
+ghatao घटाओ घटा
+tez तेज़ तेज
+dheere धीरे धीमी धीमा
+zyada ज़्यादा ज्यादा
+full फुल
+wapas वापस
+mute म्यूट
+unmute अनम्यूट
+volume वॉल्यूम वाल्यूम वोल्यूम
+awaaz आवाज़ आवाज awaz aawaaz
+sound साउंड
+brightness ब्राइटनेस
+percent परसेंट प्रतिशत पर्सेंट
+gaana गाना गाने गीत सॉन्ग gaane gana gane
+music म्यूज़िक म्यूजिक
+agla अगला अगली नेक्स्ट
+pichhla पिछला पिछली
+pause पॉज़ पॉज
+play प्ले
+lock लॉक
+screen स्क्रीन
+laptop लैपटॉप
+screenshot स्क्रीनशॉट
+settings सेटिंग्स सेटिंग
+wifi वाईफाई
+internet इंटरनेट
+network नेटवर्क
+bluetooth ब्लूटूथ
+display डिस्प्ले
+battery बैटरी
+update अपडेट
+storage स्टोरेज
+notification नोटिफिकेशन नोटिफिकेशंस
+hotspot हॉटस्पॉट
+keyboard कीबोर्ड
+mouse माउस
+wallpaper वॉलपेपर
+chrome क्रोम
+edge एज
+terminal टर्मिनल
+notepad नोटपैड
+file फाइल फ़ाइल
+files फाइल्स फाइलें
+explorer एक्सप्लोरर
+downloads डाउनलोड्स डाउनलोड
+documents डॉक्यूमेंट्स डॉक्यूमेंट
+desktop डेस्कटॉप
+folder फोल्डर
+projects प्रोजेक्ट्स प्रोजेक्ट
+calculator कैलकुलेटर कैल्कुलेटर
+task टास्क
+manager मैनेजर
+vs वीएस
+code कोड
+camera कैमरा
+control कंट्रोल
+panel पैनल
+docker डॉकर
+telegram टेलीग्राम
+discord डिस्कॉर्ड
+word वर्ड
+excel एक्सेल
+powerpoint पावरपॉइंट पावरप्वाइंट
+teams टीम्स
+paint पेंट
+photos फोटोज़ फोटोज फोटो
+store स्टोर
+youtube यूट्यूब यूटूब
+instagram इंस्टाग्राम इन्स्टाग्राम इंस्टा
+linkedin लिंक्डइन लिंकडइन लिंकडिन लिंक्डिन
+gmail जीमेल
+mail मेल
+github गिटहब गिठूब
+claude क्लाउड क्लॉड
+chatgpt चैटजीपीटी
+calendar कैलेंडर
+google गूगल
+netflix नेटफ्लिक्स
+amazon अमेज़न अमेजन अमेज़ॉन
+flipkart फ्लिपकार्ट
+facebook फेसबुक
+twitter ट्विटर
+whatsapp व्हाट्सएप व्हाट्सऐप वॉट्सऐप वाट्सएप
+maps मैप्स मैप
+drive ड्राइव
+radar रडार राडार रेडार
+shiori शिओरी शियोरी
+diary डायरी
+offline ऑफलाइन
+vettly वेटली
+portfolio पोर्टफोलियो
+website वेबसाइट
+search सर्च
+dhoondho ढूंढो ढूँढो खोजो
+brief ब्रीफ ब्रीफिंग
+sunao सुनाओ सुना सुनाइए
+batao बताओ बता बताना बताइए
+padho पढ़ो पढ़
+subah सुबह
+dopahar दोपहर
+shaam शाम
+raat रात
+morning मॉर्निंग
+aaj आज
+kal कल
+parso परसों परसो
+abhi अभी
+sujhaav सुझाव सुझाओ
+number नंबर
+agent एजेंट
+job जॉब जॉब्स
+jobs नौकरी नौकरियां
+hunt हंट
+research रिसर्च
+market मार्केट
+scan स्कैन
+daily डेली
+review रिव्यू
+care केयर
+time टाइम समय
+date डेट तारीख
+din दिन
+baje बजे
+baj बज
+kitne कितने कितनी कितना
+kya क्या
+kaun कौन
+kaunsa कौनसा
+hua हुआ हुए हुई हुईं
+hai है हैं
+raha रहा रहे रही
+yaad याद
+dilana दिलाना दिलाओ दिलाइए dilaana dilao
+dila दिला
+dena देना
+minute मिनट मिनिट मिनटों
+second सेकंड सेकेंड
+ghante घंटे घंटा घण्टे घंटों
+baad बाद
+alarm अलार्म
+timer टाइमर
+reminder रिमाइंडर
+set सेट
+aadhe आधे आधा
+dedh डेढ़
+dhai ढाई
+sadhe साढ़े
+sava सवा
+paune पौने
+ek एक
+teen तीन
+char चार
+paanch पाँच पांच
+chhe छह छः छे
+saat सात
+aath आठ
+nau नौ
+das दस
+gyarah ग्यारह
+barah बारह
+pandrah पंद्रह पन्द्रह
+bees बीस
+tees तीस
+chalis चालीस
+pachas पचास
+apply अप्लाई अप्लाइ
+interview इंटरव्यू
+aaye आए आये आया आयी आई
+call कॉल कॉल्स
+pe पे पर पै
+me में मे
+ka का
+ki की कि
+ke के
+ko को
+se से
+mera मेरा मेरी मेरे
+mujhe मुझे मुझको
+shani शनि शनी शानी
+hey हे हाय
+zara ज़रा जरा
+please प्लीज़ प्लीज
+"""
+
+NUMBERS = {"aadhe": .5, "ek": 1, "do": 2, "teen": 3, "char": 4, "chaar": 4, "paanch": 5, "panch": 5, "chhe": 6, "saat": 7, "aath": 8,
+           "nau": 9, "das": 10, "gyarah": 11, "barah": 12, "pandrah": 15, "bees": 20, "tees": 30, "chalis": 40, "pachas": 50}
+
+
+def _key(w: str) -> str:
+    """The same word however it is spelt: no nukta, no hyphen or joiners, one i and one u."""
+    w = re.sub("[\u093c\u200c\u200d-]", "", unicodedata.normalize("NFD", w))
+    return w.translate(str.maketrans("ॉँीूईऊ", "ांिुइउ"))
+
+
+WORDS = {_key(w): line.split()[0] for line in _LINES.strip().splitlines() for w in line.split()[1:]}
+
+
+def words(text: str) -> list[str]:
+    """His words without the marks between them."""
+    return re.sub(r"[?,।!;\"]+|[.](?=\s|$)", " ", text).split()
+
+
+def roman(text: str) -> str:
+    """Lower-case Roman words for matching, one for each of words(text)."""
+    return " ".join(WORDS.get(_key(w), w) for w in words(text.lower()))
+
+
+def own(text: str, start: int, end: int) -> str:
+    """The part roman(text)[start:end], in his own words."""
+    r = roman(text)
+    first = len(r[:start].split())
+    return " ".join(words(text)[first:first + len(r[start:end].split())])
