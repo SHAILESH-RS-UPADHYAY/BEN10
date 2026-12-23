@@ -1,6 +1,7 @@
 """The laptop listener without a mic or a speaker: what counts as a call, when he has finished, speaking, cutting her off."""
 import json
 import pathlib
+import re
 import shutil
 import subprocess
 import sys
@@ -549,6 +550,21 @@ def test_neural_voice_joins_audio_and_falls_back(monkeypatch):
     monkeypatch.setitem(sys.modules, "edge_tts", None)  # not installed: Windows' own voice
     voice.say("Namaste")
     assert said == ["Namaste"]
+
+
+def test_her_dashboard_is_in_english():
+    """His word of 23 Dec 2026: nothing on her dashboard in Hindi or Hinglish. What she answers and says aloud stays as he talks to her."""
+    web = pathlib.Path(__file__).resolve().parents[1] / "web"
+    hinglish = re.compile(r"\b(hai|hain|karo|bolo|dabao|daalo|nahi|chahiye|hoon|raha|rahi|aur|phir|sab|kuch|koi|abhi|kholo|likho|chuno|sunao|wala|wali|kaise|kya|mila|mili|gaya|gayi|diya|rakho|dikhao|"
+                          r"batao|khojo|khaali|cheez|cheezein|baaki|awaaz|laal|peela|apne|apni|theek|jaanch|ijazat|sirf|poora|chalu|pehle|thoda)\b|[\u0900-\u097f]", re.I)
+    for page, hers in (("shelf.html", ()), ("hud.html", ("const HEY", "const NAME", "const STOP", "const HEYSHANI", "const VOICES", "const body = JSON.stringify"))):
+        shown = []
+        for line in (web / page).read_text(encoding="utf-8").splitlines():
+            if line.strip().startswith(hers):  # the words she listens for, and the names of voices
+                continue
+            line = re.sub(r"\bspeak\(\"[^\"]*\"\)|(?<![:\"'])//.*", "", line)  # what she says aloud, and notes in the code
+            shown += re.findall(r">([^<>{}]+)<", line) + re.findall(r'"((?:[^"\\]|\\.)+)"', line)
+        assert shown and not [x for x in shown if hinglish.search(x)], page
 
 
 def test_hud_hears_her_name_in_both_scripts():

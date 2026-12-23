@@ -11,6 +11,8 @@ The full plan is `docs/SHANI_PLAN.md`. Older research is in `docs/ROADMAP.md`.
 - Check what's already installed (skills, plugins, MCP servers) before adding anything. Ask Shailesh before installing anything on his laptop.
 - Run `ruff check .` and `pytest` before committing. A new risky tool or trick gets a rule in `shani/guard/rules.py` and a case in `shani/tests/test_redteam.py`. CI also runs a gitleaks secret scan.
 - After each phase, add an entry to `docs/TRACKER.md`.
+- Her dashboard is in English (his word of 23 Dec 2026): `shani/web/hud.html`, `shani/web/shelf.html` and any page added later show no Hindi or Hinglish of their own.
+  What she answers and says aloud stays the way he talks to her. `test_voice.py::test_her_dashboard_is_in_english` checks the pages.
 
 ## Hard limits (from Shailesh, keep them in code too)
 

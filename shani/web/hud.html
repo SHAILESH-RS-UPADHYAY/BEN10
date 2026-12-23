@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="hi">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -245,7 +245,7 @@ select option{background:var(--bg)}
       </svg>
     </button>
     <div class="readout"><b>SHANI</b><span id="state">STANDBY</span></div>
-    <p id="hint" class="hint">reactor dabao, phir "Shani …" bolo</p>
+    <p id="hint" class="hint">press the reactor, then say "Shani …"</p>
   </main>
 
   <aside class="side right">
@@ -268,7 +268,7 @@ select option{background:var(--bg)}
 
   <form id="cmd" class="cmd">
     <label for="t" class="prompt" aria-hidden="true">›</label>
-    <input id="t" autocomplete="off" placeholder="command likho… ya reactor dabao" aria-label="Command">
+    <input id="t" autocomplete="off" placeholder="type a command… or press the reactor" aria-label="Command">
     <button class="btn">SEND</button>
     <button class="btn danger" type="button" id="stop">STOP</button>
     <button class="btn ghost" type="button" id="scr">SCREEN</button>
@@ -282,8 +282,8 @@ select option{background:var(--bg)}
     <p id="setupMsg"></p>
     <label id="addrRow">LAPTOP ADDRESS<input id="addr" placeholder="https://shailesh.….ts.net" autocomplete="off" inputmode="url"></label>
     <label>TOKEN<input id="tok" type="password" autocomplete="off" placeholder="SHANI_TOKEN"></label>
-    <label for="voice">AWAAZ</label>
-    <div class="vrow"><select id="voice"></select><button type="button" class="btn ghost" id="voiceTest">SUNAO</button></div>
+    <label for="voice">VOICE</label>
+    <div class="vrow"><select id="voice"></select><button type="button" class="btn ghost" id="voiceTest">TEST</button></div>
     <div class="row"><button class="btn">CONNECT</button><button type="button" class="btn ghost" id="setupClose">LATER</button></div>
   </form>
 </div>
@@ -296,14 +296,14 @@ select option{background:var(--bg)}
 
 <!-- guard approvals: a risky tool call waits here for a tap (yellow) or the PIN (red) -->
 <dialog id="ask" aria-labelledby="askTitle" style="max-width:min(92vw,520px);border:1px solid #3a4a5e;border-radius:12px;background:#0d1520;color:#e6eef8;padding:20px;font:15px/1.45 system-ui,sans-serif">
-  <h2 id="askTitle" style="margin:0 0 6px;font-size:17px">Shani ko approval chahiye</h2>
+  <h2 id="askTitle" style="margin:0 0 6px;font-size:17px">Shani needs your approval</h2>
   <p id="askLevel" style="margin:0 0 10px;font-size:13px;color:#9fb0c4"></p>
   <pre id="askDetail" style="white-space:pre-wrap;word-break:break-word;background:#060b12;border:1px solid #233142;border-radius:8px;padding:10px;max-height:40vh;overflow:auto;font:13px/1.4 ui-monospace,monospace;margin:0 0 12px"></pre>
   <label id="askPinRow" style="display:none;margin:0 0 12px;font-size:13px">PIN <input id="askPin" type="password" inputmode="numeric" autocomplete="off" style="margin-left:8px;padding:8px;width:9em;background:#060b12;color:#e6eef8;border:1px solid #3a4a5e;border-radius:6px"></label>
   <p id="askErr" role="alert" style="margin:0 0 10px;color:#ff8a8a;font-size:13px"></p>
   <div style="display:flex;gap:10px;justify-content:flex-end">
-    <button id="askNo" style="min-height:44px;padding:0 18px;border-radius:8px;border:1px solid #3a4a5e;background:transparent;color:#e6eef8">Mana karo</button>
-    <button id="askYes" style="min-height:44px;padding:0 18px;border-radius:8px;border:0;background:#38d6f5;color:#06121c;font-weight:600">Haan, karo</button>
+    <button id="askNo" style="min-height:44px;padding:0 18px;border-radius:8px;border:1px solid #3a4a5e;background:transparent;color:#e6eef8">Deny</button>
+    <button id="askYes" style="min-height:44px;padding:0 18px;border-radius:8px;border:0;background:#38d6f5;color:#06121c;font-weight:600">Yes, do it</button>
   </div>
 </dialog>
 
@@ -366,7 +366,7 @@ async function loadVoices(){
   const all = native ? (await TTS.getSupportedVoices().catch(() => ({ voices: [] }))).voices : speechSynthesis.getVoices();
   voices = all.map((v, i) => ({ v, i })).filter(({ v }) => /^(hi|en-IN)/i.test(v.lang) || /Multilingual|Sonia|Libby/i.test(v.name));
   const saved = store.get("shaniVoice");
-  $("#voice").replaceChildren(new Option(native ? "Phone ki default" : "Apne aap (Swara, Hindi)", ""), ...voices.map(({ v }) => new Option(voiceName(v), v.name)));
+  $("#voice").replaceChildren(new Option(native ? "Phone default" : "Automatic (Swara, Hindi)", ""), ...voices.map(({ v }) => new Option(voiceName(v), v.name)));
   $("#voice").value = voices.some(x => x.v.name === saved) ? saved : "";
 }
 function pickVoice(){
@@ -375,7 +375,7 @@ function pickVoice(){
   const all = speechSynthesis.getVoices();
   for (const re of VOICES){ const v = all.find(v => re.test(v.name) || re.test(v.lang)); if (v) return { v } }
 }
-const voiceFail = why => { $("#setupMsg").textContent = "Ye awaaz nahi chali (" + why + "). Koi aur chuno." };
+const voiceFail = why => { $("#setupMsg").textContent = "This voice did not play (" + why + "). Pick another one." };
 if (!native) speechSynthesis.onvoiceschanged = loadVoices;
 loadVoices();
 // Spoken lines wait in a queue, so a streamed reply can start talking after its first sentence.
@@ -436,7 +436,7 @@ async function ask(text, how = {}){   // how: { answer, secs }, when it was spok
   const body = JSON.stringify({ text, new: /naya (kaam|session)|new chat/i.test(text), ...how });
   try{
     const r = await call("/ask/stream", { method: "POST", body });
-    if (r.status === 409){ log("sys", "Ek kaam pehle se chal raha hai. Ruko ya STOP dabao."); return setState(rest()); }
+    if (r.status === 409){ log("sys", "A task is already running. Wait or press STOP."); return setState(rest()); }
     if (!r.ok || !r.body) throw Error("nostream");
     const reader = r.body.getReader(), dec = new TextDecoder();
     let buf = "", all = "", spoken = 0, final = null, mode, listen;
@@ -465,7 +465,7 @@ async function ask(text, how = {}){   // how: { answer, secs }, when it was spok
   }catch(e){
     if (e.message === "token") return setState(rest());
     if (e.message === "nostream") return askOnce(body);
-    log("sys", e instanceof TypeError ? "Laptop se link nahi hua — ⚙ me address check karo." : "Error: " + e.message);
+    log("sys", e instanceof TypeError ? "No link to the laptop. Check the address under ⚙." : "Error: " + e.message);
     setState(rest());
   }
 }
@@ -475,11 +475,11 @@ async function askOnce(body){
     const { reply, mode } = await r.json();
     showMode(mode); log("shani", reply, true); speak(reply);
   }catch(e){
-    if (e.message !== "token") log("sys", e instanceof TypeError ? "Laptop se link nahi hua — ⚙ me address check karo." : "Error: " + e.message);
+    if (e.message !== "token") log("sys", e instanceof TypeError ? "No link to the laptop. Check the address under ⚙." : "Error: " + e.message);
     setState(rest());
   }
 }
-function stop(){ if (long) answerEnd(); hush(); call("/stop", { method: "POST" }).catch(() => {}); log("sys", "STOP — sab rok diya."); setState(rest()) }
+function stop(){ if (long) answerEnd(); hush(); call("/stop", { method: "POST" }).catch(() => {}); log("sys", "STOP: everything is stopped."); setState(rest()) }
 // "stop" alone stops everything; otherwise a line with the wake word (or anything said after a tap) is a command.
 async function heard(said, direct){
   if (STOP.test(said)) return stop();
@@ -520,8 +520,8 @@ if (!native && SR){
   rec = new SR(); rec.lang = "hi-IN"; rec.continuous = true; rec.interimResults = false;
   rec.onresult = e => long ? answerHeard(e) : heard(e.results[e.results.length - 1][0].transcript.trim());
   rec.onend = () => { if (wake) try { rec.start() } catch {} };
-  const WHY = { "not-allowed": "Mic ki ijazat nahi hai: address bar ke mic icon se Allow karo.", "service-not-allowed": "Is browser ne sunna roka hua hai. Chrome use karo.",
-    "audio-capture": "Mic nahi mila.", network: "Sunne ke liye internet chahiye (Chrome me chalta hai)." };
+  const WHY = { "not-allowed": "The mic is not allowed. Click the mic icon in the address bar and choose Allow.", "service-not-allowed": "This browser has blocked listening. Use Chrome.",
+    "audio-capture": "No mic found.", network: "Listening needs the internet (it works in Chrome)." };
   rec.onerror = e => { if (WHY[e.error] && wake){ $("#reactor").click(); log("sys", WHY[e.error]) } };
 }
 // Phone app: tap the reactor and say one line (Android's own recognizer).
@@ -533,23 +533,23 @@ async function listenOnce(){
     const said = (await SPEECH.start({ language: answer ? "en-IN" : "hi-IN", maxResults: 1, popup: false, partialResults: false })).matches?.[0];
     setState(rest());
     if (said) answer ? ask(said, { answer, secs: (Date.now() - from) / 1000 }) : heard(said, true);
-  }catch(e){ setState(rest()); log("sys", "Suna nahi: " + (e.message || e)) }
+  }catch(e){ setState(rest()); log("sys", "Could not hear: " + (e.message || e)) }
 }
 $("#reactor").onclick = () => {
   if (native) return listenOnce();
-  if (!rec) return log("sys", "Is browser me voice nahi hai — Chrome use karo.");
+  if (!rec) return log("sys", "This browser has no voice input. Use Chrome.");
   if (long) return answerOver();   // the button also ends his answer
   wake = !wake;
   try { wake ? rec.start() : rec.stop() } catch {}
   wake ? poll() : micOff();
   if (state === "idle" || state === "armed") setState(rest());
-  $("#hint").textContent = wake ? "sun raha hoon — \"Shani …\" bolo" : "reactor dabao, phir \"Shani …\" bolo";
+  $("#hint").textContent = wake ? "listening: say \"Shani …\"" : "press the reactor, then say \"Shani …\"";
 };
 $("#cmd").onsubmit = e => {
   e.preventDefault();
   const v = $("#t").value.trim();
   if (!v) return;
-  if (state === "thinking" && !STOP.test(v)) return log("sys", "Ek kaam chal raha hai — STOP dabao ya thoda ruko.");
+  if (state === "thinking" && !STOP.test(v)) return log("sys", "A task is running. Press STOP or wait a little.");
   $("#t").value = "";
   if (state === "speaking"){ hush(); setState(rest()) }
   heard(v, true);
@@ -594,7 +594,7 @@ function showMode(mode){
   $("#link").textContent = full ? "LINK SECURE" : "LINK LIMITED"; $("#link").className = "chip " + (full ? "ok" : "warn");
   if (!modeShown){
     modeShown = true;
-    log("sys", full ? "Channel secure — laptop ka poora control." : "Open network — sirf Shani ke tools. Tailscale se full access milega.", true);
+    log("sys", full ? "Channel secure: full control of the laptop." : "Open network: only Shani's own tools. Tailscale gives full access.", true);
   }
 }
 async function poll(){
@@ -617,10 +617,10 @@ setInterval(tickClock, 1000); tickClock();
 function hostOf(){ try { return new URL(API || location.href).host || "—" } catch { return "—" } }
 
 // ── secure link: token (and, in the app, the laptop's address) without browser dialogs ──
-const COPY = "Laptop pe desktop ka Shani icon dabao, login apne aap ho jayega. Icon nahi hai to ek baar: python shani\\start.py --setup";
-const WRONG = "Ye token laptop wale se nahi mila." + (native ? "" : " " + COPY);
+const COPY = "Press the Shani icon on the desktop to sign in. No icon yet? Run once: python shani\\start.py --setup";
+const WRONG = "The laptop does not accept this token." + (native ? "" : " " + COPY);
 function setup(msg){
-  $("#setupMsg").textContent = msg || (native ? "Laptop ka address aur Shani token daalo." : "Shani token daalo. " + COPY);
+  $("#setupMsg").textContent = msg || (native ? "Enter the laptop's address and the Shani token." : "Enter the Shani token. " + COPY);
   $("#addrRow").hidden = !native; $("#addr").value = API; $("#tok").value = "";
   $("#setup").hidden = false; loadVoices(); (native && !API ? $("#addr") : $("#tok")).focus();
 }
@@ -628,11 +628,11 @@ $("#setupForm").onsubmit = async e => {
   e.preventDefault();
   if (native){ API = $("#addr").value.trim().replace(/\/+$/, ""); if (API && !/^https?:\/\//.test(API)) API = "http://" + API }
   const t = $("#tok").value.trim() || token, say = m => { $("#setupMsg").textContent = m };
-  if (!t || (native && !API)) return setup(native ? "Address aur token dono chahiye." : "Token chahiye.");
-  say("Jaanch rahi hoon…");
+  if (!t || (native && !API)) return setup(native ? "Both the address and the token are needed." : "The token is needed.");
+  say("Checking…");
   const r = await fetch(API + "/approvals", { headers: { "X-Token": t } }).catch(() => null);   // the panel stays until the laptop says yes
-  if (!r) return say("Laptop se link nahi hua. Shani ka server chalu hai?");
-  if (!r.ok && r.status !== 403){ $("#tok").select(); return say(r.status === 401 ? WRONG : "Shani ka server theek jawab nahi de raha (" + r.status + ").") }   // 403: right token, plain Wi-Fi
+  if (!r) return say("No link to the laptop. Is Shani's server running?");
+  if (!r.ok && r.status !== 403){ $("#tok").select(); return say(r.status === 401 ? WRONG : "Shani's server is not answering properly (" + r.status + ").") }   // 403: right token, plain Wi-Fi
   token = t;
   store.set("shaniUrl", API); store.set("shaniToken", token);
   $("#setup").hidden = true; $("#host").textContent = hostOf(); poll();
@@ -650,7 +650,7 @@ function screen(on){
   if (!on) return;
   (async function tick(){
     if (run !== screenRun) return;
-    try { const r = await call("/screen"); if (r.status === 403){ screen(false); return log("sys", "Screen sirf laptop pe ya Tailscale se dikhti hai.") } if (r.ok){ URL.revokeObjectURL(img.src); img.src = URL.createObjectURL(await r.blob()) } } catch {}
+    try { const r = await call("/screen"); if (r.status === 403){ screen(false); return log("sys", "The screen shows only on the laptop or over Tailscale.") } if (r.ok){ URL.revokeObjectURL(img.src); img.src = URL.createObjectURL(await r.blob()) } } catch {}
     setTimeout(tick, 1500);
   })();
 }
@@ -703,7 +703,7 @@ requestAnimationFrame(frame);
 
 // ── boot ──
 setState("idle");
-if (native) $("#hint").textContent = "reactor dabao aur bolo";
+if (native) $("#hint").textContent = "press the reactor and speak";
 $("#host").textContent = hostOf();
 log("sys", "SHANI CORE ONLINE · links: Radar · Shiori · Vettly · Market", true);
 const boot = () => !token || (native && !API) ? setup() : poll();
@@ -724,7 +724,7 @@ async function checkApprovals(){
     const next = (await r.json()).pending[0];
     if (!next) return;
     asking = next;
-    $("#askLevel").textContent = next.level === "red" ? "Laal: PIN se hi hoga · " + next.reason : "Peela: ek tap · " + next.reason;
+    $("#askLevel").textContent = next.level === "red" ? "Red: needs the PIN · " + next.reason : "Yellow: one tap · " + next.reason;
     $("#askDetail").textContent = next.detail;
     $("#askPinRow").style.display = next.level === "red" ? "block" : "none";
     $("#askPin").value = ""; $("#askErr").textContent = "";
@@ -734,7 +734,7 @@ async function checkApprovals(){
 async function answer(approve){
   if (!asking) return;
   const r = await call("/approvals/" + asking.id, { method: "POST", body: JSON.stringify({ approve, pin: $("#askPin").value }) });
-  if (!r.ok){ $("#askErr").textContent = (await r.json()).detail || "Nahi hua"; return; }
+  if (!r.ok){ $("#askErr").textContent = (await r.json()).detail || "That did not work"; return; }
   $("#ask").close(); asking = null; checkApprovals();
 }
 $("#askYes").onclick = () => answer(true);

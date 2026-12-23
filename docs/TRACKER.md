@@ -2,11 +2,12 @@
 
 Ye file batati hai ki Shani pe kya kaam ho chuka hai, kis commit me, aur aage kya karna hai. Kaam Claude Duet (claude.ai) me shuru hua. Agar laptop pe Claude Code se aage badhana ho, use pehle ye file, phir `CLAUDE.md` aur `docs/SHANI_PLAN.md` padhwao, aur bolo "Phase N se aage badho".
 
-**Abhi kahan:** Saare 11 phase (0 se 10), 7 extras aur Round 2 ho gaye. 21 Dec: setup check ban gaya (`python shani/doctor.py`). 23 Dec: HUD aur laptop dono Swara ki Hindi awaaz me bolte hain, RADAR ka raasta theek ho gaya, Hindi me bole hue commands turant chalte hain, reminder/alarm aa gaye, aur "Hey Shani" laptop on hote hi khud sunti hai. Shani ka ab apna icon hai: `python shani/start.py --setup` ek baar, phir login apne aap, aur bina bulaye wo kuch nahi bolti. Har ghante freelance kaam dhoondhti hai aur hafte me ek baar aas paas ke business jinki website kharab hai. Kharcha, udhaar aur EMI laptop pe hi yaad rakhti hai, aur din ki diary likhti hai. Laptop pe jo baaki hai wo `python shani/doctor.py` batata hai, Shailesh ke saath ek ek command se ho raha hai. LinkedIn ke founders aur hiring walon ke liye mail ke draft banati hai, aur bolkar interview ki practice karati hai. Paper trading me ab har buy se pehle stop aur wajah lagti hai, aur shaam ko Nifty ke saath hisaab aata hai. Shani ka Claude ab sirf apne saaman ke saath Haiku pe khulta hai, isliye seedhe sawaal ka jawab 37 second ki jagah lagbhag 3 second me bolna shuru hota hai, aur kamre ki baat Claude tak nahi jaati. Uski sites ki nigrani bhi chalti hai: koi band ho ya certificate khatam hone wala ho to screen pe line aati hai. Nifty, sensex, share ka daam aur paper ka hisaab bhi ab bina Claude ke, ek second me. Saved reels, posts aur bookmarks ki library ban gayi: wo Instagram, LinkedIn aur browser ki di hui file padhti hai, aur poori list ka apna page hai ("library kholo"). Life OS me ab subah ki jobs aur `/aaj` page baaki hain. Look baad me.
+**Abhi kahan:** Saare 11 phase (0 se 10), 7 extras aur Round 2 ho gaye. 21 Dec: setup check ban gaya (`python shani/doctor.py`). 23 Dec: HUD aur laptop dono Swara ki Hindi awaaz me bolte hain, RADAR ka raasta theek ho gaya, Hindi me bole hue commands turant chalte hain, reminder/alarm aa gaye, aur "Hey Shani" laptop on hote hi khud sunti hai. Shani ka ab apna icon hai: `python shani/start.py --setup` ek baar, phir login apne aap, aur bina bulaye wo kuch nahi bolti. Har ghante freelance kaam dhoondhti hai aur hafte me ek baar aas paas ke business jinki website kharab hai. Kharcha, udhaar aur EMI laptop pe hi yaad rakhti hai, aur din ki diary likhti hai. Laptop pe jo baaki hai wo `python shani/doctor.py` batata hai, Shailesh ke saath ek ek command se ho raha hai. LinkedIn ke founders aur hiring walon ke liye mail ke draft banati hai, aur bolkar interview ki practice karati hai. Paper trading me ab har buy se pehle stop aur wajah lagti hai, aur shaam ko Nifty ke saath hisaab aata hai. Shani ka Claude ab sirf apne saaman ke saath Haiku pe khulta hai, isliye seedhe sawaal ka jawab 37 second ki jagah lagbhag 3 second me bolna shuru hota hai, aur kamre ki baat Claude tak nahi jaati. Uski sites ki nigrani bhi chalti hai: koi band ho ya certificate khatam hone wala ho to screen pe line aati hai. Nifty, sensex, share ka daam aur paper ka hisaab bhi ab bina Claude ke, ek second me. Saved reels, posts aur bookmarks ki library ban gayi: wo Instagram, LinkedIn aur browser ki di hui file padhti hai, aur poori list ka apna page hai ("library kholo"). Dashboard ke apne shabd ab English me hain. Life OS me ab subah ki jobs aur `/aaj` page baaki hain. Look baad me.
 
 ## Shailesh ke niyam (har phase me)
 
 - Unke apne designs aur templates (`shani/web/templates.html`, HUD ka look) kabhi na chhoona, na delete karna (19 Dec). Unhe 12 looks wala page pasand nahi aaya, Shani ka apna look hi rahega.
+- Dashboard pe (HUD, library ka page, aage ke pages) page ke apne shabd English me, Hindi ya Hinglish me nahi (23 Dec). Shani ke jawab waise hi jaise usse baat hoti hai.
 
 - Commit author `Shailesh Upadhyay <shaileshrsupadhyay@gmail.com>`. Claude ya koi AI author/co-author nahi.
 - Seedha `main` pe, har phase ek saaf commit, phir push. Subject simple, body 2-3 line.
@@ -33,6 +34,7 @@ Ye file batati hai ki Shani pe kya kaam ho chuka hai, kis commit me, aur aage ky
 | Trading coach (sirf paper) | ho gaya; "paper me 5 TCS kharido" pe wo stop aur wajah puchti hai, "paper ka hisaab batao" |
 | Site band ho to khabar | ho gaya; bolo ya likho "meri sites ka haal". Shani ka ek restart baaki |
 | Saved reels aur unke folders, link ke saath, ek jagah | ban gaya; bolo "library me kya hai" ya "gym list do". Uska kaam: "Instagram ki file kaise mangau" bolna, file aane pe "library update karo". Poori list ka page bhi ban gaya: "library kholo". Kaun si reel kaam ki hai ye wo abhi nahi bata sakti, Instagram ki file me caption nahi hota. YouTube baaki |
+| "Dashboard pe kuch bhi Hindi ya Hinglish me nahi, English me rahe" | ho gaya: HUD aur library ke page ke apne saare shabd English me. Shani ke jawab abhi Hinglish me hain, wo alag kaam hai. Shani ka ek restart baaki |
 | Subah paanch jobs, `/aaj` page, awaaz ki pehchaan | baaki, isi order me |
 
 ## Research se nikle ideas (23 Dec 2026)
@@ -960,3 +962,19 @@ Skills/MCP: ponytail, humanizer, Playwright MCP. Code aur security review khud d
 Kharcha: ₹0.
 Uska kaam: Shani ko ek baar dobara chalu karna (uski window me likho "restart ho jao"), phir "library kholo".
 Commit (saved cheezon ki library): 3b269e3, GitHub pe Verified.
+
+### Dashboard English me (23 Dec 2026)
+
+Shailesh ne kaha ki Shani ke dashboard pe kuch bhi Hindi ya Hinglish me na ho. HUD ke apne labels aur messages English me kar diye: reactor ke neeche ki line, command box, ⚙ wala panel, approval ka dialog, mic aur link ki galtiyan. Library ka page pehle se English me bana tha. Sirf shabd badle hain, look wahi hai.
+
+- Jo Shani jawab me kehti ya bolti hai wo Hinglish hi hai. Uski awaaz Hinglish ke liye chuni gayi thi aur usse baat bhi Hinglish me hoti hai. Jawab bhi English me chahiye to wo alag kaam hai: uske saare seedhe jawab aur Claude ko di hui hidayat badalni hogi.
+- Ek test dono pages ke dikhne wale text me Hinglish ke aam shabd aur Hindi lipi dhoondhta hai, to aage koi naya label Hinglish me nahi ja sakta. Purane HUD pe yahi test 39 jagah pakadta hai.
+- Niyam `CLAUDE.md` me likh diya.
+
+Jaancha: HUD ko apne trial server pe khola. Saare label English me the, console me koi error nahi, 390 pixel pe bhi theek.
+
+Test: 597 pass, local aur UTC dono ghadi pe. Ruff saaf.
+Skills/MCP: ponytail, humanizer, Playwright MCP.
+Kharcha: ₹0.
+Uska kaam: Shani ko dobara chalu karna, tab naya HUD dikhega.
+Commit (library ka page): 583525d, GitHub pe Verified.

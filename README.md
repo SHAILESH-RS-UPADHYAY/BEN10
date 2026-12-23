@@ -32,7 +32,7 @@ Four things, in this order:
 
 | | |
 |---|---|
-| Voice HUD | Talk to Shani in the browser at `localhost:8010`; the reply streams in and speech starts after the first sentence. Thirty-odd looks in a gallery. |
+| Voice HUD | Talk to Shani in the browser at `localhost:8010`; the reply streams in and speech starts after the first sentence. The HUD's own labels and messages are in English, and she answers in the Hinglish you speak to her. Thirty-odd looks in a gallery. |
 | Android app | The same HUD as an APK, built by GitHub Actions, reaching the laptop over Tailscale. |
 | Claude Code brain | One live Claude Code session per mode (`shani/brain.py`), so there's no start-up wait per question. `/ask/stream` sends the reply word by word. Trusted channels get the whole laptop, plain Wi-Fi gets only safe tools. |
 | Links | RADAR (matches, today's Zero-day queue, NEEDS YOU, C2 Ops stages, move a match to the Vault), Shiori (diary, money, tasks with priority and today's stack), Vettly (job-grounded questions with answers, practice questions, lessons). See [docs/LINKS.md](docs/LINKS.md). |
