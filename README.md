@@ -132,7 +132,8 @@ set with `setx` counts from her next start: say or type "restart ho jao".
 
 **Check the setup:** `python shani/doctor.py` lists every secret, tool and service Shani needs, says OK or MISSING for
 each, and gives the next command for a missing one. It only checks that a secret is there and never prints it. The
-same list is at `GET /doctor` from this laptop or Tailscale.
+same list is at `GET /doctor` from this laptop or Tailscale. Ask her "setup me kya baaki hai" or "agla step" and she names
+the one next step that only you can do, such as the Shiori sign-in or the Gmail key, with what to say for it.
 
 **Optional: full screen control with Windows-MCP** (free, MIT). It needs `uv`; install it yourself, then turn it on:
 
@@ -245,7 +246,7 @@ BEN10/
 │   ├── sandbox.py       throwaway Docker box for risky commands (MCP server "sandbox")
 │   ├── world.py         weather, headlines and GitHub notifications for the brief (no keys)
 │   ├── proposals.py     night suggestions you approve in the morning
-│   ├── doctor.py        setup check: what is set up on this laptop and what is missing
+│   ├── doctor.py        setup check: what is set up on this laptop, what is missing, and the one next step
 │   ├── netsafe.py       rate limit per client, and no fetching addresses inside the home network
 │   ├── traces.py        each request: fast, brain or offline, time and cost (/traces)
 │   ├── tasks/           claude-as.ps1 (Claude Code as one account)

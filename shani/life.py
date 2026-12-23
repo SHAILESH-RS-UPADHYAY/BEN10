@@ -7,6 +7,7 @@
     "Gmail jodo", "Hunter jodo"                                 a window for the key, see keys.py
     "meri sites ka haal", "example.com pe nazar rakho"          his own sites, see sites.py
     "Nifty ka haal", "TCS ka share price", "paper ka hisaab"    prices and his paper account, see market.py
+    "setup me kya baaki hai", "agla step"                       the one next step only he can do, see doctor.guide
     "gym gaya", "Razorpay me apply kiya", "aaj maine kya kiya"   his day, see daylog.py: last, it takes the widest range of sentences
 
 server.py asks handle() before anything goes to Claude. Only from the laptop or Tailscale, and not while the laptop is locked.
@@ -23,6 +24,8 @@ import money
 import outreach
 import sites
 
+SETUP = re.compile(r"^(?:(?:shani )?(?:ke )?setup (?:me |mein )?)?(?:aur |abhi )?kya(?: kya)? (?:baaki|bacha|rehta) hai$"
+                   r"|^(?:setup ka )?agla (?:step|kadam)(?: kya hai| batao)?$|^(?:ab )?aage kya kar(?:na|o) hai$|^setup ka haal(?: batao)?$")
 PROFILE = re.compile(r"^(?:mer[aei] )?profile (?:me|mein|par|pe) (?:ye |yeh )?(?:jodo|jod do|add karo|add kar do|daal ?do|dalo|likho|likh do)\b(?: ki\b)?")
 
 
@@ -47,4 +50,8 @@ def handle(text: str, data: pathlib.Path, workdir: pathlib.Path | None = None) -
             return "Kya jodun? Bolo: mere profile me jodo ki maine Docker ka course kiya."
         vault.remember(fact, "work", data / "vault.db")
         return f"Profile me jod diya: {fact}"
+    if SETUP.match(said):
+        import doctor
+
+        return doctor.guide(data)
     return keys.handle(said) or leads.handle(said, data) or outreach.handle(said, data) or sites.handle(said, data) or market.handle(said) or daylog.handle(text, data, workdir)

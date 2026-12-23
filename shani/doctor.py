@@ -240,6 +240,34 @@ def checks(data: pathlib.Path = config.DATA) -> list[dict]:
             check_tailscale(), check_shiori(data), check_connections(data), check_radar()]
 
 
+def steps(data: pathlib.Path, stored=stored, radar=check_radar) -> list[str]:
+    """What only he can do, the most useful first, each with the one thing to say, type or run."""
+    todo = []
+    if check_shiori(data)["status"] == "missing":
+        todo.append("Shiori se judna, taaki diary aur tasks wahan jayen. Likho: shiori login, aur apna Shiori wala email.")
+    if not (stored("GMAIL_USER") and stored("GMAIL_APP_PASSWORD")):
+        todo.append("Gmail jodna, interview ke mail aur drafts ke liye. Bolo: Gmail jodo.")
+    if radar()["status"] == "missing":
+        todo.append("RADAR Shani ko tumhari jobs nahi dikha raha. Uska hal docs/LINKS.md ke Radar wale hisse me hai.")
+    if check_connections(data)["status"] == "missing":
+        todo.append("LinkedIn ki list lana. Bolo: founders ko mail likho.")
+    if not stored("HUNTER_API_KEY"):
+        todo.append("Hunter ki key, founders ke mail address ke liye. Bolo: Hunter jodo.")
+    if check_pin(data)["status"] == "missing":
+        todo.append("Guard ka PIN banana. Ek baar chalao: python shani/guard/approvals.py set-pin")
+    if not stored("TELEGRAM_BOT_TOKEN"):
+        todo.append("Telegram jodna, phone pe khabar ke liye. Bolo: Telegram jodo.")
+    return todo
+
+
+def guide(data: pathlib.Path, **how) -> str:
+    """The answer to "setup me kya baaki hai": how many steps are left and the first of them. One at a time, his rule."""
+    todo = steps(data, **how)
+    if not todo:
+        return "Tumhare karne wala sab ho chuka hai. Poori jaanch ke liye: python shani/doctor.py"
+    return (f"{len(todo)} cheezein baaki hain. Sabse pehle: " if len(todo) > 1 else "Bas ek cheez baaki hai: ") + todo[0]
+
+
 def report(rows: list[dict]) -> str:
     label = {"ok": "OK     ", "missing": "MISSING", "skip": "skip   "}
     lines = []

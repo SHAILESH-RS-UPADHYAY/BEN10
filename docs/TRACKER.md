@@ -24,6 +24,7 @@ Ye file batati hai ki Shani pe kya kaam ho chuka hai, kis commit me, aur aage ky
 | "Shani ko bola, response hi nahi diya" | wajah mili: speaker mute tha, Claude account 1 limit pe tha, aur wake word kamre ki baat pe jaagta tha. Teeno pe ab wo khud batati hai. Uski awaaz pe wake word jaanchna baaki |
 | "Sahi se response dene me time leta hai, instant kaam kare" | uska Claude ab halka hai aur Haiku pe: seedhe sawaal ka jawab lagbhag 3 second me bolna shuru hota hai. Nifty, share ka daam, paper ka hisaab aur sites ka haal bina Claude ke ek second me. Shani ko ek baar dobara chalu karna baaki |
 | "Features ki research karte jana, jaise raat me" | chal rahi hai |
+| "Kuch abhi tak mai kara na saka" | "setup me kya baaki hai" ya "agla step" bolo: wo ek baar me ek hi kaam batati hai. Abhi 7 baaki, pehla Shiori ka sign-in |
 | "Bina Hey Shani bole kuch na bole" | ho gaya |
 | "Shiori ko bhi connect karna" | code taiyaar, uska ek baar ka sign-in baaki |
 | LinkedIn connections me se founders, unpe research, mail ke draft | ban gaya; bolo "founders ko mail likho", teen step khud khulte hain (LinkedIn ki list, Gmail, Hunter) |
@@ -860,3 +861,16 @@ Nahi jaancha: asli `setx` ke baad asli restart, kyunki uski chalti Shani ko band
 Laptop pe karna: chalu rakhne wala program khud purane code pe hai. Wo agle login pe naya hoga, ya `python shani/start.py --setup` dobara chalane pe.
 Kharcha: ₹0.
 Commit (market ke sawaal): e1f660f, GitHub pe Verified.
+
+### "Setup me kya baaki hai" (23 Dec 2026)
+
+Shailesh ne likha tha ki ab tak ek bhi kaam nahi kara paya. Kai cheezein ban chuki hain par uske ek baar ke kaam pe ruki hain (Shiori ka sign-in, Gmail ki key, LinkedIn ki list), aur poori list `doctor.py` me developer ki bhasha me hai. Ab wo pooch sakta hai "setup me kya baaki hai", "kya baaki hai" ya "agla step". Shani ginti batati hai aur sirf pehla kaam, uske liye kya bolna ya likhna hai uske saath. Ek baar me ek hi, jaisa uska niyam hai.
+
+Kram: Shiori, Gmail, RADAR ka raasta, LinkedIn ki list, Hunter, guard ka PIN, Telegram. Docker ya pre-commit jaisi cheezein isme nahi hain, wo `python shani/doctor.py` me hi rahengi.
+
+Is laptop pe chala ke dekha (sirf padha): 7 kaam baaki, pehla Shiori. Jawab 1.6 second me aaya, usme RADAR se ek baar poochna shaamil hai.
+
+Test: 546 pass, ruff saaf.
+Skills/MCP: ponytail, humanizer.
+Kharcha: ₹0.
+Commit (`setx` wala): d27e8a2, GitHub pe Verified.

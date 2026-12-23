@@ -170,6 +170,10 @@ hunt हंट
 research रिसर्च
 market मार्केट
 nifty निफ्टी निफ़्टी
+setup सेटअप
+step स्टेप
+kadam कदम
+aage आगे
 sensex सेंसेक्स सेन्सेक्स
 share शेयर
 stock स्टॉक

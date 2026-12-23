@@ -182,3 +182,33 @@ def test_report():
                           doctor.row("c", "skip", "band")])
     assert "MISSING  b: nahi hai" in text and "agla kadam: do x" in text and "1 cheez baaki." in text
     assert "Sab set hai." in doctor.report([doctor.row("a", "ok")])
+
+
+def test_she_names_the_one_next_step_that_only_he_can_do(tmp_path, monkeypatch):
+    import hindi
+    import life
+
+    have, radar = set(), ["missing"]
+    say = lambda: doctor.guide(tmp_path, stored=lambda name: "keyring" if name in have else None, radar=lambda: doctor.row("Radar route", radar[0]))  # noqa: E731
+    assert say() == "7 cheezein baaki hain. Sabse pehle: Shiori se judna, taaki diary aur tasks wahan jayen. Likho: shiori login, aur apna Shiori wala email."
+    (tmp_path / ".shiori-session.json").write_text("{}")
+    assert say().startswith("6 cheezein baaki hain. Sabse pehle: Gmail jodna")
+    have.add("GMAIL_USER")
+    assert say().startswith("6 cheezein baaki hain. Sabse pehle: Gmail jodna")  # the address without its app password is not enough
+    have.add("GMAIL_APP_PASSWORD")
+    assert say().startswith("5 cheezein baaki hain. Sabse pehle: RADAR Shani ko tumhari jobs nahi dikha raha.")
+    radar[0] = "skip"  # no RADAR on this laptop is no step of his
+    assert say() == "4 cheezein baaki hain. Sabse pehle: LinkedIn ki list lana. Bolo: founders ko mail likho."
+    with doctor.outreach.closing(doctor.outreach._db(tmp_path)) as c, c:
+        c.execute("INSERT INTO people (id, name) VALUES ('priya', 'Priya')")
+    have.add("HUNTER_API_KEY")
+    assert say() == "2 cheezein baaki hain. Sabse pehle: Guard ka PIN banana. Ek baar chalao: python shani/guard/approvals.py set-pin"
+    (tmp_path / "pin.json").write_text("{}")
+    assert say() == "Bas ek cheez baaki hai: Telegram jodna, phone pe khabar ke liye. Bolo: Telegram jodo."
+    have.add("TELEGRAM_BOT_TOKEN")
+    assert say() == "Tumhare karne wala sab ho chuka hai. Poori jaanch ke liye: python shani/doctor.py"
+    monkeypatch.setattr(doctor, "guide", lambda data: "agla kadam")
+    for said in ("setup me kya baaki hai", "सेटअप में क्या बाकी है", "kya baaki hai", "अगला कदम बताओ", "agla step", "आगे क्या करना है", "setup ka haal batao"):
+        assert life.handle(said, tmp_path) == "agla kadam", said
+    for other in ("kaam kya baaki hai", "aaj kya baaki hai", "agla gaana", "aage chalo", "setup karo"):
+        assert not life.SETUP.match(hindi.roman(other)), other
