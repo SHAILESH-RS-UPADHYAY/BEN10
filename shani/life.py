@@ -8,6 +8,7 @@
     "meri sites ka haal", "example.com pe nazar rakho"          his own sites, see sites.py
     "Nifty ka haal", "TCS ka share price", "paper ka hisaab"    prices and his paper account, see market.py
     "setup me kya baaki hai", "agla step"                       the one next step only he can do, see doctor.guide
+    "mausam kaisa hai", "aaj ki khabar"                         weather and headlines, see world.py
     "gym gaya", "Razorpay me apply kiya", "aaj maine kya kiya"   his day, see daylog.py: last, it takes the widest range of sentences
 
 server.py asks handle() before anything goes to Claude. Only from the laptop or Tailscale, and not while the laptop is locked.
@@ -37,6 +38,12 @@ def private(text: str) -> str | None:
     return money.handle(text, None) or daylog.handle(text, None)
 
 
+def _world(said: str) -> str | None:
+    import world  # httpx and the feeds only when he asks
+
+    return world.handle(said)
+
+
 def handle(text: str, data: pathlib.Path, workdir: pathlib.Path | None = None) -> str | None:
     """The answer when the sentence is one of these, else None."""
     said = hindi.roman(text)
@@ -54,4 +61,4 @@ def handle(text: str, data: pathlib.Path, workdir: pathlib.Path | None = None) -
         import doctor
 
         return doctor.guide(data)
-    return keys.handle(said) or leads.handle(said, data) or outreach.handle(said, data) or sites.handle(said, data) or market.handle(said) or daylog.handle(text, data, workdir)
+    return keys.handle(said) or leads.handle(said, data) or outreach.handle(said, data) or sites.handle(said, data) or market.handle(said) or _world(said) or daylog.handle(text, data, workdir)

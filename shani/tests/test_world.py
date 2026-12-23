@@ -49,3 +49,25 @@ def test_github():
 
 def test_brief_is_outside_text_now():
     assert rules.reads_outside("mcp__chores__brief_today")
+
+
+def test_weather_and_headlines_are_answered_at_once(tmp_path, monkeypatch):
+    import hindi
+    import life
+
+    monkeypatch.setattr(world, "weather", lambda: "Mausam: abhi 15°, aaj 9 se 20°, baadal.")
+    monkeypatch.setattr(world, "headlines", lambda: ["Sensex rises", "Is the monsoon early?", "Third"])
+    for said in ("mausam kaisa hai", "आज का मौसम", "आज मौसम कैसा है", "बाहर कितनी ठंड है", "weather batao", "temperature kitna hai", "aaj garmi kitni hai"):
+        assert life.handle(said, tmp_path) == "Mausam: abhi 15°, aaj 9 se 20°, baadal.", said
+    for said in ("aaj ki khabar", "न्यूज़ सुनाओ", "आज की खबरें", "headlines batao", "khabar kya hai"):
+        assert life.handle(said, tmp_path) == "Khabar: Sensex rises. Is the monsoon early? Third.", said
+    for other in ("mausam ke baare me ek kavita likho", "khabar mili kya", "news channel kholo", "aaj garmi hai", "thand lag rahi hai",
+                  "aaj baarish hogi kya", "tech news batao", "meri sites ka haal"):
+        assert world.handle(hindi.roman(other)) is None, other  # a note for his diary or a question for Claude
+
+    def away():
+        raise httpx.ConnectError("no network")
+
+    monkeypatch.setattr(world, "weather", away)
+    monkeypatch.setattr(world, "headlines", lambda: [])
+    assert world.handle("mausam kaisa hai") is None and world.handle("aaj ki khabar") is None  # then Claude gets the question

@@ -170,6 +170,17 @@ hunt हंट
 research रिसर्च
 market मार्केट
 nifty निफ्टी निफ़्टी
+mausam मौसम
+weather वेदर
+khabar खबर ख़बर
+khabrein खबरें ख़बरें
+news न्यूज़ न्यूज
+headlines हेडलाइंस हेडलाइन्स
+samachar समाचार
+thand ठंड ठंडी
+garmi गर्मी
+taapmaan तापमान
+bahar बाहर
 setup सेटअप
 step स्टेप
 kadam कदम

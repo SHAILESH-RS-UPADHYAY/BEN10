@@ -41,7 +41,7 @@ Four things, in this order:
 | Reminders | "10 minute baad yaad dilana chai dekhni hai", "kal subah 9 baje yaad dilana interview hai", "20 minute ka timer lagao", "subah 7 baje ka alarm": spoken on the laptop and sent to Telegram, and they survive a restart. An alarm rings until you say stop, 45 seconds at most (`shani/remind.py`). |
 | Whole laptop | Claude in Chrome for the web with your sign-ins, and Windows-MCP for clicks, typing and reading the screen once you turn it on. |
 | Chores | Scheduled jobs that run by themselves: laptop commands, disk/battery/temp/downloads/git checks, and your own questions for Shani. One catch-up after the laptop sleeps, quiet hours, auto-pause on repeated failure (`shani/chores.py`). |
-| Morning brief | Ready at 08:00, with a line on the screen and the whole text on Telegram; "Hey Shani, brief sunao" reads it out. Today's Shiori tasks, new strong RADAR matches, overnight alerts, low disk or battery, unpushed repos, the NSE open, weather, three headlines and unread GitHub notifications. Built from data, so no tokens (`shani/brief.py`). |
+| Morning brief | Ready at 08:00, with a line on the screen and the whole text on Telegram; "Hey Shani, brief sunao" reads it out. Today's Shiori tasks, new strong RADAR matches, overnight alerts, low disk or battery, unpushed repos, the NSE open, weather, three headlines and unread GitHub notifications. Built from data, so no tokens (`shani/brief.py`). "Mausam kaisa hai" and "aaj ki khabar" get the weather line or the headlines alone, in about a second. |
 | Interview mail check | Every 15 minutes new recruiter, interview and offer mails are checked (SPF/DKIM/DMARC, sender domain vs a hiring system or a free mailbox, a company you applied to in RADAR, scam signs) and shown on the screen as "pakka", "shak hai" or "fake lagta hai", with a Telegram ping. Gmail is read over IMAP, read-only. See [docs/MAIL.md](docs/MAIL.md). |
 | Personal vault | "yaad rakhna ..." keeps your own facts in a searchable vault on the laptop (FTS5; encrypted with SQLCipher when installed). |
 | Your work | She has read your resume, your portfolio and your public GitHub, one fact at a time with its source, and reads them again every Sunday. Phone, mail and city are left out. "Mere profile me jodo ki ..." adds a line at once (`shani/about.py`). |
@@ -244,7 +244,7 @@ BEN10/
 │   ├── skills.py        import outside Claude skills, scanned first
 │   ├── sources.py       calendar (iCal) and Drive (synced folder), read-only
 │   ├── sandbox.py       throwaway Docker box for risky commands (MCP server "sandbox")
-│   ├── world.py         weather, headlines and GitHub notifications for the brief (no keys)
+│   ├── world.py         weather, headlines and GitHub notifications for the brief, and the weather or the headlines when you ask (no keys)
 │   ├── proposals.py     night suggestions you approve in the morning
 │   ├── doctor.py        setup check: what is set up on this laptop, what is missing, and the one next step
 │   ├── netsafe.py       rate limit per client, and no fetching addresses inside the home network

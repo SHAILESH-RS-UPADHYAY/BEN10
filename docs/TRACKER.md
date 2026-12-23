@@ -22,7 +22,7 @@ Ye file batati hai ki Shani pe kya kaam ho chuka hai, kis commit me, aur aage ky
 | "Pro level step, bahut hi easy to use, hamesha chalta rahe" | ho gaya, setup 23 Dec ko chal chuka hai |
 | "Token daily na dena pade" | ho gaya |
 | "Shani ko bola, response hi nahi diya" | wajah mili: speaker mute tha, Claude account 1 limit pe tha, aur wake word kamre ki baat pe jaagta tha. Teeno pe ab wo khud batati hai. Uski awaaz pe wake word jaanchna baaki |
-| "Sahi se response dene me time leta hai, instant kaam kare" | uska Claude ab halka hai aur Haiku pe: seedhe sawaal ka jawab lagbhag 3 second me bolna shuru hota hai. Nifty, share ka daam, paper ka hisaab aur sites ka haal bina Claude ke ek second me. Shani ko ek baar dobara chalu karna baaki |
+| "Sahi se response dene me time leta hai, instant kaam kare" | uska Claude ab halka hai aur Haiku pe: seedhe sawaal ka jawab lagbhag 3 second me bolna shuru hota hai. Nifty, share ka daam, paper ka hisaab, sites ka haal, mausam aur khabar bina Claude ke ek second me. Shani ko ek baar dobara chalu karna baaki |
 | "Features ki research karte jana, jaise raat me" | chal rahi hai |
 | "Kuch abhi tak mai kara na saka" | "setup me kya baaki hai" ya "agla step" bolo: wo ek baar me ek hi kaam batati hai. Abhi 7 baaki, pehla Shiori ka sign-in |
 | "Bina Hey Shani bole kuch na bole" | ho gaya |
@@ -874,3 +874,14 @@ Test: 546 pass, ruff saaf.
 Skills/MCP: ponytail, humanizer.
 Kharcha: ₹0.
 Commit (`setx` wala): d27e8a2, GitHub pe Verified.
+
+### Mausam aur khabar ke seedhe sawaal (23 Dec 2026)
+
+"Mausam kaisa hai", "bahar kitni thand hai", "aaj ki khabar" aur "news sunao" ab Claude tak nahi jaate. Mausam aur headlines pehle se subah ke brief ke liye aate the (`shani/world.py`), wahi do cheezein ab poochne pe akeli milti hain. Asli chala ke dekha: mausam lagbhag 1 second me, khabar 0.3 se 0.8 second me. Hindi lipi me bola hua bhi chalta hai.
+
+"Aaj garmi hai" jaisi baat sawaal nahi hai, wo diary ke liye chhodi gayi hai. "Tech news batao" ya "aaj baarish hogi kya" Claude ke paas jaate hain. Internet na ho to bhi sawaal Claude ke paas jaata hai.
+
+Test: 547 pass, ruff saaf.
+Skills/MCP: ponytail, humanizer.
+Kharcha: ₹0.
+Commit ("setup me kya baaki hai"): de371dd, GitHub pe Verified.

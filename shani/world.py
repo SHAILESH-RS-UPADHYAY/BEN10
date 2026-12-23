@@ -1,4 +1,4 @@
-"""The outside world for the morning brief, free and without keys (openjarvis has weather, news, Hacker News and GitHub
+"""The outside world for the morning brief and for "mausam kaisa hai" or "aaj ki khabar", free and without keys (openjarvis has weather, news, Hacker News and GitHub
 connectors; these are the no-cost versions):
 
   weather   Open-Meteo, no key. Place from SHANI_LAT / SHANI_LON (default Kharar, Mohali).
@@ -72,3 +72,21 @@ def github(run=subprocess.run) -> str | None:
         return None
     repos = sorted({i["repo"].split("/")[-1] for i in items})
     return f"GitHub pe {len(items)} unread: " + ", ".join(repos[:4]) + "."
+
+
+WEATHER = re.compile(r"^(?:aaj |abhi |bahar )*(?:ka |ki )?(?:(?:mausam|weather)(?: ka haal| kais[aei] hai| kais[aei] rahega| kya hai)?(?: batao| bata do)?"
+                     r"|kitn[aei] (?:thand|garmi)(?: hai)?|(?:thand|garmi) kitn[aei](?: hai)?|(?:temperature|taapmaan)(?: kitn[aei]| kya)?(?: hai)?)$")
+NEWS = re.compile(r"^(?:aaj ki |aaj ke |taaza |top )?(?:khabar|khabrein|khabren|news|headlines|samachar)(?: kya hai| kya hain)?(?: sunao| batao| bata do| padho| dikhao)?$")
+
+
+def handle(said: str) -> str | None:
+    """said: his sentence in the Roman words of hindi.py. The weather or three headlines at once, without the model.
+    None for anything else, and when the network is away: then Claude gets the question."""
+    try:
+        if WEATHER.match(said):
+            return weather()
+        if NEWS.match(said) and (lines := headlines()):
+            return "Khabar: " + " ".join(line if line[-1] in ".?!" else line + "." for line in lines)
+    except Exception:
+        pass
+    return None

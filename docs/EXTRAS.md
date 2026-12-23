@@ -89,6 +89,8 @@ Subah ke brief me mausam (Open-Meteo, bina key; jagah `SHANI_LAT`/`SHANI_LON`, d
 `SHANI_NEWS_FEEDS` me `|` se kai feed; default Google News India) aur GitHub ke unread notifications (agar `gh` login hai).
 Headlines kisi aur ke shabd hain: Shani unhe padh ke sunati hai, unka kaha kabhi nahi karti.
 
+Din me bhi pooch sakte ho: "mausam kaisa hai", "bahar kitni thand hai", "aaj ki khabar", "news sunao". Jawab lagbhag ek second me aata hai aur Claude tak nahi jaata. Internet na ho to sawaal Claude ke paas chala jaata hai.
+
 ### Raat ke sujhaav, subah tumhari haan (`shani/proposals.py`)
 
 Har raat 22:30 chore `proposals` dekhta hai kya khula hai (Shiori ke date nikle tasks, Radar ki NEEDS YOU jobs, push baaki repos,
