@@ -47,6 +47,7 @@ RATE, CHUNK = 16000, 1280  # openWakeWord takes 80 ms at a time
 STEP = CHUNK / RATE
 SURE = float(os.environ.get("SHANI_WAKE_THRESHOLD", 0.5))  # from this score she answers at once
 MAYBE = SURE * .35  # from here on the words are read first, and she answers only if her name is in them
+LOW = .05  # from here on voice.log gets the score: how close a "Hey Shani" came that did not wake her
 QUIET_S, WAIT_S, MAX_S = .8, 5.0, 20.0  # the silence that ends a command, the wait for its first word, the longest one
 PAUSE_S = .35  # a pause this long and the words so far are read, so the text is there when QUIET_S is over
 LONG, LONG_PAUSE_S = (5.0, 30.0, 240.0), 1.2  # the same for an answer in an interview practice: he may think in the middle of it
@@ -88,6 +89,11 @@ def command(text: str, sure: bool = True) -> str | None:
     return known or re.sub(r"^\W*\w{1,12}(?:[,.!?]+\s*|$)", "", text).strip()
 
 
+def has_name(text: str) -> bool:
+    """Is her name in what was written? If not, only the sound of it woke her, and talk in the room does that too."""
+    return bool(CALLED.search(text) or NAME.match(text))
+
+
 def over(spans: list[tuple[float, float]], now: float, woke: float, quiet: float = QUIET_S, wait: float = WAIT_S, longest: float = MAX_S) -> str:
     """"" while he talks, "done" when he has stopped, "short" when it is quiet and maybe only her name was said, "empty" when
     nothing more came for a while. All in seconds."""
@@ -125,13 +131,15 @@ def _call(client, path: str, body: dict | None = None, **k):
     return client.send(client.build_request("GET" if body is None else "POST", url, json=body, headers=headers, timeout=None if k else 5), **k)
 
 
-def ask_stream(text: str, client=None, cut: bool = False, locked: bool = False, secs: float | None = None, end: dict | None = None) -> Iterator[str]:
+def ask_stream(text: str, client=None, cut: bool = False, locked: bool = False, secs: float | None = None, end: dict | None = None,
+               named: bool = True) -> Iterator[str]:
     """Shani's reply as it streams from the server (server-sent events), piece by piece. cut=True: he interrupted the last
     answer, so if she is still busy with it, that one ends first. locked=True: the server does only what anyone may ask for.
-    secs: it is his answer in an interview practice and took so long. end: gets what the server says when the reply is over."""
+    secs: it is his answer in an interview practice and took so long. end: gets what the server says when the reply is over.
+    named=False: her name was not in the words; then the server does what she does by herself and asks Claude nothing."""
     import httpx
 
-    client, body = client or httpx.Client(), {"text": text, "locked": locked, "answer": secs is not None, "secs": secs or 0}
+    client, body = client or httpx.Client(), {"text": text, "locked": locked, "answer": secs is not None, "secs": secs or 0, "named": named}
     r = _call(client, "/ask/stream", body, stream=True)
     if r.status_code == 409 and cut:
         r.close()
@@ -153,6 +161,8 @@ def ask_stream(text: str, client=None, cut: bool = False, locked: bool = False, 
             elif ev.get("type") == "done":
                 if end is not None:
                     end.update(ev)
+                if ev.get("quiet"):  # nothing to say out loud: the sign shows it
+                    return
                 final = ev.get("text") or ""
                 if final.startswith(streamed):
                     yield final[len(streamed):]
@@ -198,6 +208,7 @@ class Listener:
         self.before: collections.deque = collections.deque(maxlen=25)  # the last two seconds
         self.turn: Turn | None = None
         self.rest = 0  # frames until the wake word counts again
+        self.waited = 0.0  # seconds from his last word to the moment she took it, for voice.log
 
     def feed(self, frame) -> None:
         score, turn = self.score(frame), self.turn
@@ -305,16 +316,18 @@ class Listener:
     def _act(self, turn: Turn, said: str | None) -> None:
         """Do it, unless it may have been her own voice."""
         again, hers = turn.asked and said == "", False  # he only called her
+        named = turn.asked or has_name(turn.text)
         if not said or not STOP.match(hindi.roman(said)):
             if turn.her > turn.woke + .3:
                 return
             if not turn.asked and turn.her > turn.woke - NEAR_S:
-                said = self._after(turn)
+                said, named = self._after(turn), True  # he had called her while she talked
                 again = not said  # he spoke in one breath while she was still talking: once more, please
         if said:
             self.ting(False)
+            self.waited = max(0.0, self.clock - turn.start - turn.last)
             mine = turn.long and said == turn.text.strip()  # an answer, and not a command after her name
-            again = hers = self.answer(said, turn.last - turn.began) if mine else self.answer(said)
+            again = hers = self.answer(said, turn.last - turn.began) if mine else self.answer(said) if named else self.answer(said, named=False)
         if again:
             self.ask(hers is True, hers == "long")
 
@@ -477,6 +490,7 @@ class Mouth:
         self.answer = threading.Lock()  # one answer at a time
         self.quiet: threading.Event | None = None  # set it to cut the answer that is being spoken
         self.cut, self.now, self.last, self.made = False, "", float("-inf"), {}
+        self.began = 0.0  # when the first sound of the answer came out of the speaker
 
     def _sound(self, line: str, here: bool, out: queue.Queue) -> None:
         """The sentence as pieces of sound, then None. Only None: Windows' own voice has to say it (private, or offline)."""
@@ -531,7 +545,7 @@ class Mouth:
 
     def say(self, lines: Iterable[str]) -> str:
         """All of it, and the last sentence back; "" when it was cut."""
-        q, quiet, last = queue.Queue(), threading.Event(), ""
+        q, quiet, last, self.began = queue.Queue(), threading.Event(), "", 0.0
         threading.Thread(target=self._prepare, args=(lines, q, quiet), daemon=True).start()
         first = q.get()  # until it is there nothing can be cut: a new command doesn't end a long job
         with self.answer:
@@ -555,6 +569,7 @@ class Mouth:
                 if not out:
                     out = self.sd.OutputStream(samplerate=self.RATE, channels=1, dtype="float32")
                     out.start()
+                    self.began = self.began or time.monotonic()
                 out.write(part)
             if out:
                 (out.abort if quiet.is_set() else out.stop)()  # stop() waits for the last sound, abort() doesn't
@@ -601,6 +616,62 @@ def locked() -> bool:
         wts.WTSFreeMemory(buf)
 
 
+class Scores:
+    """voice.log gets one line each time the wake word's score rose: how high it went, and whether she woke. A "Hey Shani"
+    that did nothing shows up there with a number."""
+
+    def __init__(self, note: Callable[[str], None]):
+        self.note, self.peak, self.low, self.woke = note, 0.0, 0, False
+
+    def feed(self, score: float, reading: bool = False) -> None:
+        """reading: the words are still being read for her name, so it is not known yet whether she wakes."""
+        if score >= LOW:
+            self.peak, self.low = max(self.peak, score), 0
+        elif self.peak:
+            self.low += 1
+            if self.low > 12 and not reading:  # a second after it has fallen
+                self.note(f"{'jaagi' if self.woke else 'nahi jaagi'} {self.peak:.2f}")
+                self.peak, self.low, self.woke = 0.0, 0, False
+
+    def wake(self) -> None:
+        if self.peak:
+            self.woke = True
+        else:  # its line is written already: her name was read a moment later
+            self.note("jaagi, naam padh ke")
+
+
+def muted() -> bool:
+    """Is the laptop's speaker muted? Then only the sign can answer him. (Core Audio: the default speaker's IAudioEndpointVolume.)"""
+    import ctypes
+    from ctypes import POINTER, byref, c_int, c_void_p
+
+    def call(obj, index: int, *args, types=()) -> None:  # the method at this place in a COM object's table
+        table = ctypes.cast(ctypes.cast(obj, POINTER(c_void_p))[0], POINTER(c_void_p))
+        ctypes.WINFUNCTYPE(ctypes.HRESULT, c_void_p, *types)(table[index])(obj, *args)
+
+    def guid(text: str):
+        g = (ctypes.c_byte * 16)()
+        ole.CLSIDFromString(ctypes.c_wchar_p(text), g)
+        return g
+    try:
+        ole, found, state = ctypes.windll.ole32, [], c_int()
+        ole.CoInitialize(None)
+        for _ in range(3):
+            found.append(c_void_p())
+        ole.CoCreateInstance(guid("{BCDE0395-E52F-467C-8E3D-C4579291692E}"), None, 23, guid("{A95664D2-9614-4F35-A746-DE8DB63617E6}"), byref(found[0]))
+        try:
+            call(found[0], 4, 0, 1, byref(found[1]), types=(c_int, c_int, POINTER(c_void_p)))  # GetDefaultAudioEndpoint: speaker, for media
+            call(found[1], 3, guid("{5CDF2C82-841E-4546-9722-0CF74078229A}"), 23, None, byref(found[2]), types=(c_void_p, c_int, c_void_p, POINTER(c_void_p)))  # Activate
+            call(found[2], 15, byref(state), types=(POINTER(c_int),))  # GetMute
+        finally:
+            for obj in reversed(found):
+                if obj:
+                    call(obj, 2)  # Release
+        return bool(state.value)
+    except (AttributeError, OSError, ValueError):  # not Windows, or no speaker at all: she works without knowing
+        return False
+
+
 def say(text: str, stop: threading.Event | None = None) -> None:
     """One line for the server itself (brief, reminders): the neural voice when online, else Windows' own. Blocks until spoken."""
     try:
@@ -618,40 +689,67 @@ def listen(tell: Callable[[str], None] = print, child: bool = False) -> None:
     import sounddevice as sd
 
     tell(STATES[0])
+    try:  # what makes her voice: half a second to load, so not on his first question
+        import av  # noqa: F401
+        import edge_tts  # noqa: F401
+    except ImportError:
+        pass
     score, ears, client, waiting = wake_model(), Ears(), httpx.Client(), queue.Queue()
     sign, heard = bubble.Bubble(), ""
     mouth = Mouth(sd, hold=lambda: loop.turn is not None, show=lambda line: sign.show("speaking", heard, line, 900))
 
+    def note(line: str) -> None:
+        """voice.log: when, and numbers. Never what was said."""
+        tell(f"{time.strftime('%H:%M:%S')} {line}")
+
+    seen = Scores(note)
+
+    def scored(frame) -> float:
+        s, turn = score(frame), loop.turn
+        seen.feed(s, bool(turn and not turn.sure))
+        return s
+
     def ting(up: bool) -> None:
         mouth.ting(up)
         if up:
-            turn = loop.turn
-            sign.show("listening", line="" if not turn else "Haan ya nahi? Kuch aur ho to: Hey Shani ..." if turn.hers else
-                      "Khatam ho to: that's it. Sawaal phir se: Hey Shani, dobara bolo" if turn.long else "")
+            turn, mute = loop.turn, muted()
+            if turn and not turn.asked:  # by her name; the key and her own questions wake her without it
+                seen.wake()
+                if mute:
+                    note("speaker mute hai")
+            line = "" if not turn else "Haan ya nahi? Kuch aur ho to: Hey Shani ..." if turn.hers else \
+                "Khatam ho to: that's it. Sawaal phir se: Hey Shani, dobara bolo" if turn.long else ""
+            sign.show("listening", line=line or ("Sun rahi hoon... Speaker mute hai, jawab yahan likha aayega." if mute else ""))
 
     def called() -> None:
         """The key instead of her name."""
+        note("key dabi")
         mouth.hush()
         threading.Thread(target=away, daemon=True).start()  # the models and Claude get ready while he talks
         loop.ask()
 
-    def answer(text: str, secs: float | None = None) -> bool | str:
+    def answer(text: str, secs: float | None = None, named: bool = True) -> bool | str:
         nonlocal heard
-        heard, end = text if len(text) < 150 else text[:150] + " ...", {}
+        heard, end, began = text if len(text) < 150 else text[:150] + " ...", {}, time.monotonic()
         sign.show("thinking", heard, for_s=900)
-        tell("suna: " + (f"{len(text.split())} shabd" if child else text))  # what he says is not kept in voice.log
+        # what he says is not kept in voice.log: how much it was, and how long she took
+        note("suna: " + (f"{len(text.split())} shabd" if child else text) + f", {loop.waited:.1f}s baad" + ("" if named else ", naam saaf nahi"))
         try:
             if secs is None and STOP.match(hindi.roman(text)):
                 _call(client, "/stop", {})
                 return False
-            last = mouth.say(sentences(ask_stream(text, client, mouth.cut, locked(), secs, end)))
+            last = mouth.say(sentences(ask_stream(text, client, mouth.cut, locked(), secs, end, named)))
+            if end.get("quiet"):  # most likely talk in the room: no sound, he reads why
+                sign.show("speaking", heard, end.get("text", ""), 900)
+            elif mouth.began:
+                note(f"jawab {mouth.began - began:.1f}s me shuru, {time.monotonic() - began:.1f}s me poora")
             return "long" if last and end.get("listen") else last.endswith("?")
         except Exception as e:  # he called and waits: whatever went wrong, he hears something
             print("answer:", type(e).__name__, e, flush=True)
             mouth.say(["Kuch gadbad ho gayi. Ek baar phir bolo."])
             return False
         finally:
-            sign.leave()
+            sign.leave(6 if end.get("quiet") else 3)
 
     def quiet(cut: bool) -> float:
         ago, late = mouth.ago(), waiting.qsize() * STEP  # the listener has not come to these frames yet
@@ -675,7 +773,7 @@ def listen(tell: Callable[[str], None] = print, child: bool = False) -> None:
         except (httpx.HTTPError, ValueError):
             return False
 
-    loop = Listener(score, ears, spans, answer, ting, quiet, away)
+    loop = Listener(scored, ears, spans, answer, ting, quiet, away)
     threading.Thread(target=bubble.on_key, args=(called,), daemon=True).start()
     lean()
     mic = frames(sd, tell, waiting)

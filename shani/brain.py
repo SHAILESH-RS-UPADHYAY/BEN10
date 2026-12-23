@@ -15,6 +15,7 @@ import shutil
 import subprocess
 import threading
 import time
+import zlib
 from collections.abc import Iterator
 
 import config
@@ -54,23 +55,27 @@ class Brain:
         self.lock = threading.Lock()  # one question at a time
         self.busy = False
         self.resuming = False  # started on an earlier conversation, and Claude has not said yet that it has it
+        self.made = zlib.crc32("\0".join(base_cmd).encode())  # how she is started: model, prompt, tools
         # After this many idle hours the next question starts a fresh conversation (openjarvis's session expiry):
         # a day-old context only costs tokens. SHANI_SESSION_IDLE_H, default 8; 0 keeps it forever.
         self.idle_reset_h = idle_reset_h if idle_reset_h is not None else float(os.environ.get("SHANI_SESSION_IDLE_H", 8))
 
     # ── session id kept across restarts ──
     def _state(self) -> dict:
+        """The conversation so far, if she was started the same way then. Claude Code keeps the system prompt a conversation began
+        with, so after a change of model, prompt or tools the old one would come back with it."""
         try:
-            return json.loads(self.state_file.read_text())
+            st = json.loads(self.state_file.read_text())
         except (OSError, ValueError):
             return {}
+        return st if st.get("made") == self.made else {}
 
     def _sid(self) -> str:
         return self._state().get("session_id", "")
 
     def _save_sid(self, sid: str) -> None:
         self.state_file.parent.mkdir(parents=True, exist_ok=True)
-        self.state_file.write_text(json.dumps({"session_id": sid, "used": time.time()}))
+        self.state_file.write_text(json.dumps({"session_id": sid, "used": time.time(), "made": self.made}))
 
     def expired(self, now: float | None = None) -> bool:
         st = self._state()

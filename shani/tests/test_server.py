@@ -165,6 +165,47 @@ def test_plain_wifi_never_gets_his_browser(server, monkeypatch):
     assert "--no-chrome" in server._cmd(True)
 
 
+def test_she_is_started_with_what_is_hers_and_a_quick_model(server):
+    """His own Claude Code setup (skills, plugins, their hooks, his rules) stays out; her guard comes in --settings."""
+    for cmd in (server._cmd(True), server._cmd(False)):
+        assert cmd[cmd.index("--model") + 1] == "haiku" and cmd[cmd.index("--setting-sources") + 1] == "" and "--disable-slash-commands" in cmd
+        assert cmd[cmd.index("--settings") + 1] == str(server.SETTINGS) and "hook.py" in server.SETTINGS.read_text()
+
+
+def test_an_account_that_cannot_answer_is_said_in_her_words(server, monkeypatch, tmp_path):
+    for n in "12":
+        (tmp_path / f".claude-acc{n}").mkdir()
+    monkeypatch.setattr(server, "HOMES", tmp_path)
+    monkeypatch.setattr(server, "_local", lambda text: None)
+    monkeypatch.setitem(server.LAST_STOP, "at", 0.0)
+    said = {"You've hit your 5-hour limit · resets 6:40pm (Asia/Kolkata)": "Claude account 1 ki limit khatam ho gayi hai, 6:40pm pe wapas aayegi. Doosra account lena ho to bolo: account 2 use karo.",
+            "You've hit your weekly limit": "Claude account 1 ki limit khatam ho gayi hai. Doosra account lena ho to bolo: account 2 use karo.",
+            "Claude Code can't use your Claude subscription, usually because your plan has ended or a payment is past due · Pay or renew":
+                "Account 1 ka Claude plan band hai ya uska payment baaki hai. Doosra account lena ho to bolo: account 2 use karo.",
+            "Invalid API key · Please run /login": "Account 1 me Claude ka login nahi hai. Doosra account lena ho to bolo: account 2 use karo.",
+            "API Error: 529 overloaded": "API Error: 529 overloaded"}  # anything else as Claude Code said it
+    for claude, hers in said.items():
+        monkeypatch.setattr(server.BRAINS["full"], "ask_text", lambda text, c=claude: (c, "error"))
+        assert _ask(server, "ek bada sawaal") == hers
+    (tmp_path / ".claude-acc2").rmdir()  # no other account on this laptop: nothing to offer
+    assert _ask(server, "ek bada sawaal") == "API Error: 529 overloaded" and server._cant("You've hit your 5-hour limit") == "Claude account 1 ki limit khatam ho gayi hai."
+
+
+def test_talk_in_the_room_is_no_question_for_claude(server):
+    """The ears woke up but could not read her name in the words: she does what she does by herself, and no more."""
+    asked, c = [len(b.asked) for b in server.BRAINS.values()], _client(server)
+    r = c.post("/ask", json={"text": "yaar chai thandi ho gayi hai", "named": False}).json()
+    assert r["quiet"] and r["reply"] == server.UNSURE
+    ev = json.loads(c.post("/ask/stream", json={"text": "kal ka match kisne jeeta tha", "named": False}).text.split("data: ")[1])
+    assert ev["type"] == "done" and ev["quiet"] and ev["text"] == server.UNSURE
+    assert _ask(server, "chrome kholo", named=False) == "[open]" and _ask(server, "brief sunao", named=False) == "[brief]"
+    ev = json.loads(c.post("/ask/stream", json={"text": "chrome kholo", "named": False}).text.split("data: ")[1])
+    assert ev["text"] == "[open]" and not ev["quiet"]
+    assert [len(b.asked) for b in server.BRAINS.values()] == asked
+    assert not {"thandi", "jeeta"} & set(server.LOG.read_text(encoding="utf-8").split())  # what somebody said in the room is written down nowhere
+    assert _ask(server, "kya haal hai") == "dimaag ne kaha"  # the page and the phone: always meant for her
+
+
 def test_she_says_when_claude_ended_by_itself(server, monkeypatch):
     monkeypatch.setattr(server.BRAINS["full"], "ask_text", lambda text: ("", "stopped"))
     monkeypatch.setattr(server, "_local", lambda text: None)

@@ -112,14 +112,22 @@ The second line makes a token, puts a "Shani" icon on the desktop and in the Sta
 in. From then on she starts at every login, and again when she has crashed. `python shani/start.py --remove` undoes it.
 
 Click the icon or say "Hey Shani". Ctrl+Alt+S makes her listen without her name. A small sign at the bottom of the screen shows
-what she heard and what she answers, also when the laptop is muted. It never takes the keyboard, and screen sharing leaves it
-out. She says nothing out loud until you call her, except the reminders and alarms you have set.
+what she heard and what she answers, also when the laptop is muted, and then it says that the speaker is off. It never takes the
+keyboard, and screen sharing leaves it out. She says nothing out loud until you call her, except the reminders and alarms you have set.
+If her name is not in the words she wrote down, she does only what she can do herself (apps, volume, reminders) and asks Claude
+nothing, so talk in the room doesn't become a question.
 
 "Apni screen kholo" opens her window, and "restart ho jao" starts her again with new code. Another browser asks for the token
 once: `python shani/config.py token` copies it without showing it.
 
 She thinks with one Claude account: `~/.claude-acc1`, until you say "account 8 use karo". The company's accounts are refused,
-because what you tell her is personal. Without such folders she uses the account that `claude` itself uses.
+because what you tell her is personal. Without such folders she uses the account that `claude` itself uses. When the account has
+hit its limit she says when it comes back and which other account you can name. She doesn't switch by herself.
+
+Her Claude starts with her own prompt, her tools and the guard. Your own Claude Code setup stays out of it: your skills, your
+plugins with their hooks, your CLAUDE.md rules for coding agents and Claude Code's memory folder. It runs on Haiku, and she starts
+to answer a plain question about three seconds after you stop talking. `setx SHANI_MODEL sonnet` picks another model from the
+next login.
 
 **Check the setup:** `python shani/doctor.py` lists every secret, tool and service Shani needs, says OK or MISSING for
 each, and gives the next command for a missing one. It only checks that a secret is there and never prints it. The

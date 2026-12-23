@@ -62,7 +62,9 @@ def write(data: pathlib.Path) -> dict:
         full["windows-mcp"] = {"command": shutil.which("uvx") or "uvx", "args": ["windows-mcp", "serve"]}
     hook = {"type": "command", "command": py, "args": [str(HERE / "guard" / "hook.py")],
             "timeout": APPROVAL_WAIT + 30, "onFailure": "block"}
-    settings = {"hooks": {"PreToolUse": [{"matcher": "*", "hooks": [hook]}],
+    # Claude Code's own memory folder belongs to his coding sessions; what she knows about him is in the vault
+    settings = {"autoMemoryEnabled": False,
+                "hooks": {"PreToolUse": [{"matcher": "*", "hooks": [hook]}],
                           "PostToolUse": [{"matcher": "*", "hooks": [{**hook, "onFailure": "continue"}]}]}}
     paths = {"mcp": data / "mcp.json", "mcp_full": data / "mcp-full.json", "settings": data / "settings.json",
              "prompt": data / "system-prompt.txt"}

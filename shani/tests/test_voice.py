@@ -28,6 +28,9 @@ def test_command_leaves_her_name_out():
     # only close to the wake word: her name must be in the text, and what counts is what comes after it
     unsure = {"haan to usne kaha hey shani volume kam karo": "volume kam karo", "ye shaadi ki kahani hai": None, "Mumbai sunny rahega": None, "Ruko.": None}
     assert {k: voice.command(k, sure=False) for k in unsure} == unsure
+    named = {"Hey shaani, Nifty ka haal batao.": True, "Heshaani kal ka mausam kaisa rahega?": True, "Yah shaani Nifty ka haal batao.": True,
+             "E. Kal Delhi me mausam kaisa rahega": False, "Yaar chai thandi ho gayi hai.": False, "ye shaadi ki kahani hai": False}
+    assert {k: voice.has_name(k) for k in named} == named and isinstance(voice.muted(), bool)
 
 
 def test_when_he_has_finished():
@@ -46,7 +49,7 @@ class Room:
 
     def __init__(self, text="", spans=(), replies=()):
         self.text, self.speech, self.replies = text, list(spans), list(replies)
-        self.log, self.secs, self.level, self.hud = [], [], 0.0, False
+        self.log, self.secs, self.named, self.level, self.hud = [], [], [], 0.0, False
         self.talks, self.stopped, self.deaf = False, -99.0, False  # is she talking, when did she stop, can't be cut (an open HUD)
         self.ears = voice.Listener(lambda f: self.level, lambda sound: self.text, self.spans, self.answer,
                                    lambda up: self.log.append("ting" if up else "tung"), self.quiet,
@@ -65,9 +68,10 @@ class Room:
         at = len(self.ears.turn.frames) * voice.STEP - len(sound) / voice.RATE if self.ears.turn else 0
         return [(max(0, a - at), b - at) for a, b in self.speech if b > at] if at > .01 else self.speech
 
-    def answer(self, text, secs=None):
+    def answer(self, text, secs=None, named=True):
         self.log.append(text)
         self.secs.append(secs and round(secs))
+        self.named.append(named)
         return self.replies.pop(0) if self.replies else False
 
     def hear(self, seconds, level=0.0):
@@ -155,11 +159,16 @@ def test_talk_that_only_sounds_like_her_name_does_nothing():
     r.hear(.08, .9)
     r.hear(8)
     assert r.log == ["hush", "ting"] and r.ears.turn is None
-    r = Room("E. Kal Delhi me mausam kaisa rahega", [(1.3, 5.0)])  # nobody was: he called her, whatever the text made of it
+    r = Room("E. Kal Delhi me mausam kaisa rahega", [(1.3, 5.0)])  # nobody was: it goes on, marked, and the server asks Claude nothing
     r.hear(3)
     r.hear(.08, .9)
     r.hear(8)
-    assert r.log == ["hush", "ting", "tung", "Kal Delhi me mausam kaisa rahega"]
+    assert r.log == ["hush", "ting", "tung", "Kal Delhi me mausam kaisa rahega"] and r.named == [False] and 0 < r.ears.waited < 1.2
+    r = Room("Hey Shani, kal Delhi me mausam kaisa rahega", [(1.3, 5.0)])
+    r.hear(3)
+    r.hear(.08, .9)
+    r.hear(8)
+    assert r.log[-1] == "kal Delhi me mausam kaisa rahega" and r.named == [True]
 
 
 def test_she_asks_back_and_listens_without_the_wake_word():
@@ -341,6 +350,11 @@ def test_ask_stream_yields_deltas_then_the_rest(monkeypatch):
     asked = []  # he cut the last answer off: that one ends, his new question goes through
     assert list(voice.ask_stream("x", _client([{"type": "done", "text": "Naya."}], 409, asked), cut=True)) == ["Naya."]
     assert asked == ["/ask/stream", "/stop", "/ask/stream"]
+    sent, end = [], {}  # her name was not in the words: the server is told, and what it answers is shown, not said
+    c = httpx.Client(transport=httpx.MockTransport(lambda req: sent.append(json.loads(req.content)) or httpx.Response(
+        200, text='data: {"type": "done", "text": "Naam saaf nahi suna.", "quiet": true}\n\n')))
+    assert list(voice.ask_stream("yaar chai thandi ho gayi", c, end=end, named=False)) == [] and end["text"] == "Naam saaf nahi suna."
+    assert sent[0]["named"] is False and sent[0]["text"] == "yaar chai thandi ho gayi"
 
 
 class Speaker:
@@ -552,3 +566,28 @@ console.log(JSON.stringify([said.map(s => WAKE.test(s) ? s.replace(WAKE, "").rep
     stops = ["ruko", "शनि रुक जाओ", "बस", "बस स्टैंड कहाँ है"]
     out = subprocess.run([node, "-e", js], input=json.dumps([list(said), stops]), capture_output=True, text=True, encoding="utf-8", check=True)
     assert json.loads(out.stdout) == [list(said.values()), [True, True, True, False], [False, False, True, True]]  # in an answer to a question his project's name is no call
+
+
+def test_the_log_gets_a_line_each_time_her_name_was_nearly_heard():
+    lines = []
+    s = voice.Scores(lines.append)
+    for x in [.01, .2, .6, .9, .3, .01]:
+        s.feed(x)
+    s.wake()  # she woke at .6, and the score went on to .9
+    for _ in range(13):
+        s.feed(0)
+    assert lines == ["jaagi 0.90"]
+    for x in [.12] + [0] * 13:  # not enough to wake her
+        s.feed(x)
+    assert lines[-1] == "nahi jaagi 0.12"
+    for x in [.3] + [0] * 20:  # the words are still being read for her name: nothing is known yet
+        s.feed(x, reading=True)
+    assert len(lines) == 2
+    s.wake()
+    s.feed(0)
+    assert lines[-1] == "jaagi 0.30"
+    s.wake()  # the line was written before her name was read
+    assert lines[-1] == "jaagi, naam padh ke"
+    for _ in range(30):  # a quiet room writes nothing
+        s.feed(.01)
+    assert len(lines) == 4

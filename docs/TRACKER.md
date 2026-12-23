@@ -2,7 +2,7 @@
 
 Ye file batati hai ki Shani pe kya kaam ho chuka hai, kis commit me, aur aage kya karna hai. Kaam Claude Duet (claude.ai) me shuru hua. Agar laptop pe Claude Code se aage badhana ho, use pehle ye file, phir `CLAUDE.md` aur `docs/SHANI_PLAN.md` padhwao, aur bolo "Phase N se aage badho".
 
-**Abhi kahan:** Saare 11 phase (0 se 10), 7 extras aur Round 2 ho gaye. 21 Dec: setup check ban gaya (`python shani/doctor.py`). 23 Dec: HUD aur laptop dono Swara ki Hindi awaaz me bolte hain, RADAR ka raasta theek ho gaya, Hindi me bole hue commands turant chalte hain, reminder/alarm aa gaye, aur "Hey Shani" laptop on hote hi khud sunti hai. Shani ka ab apna icon hai: `python shani/start.py --setup` ek baar, phir login apne aap, aur bina bulaye wo kuch nahi bolti. Har ghante freelance kaam dhoondhti hai aur hafte me ek baar aas paas ke business jinki website kharab hai. Kharcha, udhaar aur EMI laptop pe hi yaad rakhti hai, aur din ki diary likhti hai. Laptop pe jo baaki hai wo `python shani/doctor.py` batata hai, Shailesh ke saath ek ek command se ho raha hai. LinkedIn ke founders aur hiring walon ke liye mail ke draft banati hai, aur bolkar interview ki practice karati hai. Paper trading me ab har buy se pehle stop aur wajah lagti hai, aur shaam ko Nifty ke saath hisaab aata hai. Ab site ki nigrani, phir baaki Life OS. Look baad me.
+**Abhi kahan:** Saare 11 phase (0 se 10), 7 extras aur Round 2 ho gaye. 21 Dec: setup check ban gaya (`python shani/doctor.py`). 23 Dec: HUD aur laptop dono Swara ki Hindi awaaz me bolte hain, RADAR ka raasta theek ho gaya, Hindi me bole hue commands turant chalte hain, reminder/alarm aa gaye, aur "Hey Shani" laptop on hote hi khud sunti hai. Shani ka ab apna icon hai: `python shani/start.py --setup` ek baar, phir login apne aap, aur bina bulaye wo kuch nahi bolti. Har ghante freelance kaam dhoondhti hai aur hafte me ek baar aas paas ke business jinki website kharab hai. Kharcha, udhaar aur EMI laptop pe hi yaad rakhti hai, aur din ki diary likhti hai. Laptop pe jo baaki hai wo `python shani/doctor.py` batata hai, Shailesh ke saath ek ek command se ho raha hai. LinkedIn ke founders aur hiring walon ke liye mail ke draft banati hai, aur bolkar interview ki practice karati hai. Paper trading me ab har buy se pehle stop aur wajah lagti hai, aur shaam ko Nifty ke saath hisaab aata hai. Shani ka Claude ab sirf apne saaman ke saath Haiku pe khulta hai, isliye seedhe sawaal ka jawab 37 second ki jagah lagbhag 3 second me bolna shuru hota hai, aur kamre ki baat Claude tak nahi jaati. Ab site ki nigrani, phir baaki Life OS. Look baad me.
 
 ## Shailesh ke niyam (har phase me)
 
@@ -19,9 +19,11 @@ Ye file batati hai ki Shani pe kya kaam ho chuka hai, kis commit me, aur aage ky
 
 | Maanga | Haal |
 |---|---|
-| "Pro level step, bahut hi easy to use, hamesha chalta rahe" | ho gaya, `python shani/start.py --setup` ek baar chalana baaki |
+| "Pro level step, bahut hi easy to use, hamesha chalta rahe" | ho gaya, setup 23 Dec ko chal chuka hai |
 | "Token daily na dena pade" | ho gaya |
-| "Shani ko bola, response hi nahi diya" | dono wajah theek, uski awaaz se jaanchna baaki |
+| "Shani ko bola, response hi nahi diya" | wajah mili: speaker mute tha, Claude account 1 limit pe tha, aur wake word kamre ki baat pe jaagta tha. Teeno pe ab wo khud batati hai. Uski awaaz pe wake word jaanchna baaki |
+| "Sahi se response dene me time leta hai, instant kaam kare" | uska Claude ab halka hai aur Haiku pe: seedhe sawaal ka jawab lagbhag 3 second me bolna shuru hota hai. Shani ko ek baar dobara chalu karna baaki |
+| "Features ki research karte jana, jaise raat me" | chal rahi hai |
 | "Bina Hey Shani bole kuch na bole" | ho gaya |
 | "Shiori ko bhi connect karna" | code taiyaar, uska ek baar ka sign-in baaki |
 | LinkedIn connections me se founders, unpe research, mail ke draft | ban gaya; bolo "founders ko mail likho", teen step khud khulte hain (LinkedIn ki list, Gmail, Hunter) |
@@ -48,7 +50,7 @@ Ye file batati hai ki Shani pe kya kaam ho chuka hai, kis commit me, aur aage ky
 | Setup | Setup check (doctor) aur laptop ka baaki setup | doctor ho gaya, laptop ke kadam chal rahe hain | neeche log me |
 | Awaaz 2 | "Hey Shani" wake word, false-wake aur Hinglish check | ho gaya, Shailesh ki awaaz se test baaki | 76b60cd, 38c893c |
 | Ek icon | desktop icon, login apne aap, screen pe box, bina bulaye chup | ho gaya, Shailesh ka ek command baaki | 9fb39e2 |
-| Life OS | saved library, jobs, profile, paisa, SHIORI day log, ek dashboard | profile, client dhoondhna, paisa, diary, LinkedIn walon ko mail, interview practice aur paper ka coach ho gaye, baaki chal raha hai | 61b61b2, b974f5f, b3f7344, 08424c8, d057b4d, 7038a7e |
+| Life OS | saved library, jobs, profile, paisa, SHIORI day log, ek dashboard | profile, client dhoondhna, paisa, diary, LinkedIn walon ko mail, interview practice aur paper ka coach ho gaye, baaki chal raha hai | 61b61b2, b974f5f, b3f7344, 08424c8, d057b4d, 7038a7e, 9f7a377 |
 
 ## Log
 
@@ -739,3 +741,35 @@ Test: 521 pass, ruff saaf. Asli daam pe ek nakli account me aazmaya: bina stop, 
 Skills/MCP: ponytail, humanizer, WebSearch.
 Nahi jaancha: NSE ki chhutti ke din (chore ko chhuttiyan pata nahi, us din purana daam dikhega), aur Shailesh ke saath ek poora hafta.
 Kharcha: ₹0. Laptop pe karna: naya kuch nahi.
+
+### Shani der se bolti thi (23 Dec 2026)
+
+Shailesh ne setup chalaya aur likha ki Shani jawab dene me der karti hai aur ab tak ek bhi kaam nahi ho paya. Naapne pe chaar wajah mili.
+
+- Uska Claude Shailesh ke poore coding setup ke saath khulta tha: 169 skills, 12 plugins aur unke hook, coding agents ke liye likhe uske niyam, sab kuch sabse bade model (Opus) pe. 22 Dec ko ek "hi" me 37 second lage the. Ab wo apne prompt, apne tools aur guard ke saath khulta hai, Haiku pe (`SHANI_MODEL` se badlo). Claude ka pehla shabd 1 second me aata hai. API ke daam me naapo to wahi "hi" 0.48 dollar se 0.005 pe aa gaya, to account ki limit ab bahut der chalegi.
+- Claude account 1 ki 5 ghante ki limit khatam thi, aur Shani Claude ki angrezi line jaisi ki taisi padh deti thi. Ab wo batati hai ki limit kab wapas aayegi aur kaunsa doosra account bol sakte ho. Plan band ho ya login na ho, tab bhi apne shabdon me batati hai. Account khud nahi badalti.
+- Speaker mute tha, isliye ting aur jawab dono sunai nahi diye. Ab mute ho to neeche ki patti pe likha aata hai ki jawab wahin dikhega.
+- Aaj Claude tak jo teen sawaal pahunche, teeno kamre ki baat-cheet the. Wake word galti se jaaga aur poora vaakya aage chala gaya. Ab likhe hue shabdon me uska naam na mile to wo wahi karti hai jo khud kar sakti hai (app, volume, reminder, hisaab), Claude se kuch nahi puchti aur chup rehti hai. Patti pe aata hai "Naam saaf nahi suna". Aisi baat audit log me bhi nahi likhi jaati.
+
+Saath me teen chhoti cheezein. Model, prompt ya tools badle to purani baatcheet dobara nahi khulti, kyunki Claude Code baatcheet ka pehla prompt hi rakhta hai. Shani ka Claude ab Claude Code ke memory folder se nahi juda, kyunki wo Shailesh ke coding session ka hai aur usme uske niji note hain. Aur `shani/data/voice.log` me har baar ka time, wake word ka sabse uncha score, kitni der me baat li aur kitni der me boli aata hai. Jo bola gaya wo wahan nahi likha jaata.
+
+Naap, asli listener aur asli Claude (account 2) ke saath, mic ki jagah computer ki awaaz:
+
+| Kya bola | Aakhri shabd se baat lene tak | Uske baad awaaz shuru |
+|---|---|---|
+| "kitne baje hain" (bina Claude) | 1.3 s | 1.9 s |
+| "do aur do kitna hota hai" | 0.9 s | 1.9 s |
+| "Nifty ka haal ek line me batao" (tool ke saath) | 1.2 s | 6.8 s |
+| bina naam ki baat | 1.3 s | kuch nahi boli, patti pe line aayi |
+
+Yaani seedha sawaal bolne ke lagbhag 3 second baad wo bolna shuru karti hai, aur tool wala lagbhag 8 second baad. "Chrome kholo" jaisa kaam baat lete hi ho jaata hai, awaaz uske baad aati hai. Awaaz banne me 0.8 se 1.2 second lagta hai (Microsoft ki free awaaz), aur wo har naye jawab me juda hai. Jo chhoti line ek baar boli ja chuki ho wo dobara turant bajti hai.
+
+Wake word ka score banayi hui chaar awaazon ke 40 vaakyon me 38 baar 0.5 ke upar gaya, par 0.8 tak ek baar bhi nahi. Seedha jaagne ke liye 0.5 chahiye, to gunjaish kam hai. Ek mard Hindi awaaz pe ek baar 0.05 aaya. Naam 40 me se 40 baar padha gaya, to naam wala niyam asli pukaar ko nahi rokta.
+
+Test: 526 pass, ruff saaf. Aakhri code ke saath wahi trial dobara chala.
+Security: diff haath se jaancha. Naye setup me bhi har tool call guard se guzarta hai (trial ke audit me `market_quote` ki line "green, pass" ke saath aayi). Shailesh ki apni settings me koi deny rule nahi tha jo ab chhoot gaya ho. Bina naam wala raasta Claude tak jaane wali baat ghatata hai, badhata nahi. `voice.log` me sirf number hain. Ek samjhauta: Haiku chhota model hai aur kisi page ya mail me chhupe hukm se bade model ke muqable jaldi behak sakta hai. Rok model pe nahi, guard pe hai, aur wo nahi badla.
+Skills/MCP: ponytail, humanizer.
+Nahi jaancha: Shailesh ki apni awaaz pe wake word, `SHANI_ALL_MCP=1` naye setup ke saath, aur "account 2 use karo" ke baad purani baatcheet khulti hai ya nayi shuru hoti hai.
+Kharcha: ₹0. Naap me account 2 pe lagbhag 25 chhoti call.
+Laptop pe karna: Shani ko ek baar dobara chalu karna, naya code tabhi aata hai. Account 1 ki limit shaam 6:40 tak hai. Pehle chahiye to bolo ya likho "account 2 use karo".
+Ruka hua: wake word ko uski awaaz pe theek karna. Do chaar baar "Hey Shani" bolne ke baad `voice.log` ke score se tay hoga.

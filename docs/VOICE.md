@@ -24,6 +24,10 @@ Jab tak "Hey Shani" nahi bologe, wo kuch nahi bolti. Naya job mail, subah ka bri
 sirf reminder aur alarm hain, kyunki wo tumne khud lagaye hain. Wo kuch poochhe ("bhej doon?") to haan ya nahi naam ke bina chalta hai,
 aur koi baat ho to phir "Hey Shani" bolo.
 
+Wake word kabhi kamre ki baat pe bhi jaag jaata hai. Isliye jo likha gaya usme uska naam na mile to wo wahi karti hai jo khud kar sakti hai
+(app, volume, reminder, hisaab), Claude se kuch nahi puchti aur chup rehti hai. Neeche patti pe aata hai "Naam saaf nahi suna", tab ek baar aur
+bolo. Speaker mute ho to patti pe ye bhi likha aata hai ki jawab wahin dikhega.
+
 Laptop lock ho to sirf volume, gaana, time, battery, reminder aur
 "ruko" chalte hain. HUD ka mic chalu ho to HUD sunta hai aur laptop wala chup rehta hai.
 
@@ -86,6 +90,17 @@ Ye sab banayi hui ya recorded awaazein hain. Tumhari awaaz aur tumhare kamre ka 
 ```
 
 Recordings `shani/data/wake/` me rehti hain, GitHub pe nahi jaati.
+
+Wo kyun nahi jaagi ya der kahan lagi, ye `shani/data/voice.log` batata hai. Har baar ki ek line aati hai. Jo bola gaya wo usme nahi likha jaata:
+
+```
+16:17:11 jaagi 0.65                             wake word ka sabse uncha score: 0.5 se upar seedha jaagti hai, 0.175 se upar naam padh ke
+16:17:14 suna: 6 shabd, 1.0s baad               tumhare aakhri shabd ke kitni der baad baat li
+16:17:20 jawab 2.4s me shuru, 5.4s me poora     uske kitni der baad awaaz shuru hui
+16:25:02 nahi jaagi 0.12                        kuch naam jaisa suna, par jaagne layak nahi
+```
+
+Aakhir me "naam saaf nahi" ho to wo baat Claude tak nahi gayi, aur "speaker mute hai" ho to awaaz band thi.
 
 ## "Hey Shani" ka model kaise bana
 

@@ -83,6 +83,7 @@ class Ask(BaseModel):
     new: bool = False  # new=True starts a fresh conversation
     locked: bool = False  # said into the microphone while the laptop is locked: anyone could be standing there
     answer: bool | None = None  # spoken: True after a question of an interview practice, False when he called her by name; None: typed
+    named: bool = True  # False: the ears woke up but could not read her name in the words, so it may be talk in the room
     secs: float = 0  # how long he took for that answer
 
 
@@ -150,8 +151,14 @@ def _account(n: str = "") -> str:
 _account()
 
 
+MODEL = os.environ.get("SHANI_MODEL", "haiku")  # the quick one: she talks, and what counts is the first word
+
+
 def _cmd(full: bool) -> list[str]:
-    cmd = [claude_exe(), "-p", "--append-system-prompt", SYSTEM, "--settings", str(SETTINGS)]
+    # Only what is hers. With his own Claude Code setup on top (169 skills, a dozen plugins and their hooks, his CLAUDE.md
+    # rules for coding) and his largest model, one "hi" took 37 s and cost a hundred times as much. The guard comes in
+    # --settings, which is no such source.
+    cmd = [claude_exe(), "-p", "--model", MODEL, "--setting-sources", "", "--disable-slash-commands", "--append-system-prompt", SYSTEM, "--settings", str(SETTINGS)]
     if full:
         # Claude in Chrome: your real Chrome with your sign-ins (guarded like every tool)
         cmd += ["--permission-mode", "auto", "--chrome" if os.environ.get("SHANI_CHROME", "1") == "1" else "--no-chrome"]
@@ -223,6 +230,27 @@ def _log(mode: str, host: str, text: str, reply: str) -> None:
         text = reply = f"[{private[1].lower()}]"
     with LOG.open("a", encoding="utf-8") as f:
         f.write(f"{datetime.datetime.now():%F %T} | {mode} {host} | {redact(text)!r} -> {redact(reply[:300])!r}\n")
+
+
+def _cant(text: str) -> str | None:
+    """What Claude Code says when her account can't answer, in her words: he hears it, and may give her another account."""
+    n = _account()
+    other = next((x for x in PERSONAL if x != n and (HOMES / f".claude-acc{x}").is_dir()), "")
+    more = f" Doosra account lena ho to bolo: account {other} use karo." if other else ""
+    if m := re.search(r"hit your .*?limit(?:\W+resets ([^(]+))?", text):
+        return f"Claude account {n} ki limit khatam ho gayi hai" + (f", {m[1].strip()} pe wapas aayegi." if m[1] else ".") + more
+    if re.search(r"can.t use your Claude subscription|plan has ended|past due", text):
+        return f"Account {n} ka Claude plan band hai ya uska payment baaki hai." + more
+    if re.search(r"/login|invalid api key|not logged in", text, re.I):
+        return f"Account {n} me Claude ka login nahi hai." + more
+    return None
+
+
+def _reply(text: str, err: str | None) -> str:
+    return err == "error" and _cant(text) or text.strip() or _why(err)
+
+
+UNSURE = "Naam saaf nahi suna. Phir se bolo: Hey Shani, aur apni baat."  # shown, never said: it may not have been for her
 
 
 def _why(err: str | None) -> str:
@@ -407,6 +435,9 @@ def ask(q: Ask, request: Request, x_token: str = Header(None)):
         return {"reply": reply, "mode": "full" if trusted(request) else "limited"}
     if (reply := _asked_local(q, request)) is not None:
         return {"reply": reply, "mode": "local"}
+    if not q.named:  # what she does by herself is done; the rest may be talk in the room, and that is no question for Claude
+        traces.record(DATA, "unsure", (time.monotonic() - t0) * 1000)
+        return {"reply": UNSURE, "mode": "full" if trusted(request) else "limited", "quiet": True}
     mode, b = _brain(q, request)
     if b.busy:
         raise HTTPException(409, "Ek kaam pehle se chal raha hai. Ruko ya STOP dabao.")
@@ -418,7 +449,7 @@ def ask(q: Ask, request: Request, x_token: str = Header(None)):
         _log("local", request.client.host, q.text, backup)
         traces.record(DATA, "local", (time.monotonic() - t0) * 1000)
         return {"reply": backup, "mode": "local"}
-    reply = text.strip() or _why(err)
+    reply = _reply(text, err)
     traces.record(DATA, f"brain-{mode}", (time.monotonic() - t0) * 1000, ok=not err)
     _log(mode, request.client.host, q.text, reply)
     return {"reply": reply, "mode": mode}
@@ -432,12 +463,14 @@ def ask_stream(q: Ask, request: Request, x_token: str = Header(None)):
     t0 = time.monotonic()
     if r := _practice(q, request):
         return StreamingResponse((f"data: {json.dumps({**ev, 'mode': 'full'}, ensure_ascii=False)}\n\n" for ev in _parts(r)), media_type="text/event-stream", headers=NO_CACHE)
-    fast, mode_now = _fast(q, request), "full"
+    fast, mode_now, quiet = _fast(q, request), "full", False
     if fast is None and (fast := _asked_local(q, request)) is not None:
         mode_now = "local"
+    if fast is None and not q.named:  # as in /ask
+        fast, quiet = UNSURE, True
     if fast is not None:
-        traces.record(DATA, "fast" if mode_now == "full" else "local", (time.monotonic() - t0) * 1000)
-        one = json.dumps({"type": "done", "text": fast, "cost": 0, "error": None, "mode": mode_now if trusted(request) else "limited"}, ensure_ascii=False)
+        traces.record(DATA, "unsure" if quiet else "fast" if mode_now == "full" else "local", (time.monotonic() - t0) * 1000)
+        one = json.dumps({"type": "done", "text": fast, "cost": 0, "error": None, "quiet": quiet, "mode": mode_now if trusted(request) else "limited"}, ensure_ascii=False)
         return StreamingResponse(iter([f"data: {one}\n\n"]), media_type="text/event-stream")
     mode, b = _brain(q, request)
     if b.busy:
@@ -452,7 +485,7 @@ def ask_stream(q: Ask, request: Request, x_token: str = Header(None)):
                 if ev["type"] == "done":
                     if (backup := _fallback(ev.get("error"), ev["text"], q.text)) is not None:
                         ev, m = {**ev, "text": backup, "error": None}, "local"
-                    ev["text"] = ev["text"].strip() or _why(ev.get("error"))
+                    ev["text"] = _reply(ev["text"], ev.get("error"))
                     _log(m, host, q.text, ev["text"])
                     traces.record(DATA, "local" if m == "local" else f"brain-{m}", (time.monotonic() - t0) * 1000,
                                   ev.get("cost"), ok=not ev.get("error"))

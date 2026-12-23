@@ -22,6 +22,7 @@ def test_device_tokens(tmp_path):
 def test_runtime_configs(tmp_path):
     p = runtime.write(tmp_path)
     hook = json.loads(p["settings"].read_text())["hooks"]["PreToolUse"][0]["hooks"][0]
+    assert json.loads(p["settings"].read_text())["autoMemoryEnabled"] is False  # his coding notes are not hers to read or add to
     assert hook["onFailure"] == "block" and hook["args"][0].endswith("hook.py")
     assert set(json.loads(p["mcp"].read_text())["mcpServers"]) == {"links"}
     assert {"links", "system"} <= set(json.loads(p["mcp_full"].read_text())["mcpServers"])

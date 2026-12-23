@@ -40,10 +40,29 @@ def test_session_survives_restart(tmp_path):
 
 def test_a_lost_conversation_does_not_silence_her(tmp_path):
     state = tmp_path / "s.json"
-    state.write_text(json.dumps({"session_id": "gone", "used": time.time()}))
     b = Brain(FAKE, str(tmp_path), state)
+    b._save_sid("gone")
     assert b.ask_text("hi") == ("you said hi", None) and json.loads(state.read_text())["session_id"] == "sess-new"
     b.close()
+
+
+def test_started_another_way_she_begins_a_new_conversation(tmp_path):
+    """Claude Code keeps the system prompt a conversation began with: resumed, the old model's long prompt would be back."""
+    state = tmp_path / "s.json"
+    state.write_text(json.dumps({"session_id": "from-before", "used": time.time()}))  # written before she kept how she was started
+    first = Brain(FAKE, str(tmp_path), state)
+    assert not first.expired(time.time() + 99 * 3600)  # not hers: nothing to end
+    first.ask_text("hi")
+    assert "--resume" not in first.proc.args
+    first.close()
+    other = Brain([*FAKE, "--model", "haiku"], str(tmp_path), state)
+    other.ask_text("again")
+    assert "--resume" not in other.proc.args
+    other.close()
+    same = Brain([*FAKE, "--model", "haiku"], str(tmp_path), state)
+    same.ask_text("once more")
+    assert "--resume" in same.proc.args and same.expired(time.time() + 99 * 3600)
+    same.close()
 
 
 def test_why_claude_did_not_start_is_in_the_log(tmp_path):
