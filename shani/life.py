@@ -3,6 +3,8 @@
     "aaj 500 kharch kiya khane pe", "kitna karz baaki hai"       his money, see money.py: first, because it may go nowhere else
     "mere profile me jodo ki maine Docker ka course kiya"       kept in the vault
     "koi naya kaam mila?", "kaam 2 kholo", "kaam 2 bhej diya"    paid work, see leads.py
+    "founders ko mail likho", "connection 2 ke baare me batao"  his LinkedIn connections, see outreach.py
+    "Gmail jodo", "Hunter jodo"                                 a window for the key, see keys.py
     "gym gaya", "Razorpay me apply kiya", "aaj maine kya kiya"   his day, see daylog.py: last, it takes the widest range of sentences
 
 server.py asks handle() before anything goes to Claude. Only from the laptop or Tailscale, and not while the laptop is locked.
@@ -12,8 +14,10 @@ import re
 
 import daylog
 import hindi
+import keys
 import leads
 import money
+import outreach
 
 PROFILE = re.compile(r"^(?:mer[aei] )?profile (?:me|mein|par|pe) (?:ye |yeh )?(?:jodo|jod do|add karo|add kar do|daal ?do|dalo|likho|likh do)\b(?: ki\b)?")
 
@@ -39,4 +43,4 @@ def handle(text: str, data: pathlib.Path, workdir: pathlib.Path | None = None) -
             return "Kya jodun? Bolo: mere profile me jodo ki maine Docker ka course kiya."
         vault.remember(fact, "work", data / "vault.db")
         return f"Profile me jod diya: {fact}"
-    return leads.handle(said, data) or daylog.handle(text, data, workdir)
+    return keys.handle(said) or leads.handle(said, data) or outreach.handle(said, data) or daylog.handle(text, data, workdir)

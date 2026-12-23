@@ -2,6 +2,7 @@
 import datetime
 import json
 import pathlib
+import shutil
 import sys
 
 import pytest
@@ -145,8 +146,23 @@ def test_she_thinks_with_the_account_he_chose_for_her(server, monkeypatch, tmp_p
     (server.DATA / "account").write_text("5")  # by hand
     assert now() == ("1", "1")
     (server.DATA / "account").unlink()
-    monkeypatch.setattr(server.shutil, "which", lambda name, path="": {"claude.exe": "real.exe" if ".local" in path else None, "claude": "launcher.cmd"}[name])
+    monkeypatch.setattr(shutil, "which", lambda name, path="": {"claude.exe": "real.exe" if ".local" in path else None, "claude": "launcher.cmd"}[name])
     assert server._cmd(True)[0] == server._cmd(False)[0] == "real.exe"  # his launcher takes the account he used last, also the company's
+
+
+def test_plain_wifi_sees_nothing_private(server, monkeypatch):
+    monkeypatch.setattr(server.ImageGrab, "grab", lambda all_screens: server.ImageGrab.Image.new("RGB", (8, 8)))
+    for path in ("/brief", "/screen", "/mail", "/chores", "/approvals", "/audit", "/doctor"):
+        assert _client(server, "192.168.1.9").get(path).status_code == 403, path
+    assert _client(server).get("/brief").json() == {"text": "[brief]"} and _client(server, "100.100.1.2").get("/screen").headers["content-type"] == "image/jpeg"
+
+
+def test_plain_wifi_never_gets_his_browser(server, monkeypatch):
+    full, wifi = server._cmd(True), server._cmd(False)
+    assert "--chrome" in full and wifi[wifi.index("--tools") + 1] == "WebSearch" and "--strict-mcp-config" in wifi
+    assert "--no-chrome" in wifi and "--chrome" not in wifi  # his accounts have Claude in Chrome on by default
+    monkeypatch.setenv("SHANI_CHROME", "0")
+    assert "--no-chrome" in server._cmd(True)
 
 
 def test_she_says_when_claude_ended_by_itself(server, monkeypatch):

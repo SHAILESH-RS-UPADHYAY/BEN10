@@ -115,6 +115,13 @@ def freelance(now: datetime.datetime) -> str | None:
     return leads.brief(config.DATA, now.timestamp())
 
 
+def founders(now: datetime.datetime) -> str | None:
+    import config
+    import outreach
+
+    return outreach.brief(config.DATA, now.timestamp())
+
+
 def claude(now: datetime.datetime) -> str | None:
     import config
     import usage
@@ -141,7 +148,7 @@ def market(now: datetime.datetime) -> str | None:
     return f"Market 9:15 pe khulega. Nifty {close:,.0f}{tail}." if close else "Market 9:15 pe khulega."
 
 
-SECTIONS: list[tuple[str, Callable]] = [("calendar", calendar), ("shiori", shiori), ("radar", radar), ("needs_you", needs_you), ("mails", mails), ("freelance", freelance), ("claude", claude), ("saved", saved), ("market", market), ("world", world), ("suggestions", suggestions)]
+SECTIONS: list[tuple[str, Callable]] = [("calendar", calendar), ("shiori", shiori), ("radar", radar), ("needs_you", needs_you), ("mails", mails), ("freelance", freelance), ("founders", founders), ("claude", claude), ("saved", saved), ("market", market), ("world", world), ("suggestions", suggestions)]
 
 
 def build(ctx) -> str:

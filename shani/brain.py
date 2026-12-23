@@ -11,16 +11,36 @@ import os
 import pathlib
 import queue
 import secrets
+import shutil
 import subprocess
 import threading
 import time
 from collections.abc import Iterator
 
+import config
+
 STREAM_FLAGS = ["--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "--include-partial-messages"]
 
 
-class BrainError(RuntimeError):
-    pass
+def claude_exe() -> str:
+    """claude.exe first, also where its installer puts it: his launcher, claude.cmd, would pick an account itself."""
+    path = os.pathsep.join([os.environ.get("PATH", ""), str(pathlib.Path.home() / ".local/bin")])
+    return shutil.which("claude.exe", path=path) or shutil.which("claude") or "claude"
+
+
+def think(system: str, question: str, schema: dict, web: bool = False, model: str = "", timeout: float = 420) -> dict:
+    """One question to a Claude that has no files, no tools (web: only the search) and nothing of his but what stands in the
+    question. The answer in the shape of schema; RuntimeError when he isn't signed in there or has reached a limit."""
+    cmd = [claude_exe(), "-p", "--safe-mode", "--no-session-persistence", "--output-format", "json", "--system-prompt", system, "--json-schema", json.dumps(schema),
+           "--strict-mcp-config", "--no-chrome", "--tools", "WebSearch" if web else "", *(["--allowedTools", "WebSearch"] if web else []), *(["--model", model] if model else [])]
+    r = subprocess.run(cmd, input=question, capture_output=True, text=True, encoding="utf-8", timeout=timeout, cwd=config.DATA, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    try:
+        out = json.loads(r.stdout)
+    except ValueError:
+        out = {"result": r.stderr or r.stdout}
+    if not isinstance(out.get("structured_output"), dict):
+        raise RuntimeError(f"Claude: {str(out.get('result'))[:200]}")
+    return out["structured_output"]
 
 
 class Brain:

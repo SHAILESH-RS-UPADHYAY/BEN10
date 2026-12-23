@@ -12,20 +12,20 @@ For each new job mail it looks at:
 Result: "pakka" (looks real), "shak hai" (check yourself), or "fake lagta hai" (leave it), with the reasons.
 It can't prove a mail is real, only that the usual signs line up; a phone call is not checked here.
 
-Mail comes over Gmail IMAP, read-only (it never marks, moves or deletes anything). Setup once, see docs/MAIL.md:
-    python -c "import keyring; keyring.set_password('shani', 'GMAIL_USER', input('gmail: '))"
-    python -c "import keyring; keyring.set_password('shani', 'GMAIL_APP_PASSWORD', input('app password: '))"
+Mail comes over Gmail IMAP, read-only (it never marks, moves or deletes anything). Setup once: say "Gmail jodo" or run python shani/keys.py gmail.
+See docs/MAIL.md.
 """
 import datetime
 import email
 import email.policy
 import email.utils
-import imaplib
 import json
 import pathlib
 import re
 import sqlite3
 from dataclasses import asdict, dataclass, field
+
+import config
 
 FREE_MAIL = {"gmail.com", "googlemail.com", "yahoo.com", "yahoo.in", "yahoo.co.in", "outlook.com", "hotmail.com", "live.com",
              "rediffmail.com", "icloud.com", "proton.me", "protonmail.com", "aol.com", "zoho.com", "yandex.com", "gmx.com", "mail.com"}
@@ -180,7 +180,7 @@ QUERY = ('newer_than:3d (interview OR assessment OR "coding test" OR "next round
          'recruiter OR "application status" OR "take home" OR assignment)')
 
 
-def fetch(user: str, password: str, since_uid: int = 0, imap_cls=imaplib.IMAP4_SSL, max_bytes: int = 2_000_000):
+def fetch(user: str, password: str, since_uid: int = 0, imap_cls=config.imap, max_bytes: int = 2_000_000):
     """New job-looking mails after since_uid: [(uid, EmailMessage)]. Opens INBOX read-only; nothing is marked as read."""
     m = imap_cls("imap.gmail.com", 993)
     try:

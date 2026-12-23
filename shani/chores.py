@@ -66,6 +66,7 @@ DEFAULTS = [  # name, schedule, kind, target, notify
     ("proposals", "daily 22:30", "builtin", "proposals", "never"),
     ("about", "weekly sun 10:00", "builtin", "about", "never"),
     ("leads", "every 1h", "builtin", "leads", "alert"),
+    ("outreach", "every 1h", "builtin", "outreach", "alert"),
     ("dues", "daily 10:00", "builtin", "dues", "alert"),
     ("day", "daily 21:45", "builtin", "day", "alert"),
 ]
@@ -519,6 +520,15 @@ def check_leads(ctx: Ctx) -> tuple[str, bool]:
     return text or "Koi naya achha kaam nahi" + (f"; nahi khula: {', '.join(bad)}" if bad else ""), bool(text)
 
 
+def check_outreach(ctx: Ctx) -> tuple[str, bool]:
+    """His LinkedIn connections (outreach.py): answers, new drafts. Reading and writing takes minutes, so it runs beside the reminders and tells him itself."""
+    import outreach
+
+    if quiet(ctx.now):
+        return "Raat hai, subah dekhungi", False
+    return ("LinkedIn walon ko dekh rahi hoon" if outreach.start(ctx.data) else "Pichhla kaam abhi chal raha hai"), False
+
+
 def check_dues(ctx: Ctx) -> tuple[str, bool]:
     """Money to pay or to get back by tomorrow (money.py). Who and how much is only said when he asks."""
     import money
@@ -546,7 +556,7 @@ def check_day(ctx: Ctx) -> tuple[str, bool]:
 BUILTINS: dict[str, Callable[[Ctx], tuple[str, bool]]] = {
     "disk": check_disk, "battery": check_battery, "temp": check_temp, "downloads": check_downloads,
     "git": check_git, "brief": check_brief, "mail": check_mail, "usage": check_usage, "market": check_market, "proposals": check_proposals,
-    "about": check_about, "leads": check_leads, "dues": check_dues, "day": check_day,
+    "about": check_about, "leads": check_leads, "outreach": check_outreach, "dues": check_dues, "day": check_day,
 }
 
 

@@ -62,8 +62,8 @@ prompt injection, risky commands (curl | sh, rm -rf, iex, base64, Defender band)
 
 OAuth app ke bina (jo Testing mode me har 7 din toot jata hai):
 
-- **Calendar:** Google Calendar > Settings > apna calendar > "Secret address in iCal format" copy karo (Outlook: Publish calendar > ICS), phir
-  `python -c "import keyring; keyring.set_password('shani', 'CALENDAR_ICS_URL', input('ics url: '))"`.
+- **Calendar:** bolo "Calendar jodo" (ya `python shani/keys.py calendar`). Google Calendar > Settings > apna calendar > "Secret address in iCal format"
+  copy karke window me Paste karo.
   Subah ke brief me aaj ke events, aur Shani se "aaj kya hai calendar me?" (`calendar_events`). Daily/weekly repeat samajhta hai. Sirf padhna.
 - **Drive:** Google Drive for desktop jo folder sync karta hai (default `G:\My Drive`, warna `setx SHANI_DRIVE_DIR "D:\Drive"`).
   "Drive me resume dhoondo" (`drive_search`): naam se, aur .txt/.md/.csv/.docx ke andar se. Sirf padhna.

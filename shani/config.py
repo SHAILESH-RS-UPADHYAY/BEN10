@@ -1,9 +1,9 @@
 """Shani's settings in one place, and the one way to read a secret.
 
 Secrets live in Windows Credential Manager (DPAPI, tied to your Windows login) under the service name
-"shani". Save one once from PowerShell:
+"shani". keys.py asks for one, tries it and saves it; doctor.py says which are missing:
 
-    python -c "import keyring; keyring.set_password('shani', 'TELEGRAM_BOT_TOKEN', input('token: '))"
+    python shani/keys.py gmail | hunter | telegram | calendar
 
 If the optional `keyring` package isn't installed, or the secret isn't there, an environment variable with
 the same name is used instead. Nothing secret is ever written into this repo.
@@ -38,6 +38,14 @@ def require(name: str) -> str:
     if not value:
         raise SystemExit(f"Set {name} first: Credential Manager (service 'shani') or an environment variable")
     return value
+
+
+def imap(host: str, port: int = 993):
+    """A mailbox on a server that can prove its name. imaplib alone takes any certificate, also that of somebody on the same Wi-Fi."""
+    import imaplib
+    import ssl
+
+    return imaplib.IMAP4_SSL(host, port, ssl_context=ssl.create_default_context(), timeout=60)
 
 
 if __name__ == "__main__":

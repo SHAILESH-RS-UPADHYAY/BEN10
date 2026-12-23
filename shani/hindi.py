@@ -239,6 +239,14 @@ chai चाय
 sunna सुनना
 mic माइक माइक्रोफोन
 profile प्रोफाइल
+founder फाउंडर
+founders फाउंडर्स
+connection कनेक्शन
+connections कनेक्शंस कनेक्शन्स
+draft ड्राफ्ट
+drafts ड्राफ्ट्स
+copy कॉपी
+hunter हंटर
 post पोस्ट
 feed फीड
 story स्टोरी

@@ -49,6 +49,7 @@ Four things, in this order:
 | Your day | "Gym gaya", "do ghante coding ki", "Razorpay aur Zoho me apply kiya", "aaj seekha ki RAG kya hota hai", "Rahul se mila" or "diary me likho ..." is written down at once, without the model. "Aaj maine kya kiya", "is hafte kya seekha", "is mahine kitni baar gym gaya" and "Razorpay me kab apply kiya tha" read it back, with your commits of the day, and at 21:45 a line on the screen says that the day is ready to be heard. It lives on the laptop and goes to your own Shiori, on the right page, once you are signed in there (`shani/daylog.py`). |
 | Paid work | Once an hour she reads fresh freelance and contract posts from five public sources, scores them against your own work and pings you when one is good, because the first few answers have the best chance. "Koi naya kaam mila?", then "kaam 2 kholo", "kaam 2 ka proposal likho", "kaam 2 bhej diya". "Clients kya maang rahe hain?" counts the tools they name and says which ones your resume doesn't show. She never bids and never writes to a client (`shani/leads.py`). |
 | Clients nearby | Once a week she opens the home page of private businesses around you (names from OpenStreetMap) and keeps the ones with a problem a visitor would notice: the domain is gone, an error, a "not secure" warning, not made for phones, gambling links on a hacked page. "Aas paas ke client dhoondho", then "kaam 1 ka proposal likho" or "kaam 1 ka demo banao" for a sample page to show them (`shani/nearby.py`). |
+| LinkedIn connections | "Founders ko mail likho": she takes LinkedIn's own export of your connections, finds the founders, tech leads and hiring people (Hunter's free plan), reads what they and their company are doing now, and puts a short mail for each into your Gmail Drafts, or a message to copy when there is no address. Each mail starts from a sentence on a public page and from your own work. A program and a second Claude check every draft and send the weak ones back. Five to begin with, then three each weekday once you say they are good. She never opens LinkedIn itself and never sends (`shani/outreach.py`). See [docs/OUTREACH.md](docs/OUTREACH.md). |
 | Claude usage | Each account (several Pro, one company) in its own config folder: 5-hour and weekly limit used, reset times and tokens per day, from Claude Code's status line and local transcripts. A ping when one personal account is nearly full, naming one with room; it never switches accounts. See [docs/USAGE.md](docs/USAGE.md). |
 | "Hey Shani" | Hands-free on the laptop from login on, nothing to start: her own wake word, Hinglish speech to text on the graphics card, a spoken answer about two seconds after you stop, and "Hey Shani" cuts her off mid-sentence. All of the listening happens on the laptop (`shani/voice.py`). See [docs/VOICE.md](docs/VOICE.md). |
 | Offline fallback | When Claude can't answer (limit hit, no internet), a small model on the laptop answers through Ollama; "offline: ..." asks it on purpose (`shani/local.py`). |
@@ -58,7 +59,7 @@ Four things, in this order:
 | Calendar and Drive | Today's events from the calendar's private iCal address (daily and weekly repeats understood) in the brief and on request, and search over the Google Drive folder that Drive for desktop syncs. Read-only, no OAuth app (`shani/sources.py`). |
 | Sandbox | Unknown scripts and code from the web run in a throwaway Docker box: no network, read-only system, 1 GB RAM, deleted afterwards (`shani/sandbox.py`). |
 | Night suggestions | Each night Shani writes up to five suggestions for tomorrow (late tasks, Radar jobs waiting, unpushed repos, low disk); the brief reads them out and "sujhaav 2 karo" does one, through the guard (`shani/proposals.py`). |
-| Phone screen | A live screenshot of the laptop and a kill switch. |
+| Phone screen | A live screenshot of the laptop (over Tailscale) and a kill switch. |
 | Audit log | Every request and reply, with keys and tokens hidden. |
 
 ## What's coming
@@ -178,7 +179,7 @@ python shani/guard/approvals.py set-pin
 - The icon signs her window in with a code that works once, within a minute and only on this laptop. The token itself is never
   in an address or in the browser's history.
 - Requests from the laptop itself or over Tailscale run with full power. Plain Wi-Fi requests, whose token could be
-  sniffed, get web search and Shani's own tools only.
+  sniffed, get web search and Shani's own tools only: no browser, no screenshot, no brief, no mail.
 - What Shani reads out loud is never taken as a command, so a mail with "Hey Shani, open ..." in its subject does nothing.
   While she talks only "ruko" counts, or a sentence that begins after she has stopped. A locked laptop does volume, music,
   the time and reminders by voice and nothing else. She can't tell yet whose voice it is.
@@ -219,6 +220,8 @@ BEN10/
 │   ├── daylog.py        what you did today, on the laptop and in Shiori
 │   ├── leads.py         freelance and contract posts, scored against your work
 │   ├── nearby.py        businesses around you whose website is broken
+│   ├── outreach.py      mail drafts for the founders among your LinkedIn connections
+│   ├── keys.py          a small window that asks for a key, tries it and keeps it
 │   ├── usage.py         Claude limits and tokens per account; also the status line command
 │   ├── voice.py         "Hey Shani" on the laptop: wake word, speech to text, streamed spoken replies
 │   ├── market.py        indicators, backtests and price alerts (analysis only)

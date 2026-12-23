@@ -2,7 +2,7 @@
 
 Ye file batati hai ki Shani pe kya kaam ho chuka hai, kis commit me, aur aage kya karna hai. Kaam Claude Duet (claude.ai) me shuru hua. Agar laptop pe Claude Code se aage badhana ho, use pehle ye file, phir `CLAUDE.md` aur `docs/SHANI_PLAN.md` padhwao, aur bolo "Phase N se aage badho".
 
-**Abhi kahan:** Saare 11 phase (0 se 10), 7 extras aur Round 2 ho gaye. 21 Dec: setup check ban gaya (`python shani/doctor.py`). 23 Dec: HUD aur laptop dono Swara ki Hindi awaaz me bolte hain, RADAR ka raasta theek ho gaya, Hindi me bole hue commands turant chalte hain, reminder/alarm aa gaye, aur "Hey Shani" laptop on hote hi khud sunti hai. Shani ka ab apna icon hai: `python shani/start.py --setup` ek baar, phir login apne aap, aur bina bulaye wo kuch nahi bolti. Har ghante freelance kaam dhoondhti hai aur hafte me ek baar aas paas ke business jinki website kharab hai. Kharcha, udhaar aur EMI laptop pe hi yaad rakhti hai, aur din ki diary likhti hai. Laptop pe jo baaki hai wo `python shani/doctor.py` batata hai, Shailesh ke saath ek ek command se ho raha hai. Ab LinkedIn wale founders ko mail ke draft, phir baaki Life OS. Look baad me.
+**Abhi kahan:** Saare 11 phase (0 se 10), 7 extras aur Round 2 ho gaye. 21 Dec: setup check ban gaya (`python shani/doctor.py`). 23 Dec: HUD aur laptop dono Swara ki Hindi awaaz me bolte hain, RADAR ka raasta theek ho gaya, Hindi me bole hue commands turant chalte hain, reminder/alarm aa gaye, aur "Hey Shani" laptop on hote hi khud sunti hai. Shani ka ab apna icon hai: `python shani/start.py --setup` ek baar, phir login apne aap, aur bina bulaye wo kuch nahi bolti. Har ghante freelance kaam dhoondhti hai aur hafte me ek baar aas paas ke business jinki website kharab hai. Kharcha, udhaar aur EMI laptop pe hi yaad rakhti hai, aur din ki diary likhti hai. Laptop pe jo baaki hai wo `python shani/doctor.py` batata hai, Shailesh ke saath ek ek command se ho raha hai. LinkedIn ke founders aur hiring walon ke liye mail ke draft banati hai. Ab interview ki practice, phir baaki Life OS. Look baad me.
 
 ## Shailesh ke niyam (har phase me)
 
@@ -24,9 +24,9 @@ Ye file batati hai ki Shani pe kya kaam ho chuka hai, kis commit me, aur aage ky
 | "Shani ko bola, response hi nahi diya" | dono wajah theek, uski awaaz se jaanchna baaki |
 | "Bina Hey Shani bole kuch na bole" | ho gaya |
 | "Shiori ko bhi connect karna" | code taiyaar, uska ek baar ka sign-in baaki |
-| LinkedIn connections me se founders, unpe research, mail ke draft | agla kaam; LinkedIn ki export file, Gmail app password aur Hunter key chahiye |
+| LinkedIn connections me se founders, unpe research, mail ke draft | ban gaya; bolo "founders ko mail likho", teen step khud khulte hain (LinkedIn ki list, Gmail, Hunter) |
 | RADAR me kaam ho to prompt do | Shani ko 0 application dikhti hain; prompt de diya, RADAR wala session dekhega |
-| Interview ki practice awaaz se | aadha bana |
+| Interview ki practice awaaz se | agla kaam, aadha bana |
 | Trading coach (sirf paper), site band ho to khabar, saved reels aur videos ki library, subah paanch jobs, `/aaj` page, awaaz ki pehchaan | baaki, isi order me |
 
 ## Phases ka haal
@@ -46,8 +46,8 @@ Ye file batati hai ki Shani pe kya kaam ho chuka hai, kis commit me, aur aage ky
 | 10 | Trading (analysis, signals, alerts) | ho gaya | de6f406 |
 | Setup | Setup check (doctor) aur laptop ka baaki setup | doctor ho gaya, laptop ke kadam chal rahe hain | neeche log me |
 | Awaaz 2 | "Hey Shani" wake word, false-wake aur Hinglish check | ho gaya, Shailesh ki awaaz se test baaki | 76b60cd, 38c893c |
-| Ek icon | desktop icon, login apne aap, screen pe box, bina bulaye chup | ho gaya, Shailesh ka ek command baaki | neeche log me |
-| Life OS | saved library, jobs, profile, paisa, SHIORI day log, ek dashboard | profile, client dhoondhna, paisa aur diary ho gayi, baaki chal raha hai | 61b61b2, b974f5f, b3f7344, 08424c8 |
+| Ek icon | desktop icon, login apne aap, screen pe box, bina bulaye chup | ho gaya, Shailesh ka ek command baaki | 9fb39e2 |
+| Life OS | saved library, jobs, profile, paisa, SHIORI day log, ek dashboard | profile, client dhoondhna, paisa, diary aur LinkedIn walon ko mail ho gaye, baaki chal raha hai | 61b61b2, b974f5f, b3f7344, 08424c8 |
 
 ## Log
 
@@ -674,3 +674,31 @@ Guard me ek naya rule: token nikaalne wala raasta (`start.call`) kisi model ko n
 Skills/MCP: ponytail, Context7 (uvicorn), `/security-review`, humanizer.
 Nahi jaancha: Shailesh ki awaaz se poora chakkar, aur asli Shiori sign-in.
 Kharcha: ₹0. Laptop pe karna: `python shani/start.py --setup`, speaker unmute, phir Shiori sign-in.
+
+### LinkedIn walon ko mail (23 Dec 2026)
+
+Shailesh ki sabse badi maang: "mere connections me jo founder hain, unke baare me internet se nikaal ke mail draft karke diya kare, main review karke bhejunga". Naya `shani/outreach.py`, poori baat `docs/OUTREACH.md` me.
+
+- Ek hi baat bolni hai: "founders ko mail likho". Jo kam hai (LinkedIn ki list, Gmail, Hunter) uska page ya window khud khulta hai, ek hote hi agla. Aakhri ke baad kaam apne aap shuru.
+- LinkedIn pe koi bot nahi, uske niyam me mana hai aur account band ho sakta hai. List uski apni export file se aati hai. Kaun founder ya hiring wala hai, aur uska mail address, Hunter ke muft plan se: mahine me kareeb 250 log.
+- Har insaan ke liye Claude internet pe page dhoondhta hai, Shani unhe khud padhti hai. Mail ki pehli baat us page pe shabd shabd likhi honi chahiye. Pakka na ho ki wahi insaan hai, to draft nahi.
+- Draft ko pehle program jaanchta hai (naya number, naya naam, AI wale shabd, dash), phir ek alag Claude sakht editor ban ke. Kuch bhi mila to dobara. 6 baar me saaf na ho to phenk diya.
+- Draft seedha Gmail ke Drafts me. Address na mile to LinkedIn message ban ke copy hota hai. Pehle 5, phir uske haan bolne pe Monday se Friday 3 roz. 5 din me jawab na aaye to ek aur mail, bas. Bhejta sirf Shailesh hai.
+- `shani/keys.py`: chhoti window jo key ya app password leti hai, pehle try karti hai, phir Credential Manager me rakhti hai. "Gmail jodo", "Hunter jodo", "Telegram jodo", "Calendar jodo". Purane lambe python command ab nahi chahiye.
+
+Security review me jo mila aur ab band hai:
+- Gmail ka login kisi ka bhi certificate maan leta tha. Python ka apna default aisa hai, aur interview mail check me ye pehle se tha. Ek nakli Gmail bana ke jaancha: pehle use password mil gaya, ab connection hi nahi hota.
+- Claude ko "koi tool nahi" bolne pe bhi asli Chrome uske paas reh jaata tha, plain Wi-Fi wale mode me bhi. Ab `--no-chrome` ke saath chalta hai, account 1, 2, 8 aur 9 pe jaancha.
+- `/brief` aur `/screen` plain Wi-Fi se sirf token pe khul jaate the. Ab sirf laptop aur Tailscale se.
+- Kisi page pe likha link, mail address ya phone number draft me aa sakta tha. Ab program aise draft ko lauta deta hai.
+- Kisi site ka redirect LinkedIn khol deta, aur Downloads me rakhi nakli `Connections.csv` kisi ke naam pe galat address likhwa sakti thi. Ab address sirf Hunter se aata hai.
+- Laptop band tha tab aaya jawab chhoot jaata tha, ab nahi.
+
+Khula hai: connection ka apna naam brief ke raste poore Claude tak jaata hai. Guard brief ko bahar ka text maanta hai, yaani uske baad ke khatre wale kadam ruk ke poochte hain.
+
+Test: 492 pass, ruff saaf. `test_outreach.py` naya. Asli Claude se 5 naam pe aazmaya, kisi ko kuch bheja nahi: 4 ke draft bane, aur jo company hai hi nahi uska draft nahi bana. Ek draft me 40 se 105 second.
+Bada model 1 se 5 round me saaf likhta hai, chhota zyada round leta hai aur feeka likhta hai, isliye likhne ka kaam bade se.
+Kharcha: ₹0. Har draft Claude account ki limit me se jaata hai, API ke daam me naapo to kareeb 0.5 dollar jitna.
+Nahi jaancha: asli Hunter key, asli Gmail me draft aur asli LinkedIn file. Teeno Shailesh ke step ke baad hi ho sakte hain.
+Skills/MCP: ponytail, `/security-review`, humanizer, WebSearch aur web-fetch (Hunter, LinkedIn aur Gmail ke apne docs).
+Laptop pe karna: Shani ka setup command, phir bolo "founders ko mail likho".

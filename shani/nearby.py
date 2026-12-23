@@ -84,6 +84,22 @@ def _get(web, url: str) -> tuple[int, str]:
         return r.status_code, body.decode(r.encoding or "utf-8", "replace")
 
 
+def words(page: str) -> str:
+    """The text of a page. Decoded first, so that what becomes a tag by it is taken out as well."""
+    return " ".join(re.sub(r"<[^>]+>", " ", re.sub(r"<(script|style|noscript|svg)\b.*?</\1>", " ", html.unescape(page), flags=re.S | re.I)).split())
+
+
+def welcome(web, url: str) -> bool:
+    """Whether robots.txt lets a program read this page. When there is none it does."""
+    robots = urllib.robotparser.RobotFileParser()
+    try:
+        code, text = _get(web, str(httpx.URL(url).join("/robots.txt")))
+    except httpx.HTTPError:
+        return True  # the page itself tells more
+    robots.parse(text.splitlines() if code == 200 else [])
+    return robots.can_fetch(AGENT, url)
+
+
 def look(host: str, web, resolve=socket.getaddrinfo) -> list[tuple[int, str]] | None:
     """What a visitor would notice, with points. [] = nothing wrong, None = can't say (shut to programs, too slow, half a page)."""
     def there(h):
@@ -94,14 +110,8 @@ def look(host: str, web, resolve=socket.getaddrinfo) -> list[tuple[int, str]] | 
     if not (host := there(host) or there(f"www.{host}")):
         return [(45, "site khulti hi nahi, domain band hai")]
     found, base = [], f"https://{host}"
-    try:
-        robots = urllib.robotparser.RobotFileParser()
-        code, text = _get(web, f"{base}/robots.txt")
-        robots.parse(text.splitlines() if code == 200 else [])
-        if not robots.can_fetch(AGENT, f"{base}/"):
-            return None
-    except httpx.HTTPError:
-        pass  # the home page tells more
+    if not welcome(web, f"{base}/"):
+        return None
     try:
         code, page = _get(web, f"{base}/")
     except httpx.HTTPError as e:
@@ -116,7 +126,7 @@ def look(host: str, web, resolve=socket.getaddrinfo) -> list[tuple[int, str]] | 
         return [(45, f"site khulne pe error {code} aata hai")]
     if code != 200:
         return found or None
-    text = " ".join(re.sub(r"<[^>]+>", " ", re.sub(r"<(script|style|noscript)\b.*?</\1>", " ", html.unescape(page), flags=re.S | re.I)).split())
+    text = words(page)
     if SPAM.search(page):
         return [(50, "site pe satta wala maal dikh raha hai, hack hui hai ya domain kisi aur ka ho gaya")]
     if LOST.search(text[:3000]):
@@ -136,13 +146,17 @@ def look(host: str, web, resolve=socket.getaddrinfo) -> list[tuple[int, str]] | 
     return found
 
 
+def browse() -> httpx.Client:
+    """For the pages of strangers, under an honest name."""
+    def outside(request):  # a site may send us on, but not into the home network, nor to LinkedIn, which forbids programs
+        if not netsafe.public_url(str(request.url)) or re.search(r"(^|\.)(linkedin\.com|lnkd\.in)$", request.url.host):
+            raise httpx.ConnectError("not a place for her")
+    return httpx.Client(headers={"User-Agent": f"Mozilla/5.0 (compatible; {AGENT}; a few pages for one person)"}, timeout=15, follow_redirects=True, event_hooks={"request": [outside]})
+
+
 def read(data: pathlib.Path) -> list[dict]:
     """The posts for leads.refresh: one per business with a problem that costs it customers."""
-    def outside(request):  # a site may send us on, but not into the home network
-        if not netsafe.public_url(str(request.url)):
-            raise httpx.ConnectError("not a public address")
-    with httpx.Client(headers={"User-Agent": f"Mozilla/5.0 (compatible; {AGENT}; one page a week)"}, timeout=15, follow_redirects=True,
-                      event_hooks={"request": [outside]}) as web, ThreadPoolExecutor(8) as pool:
+    with browse() as web, ThreadPoolExecutor(8) as pool:
         todo = places(web, data / "nearby.json")
         seen = list(pool.map(lambda p: look(p["host"], web), todo))
         again = [i for i, f in enumerate(seen) if f and f[0][0] >= 45]  # down: was it only that minute?

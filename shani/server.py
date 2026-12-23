@@ -5,7 +5,7 @@ Power depends on the channel. Requests from this laptop or over Tailscale (encry
 in Claude Code's auto mode, whose classifier still blocks destructive actions. Plain Wi-Fi/LAN requests, whose
 token could be sniffed, only get Shani's own tools. Never expose this with `tailscale funnel`.
 """
-import atexit, datetime, io, ipaddress, json, os, pathlib, re, secrets, shutil, signal, subprocess, threading, time
+import atexit, datetime, io, ipaddress, json, os, pathlib, re, secrets, signal, subprocess, threading, time
 import psutil
 from fastapi import FastAPI, Header, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -13,7 +13,7 @@ from fastapi.responses import FileResponse, Response, StreamingResponse
 from pydantic import BaseModel, Field
 from PIL import ImageGrab
 
-from brain import Brain  # the one live Claude Code session per mode
+from brain import Brain, claude_exe  # the one live Claude Code session per mode
 import links  # Shani's own tools; the HUD's market ticker reuses its Yahoo chart call
 from guard import approvals, audit  # every tool call passes the guard hook; answers come back through here
 from redact import redact  # keys and tokens never reach the audit log
@@ -148,19 +148,17 @@ _account()
 
 
 def _cmd(full: bool) -> list[str]:
-    # claude.exe first, also where its installer puts it: his launcher, claude.cmd, would pick an account itself
-    exe = shutil.which("claude.exe", path=os.pathsep.join([os.environ.get("PATH", ""), str(HOMES / ".local/bin")]))
-    cmd = [exe or shutil.which("claude") or "claude", "-p", "--append-system-prompt", SYSTEM, "--settings", str(SETTINGS)]
+    cmd = [claude_exe(), "-p", "--append-system-prompt", SYSTEM, "--settings", str(SETTINGS)]
     if full:
-        cmd += ["--permission-mode", "auto"]
-        if os.environ.get("SHANI_CHROME", "1") == "1":
-            cmd.append("--chrome")  # Claude in Chrome: your real Chrome with your sign-ins (guarded like every tool)
+        # Claude in Chrome: your real Chrome with your sign-ins (guarded like every tool)
+        cmd += ["--permission-mode", "auto", "--chrome" if os.environ.get("SHANI_CHROME", "1") == "1" else "--no-chrome"]
         if os.environ.get("SHANI_ALL_MCP") != "1":  # his other 35 MCP servers made the first answer take 14 s instead of 5
             cmd.append("--strict-mcp-config")
         # links + system (+ windows-mcp); last, because the flags are variadic
         return cmd + ["--mcp-config", str(MCP_FULL), "--allowedTools", "mcp__links", "mcp__system", "mcp__chores", "mcp__vault", "mcp__sandbox", "WebSearch"]
-    # allow-lists, not the user's settings: no shell, no files, none of the user's other MCP servers
-    cmd += ["--tools", "WebSearch", "--strict-mcp-config"]
+    # allow-lists, not the user's settings: no shell, no files, none of the user's other MCP servers. --no-chrome because his
+    # accounts have Claude in Chrome on by default, and then it is there in spite of the other two
+    cmd += ["--tools", "WebSearch", "--strict-mcp-config", "--no-chrome"]
     return cmd + ["--mcp-config", str(MCP), "--allowedTools", "mcp__links", "WebSearch"]
 
 
@@ -441,10 +439,10 @@ class Answer(BaseModel):
     pin: str = ""
 
 
-def owner(request, x_token):  # approvals only from this laptop or Tailscale: a sniffed Wi-Fi token can't approve
+def owner(request, x_token):  # approvals and what is private, only from this laptop or Tailscale: a Wi-Fi token can be sniffed
     auth(x_token)
     if not trusted(request):
-        raise HTTPException(403, "approvals only from this laptop or over Tailscale")
+        raise HTTPException(403, "only from this laptop or over Tailscale")
 
 
 @app.get("/approvals")
@@ -609,8 +607,8 @@ def savings_summary(x_token: str = Header(None), days: int = 30):
 
 
 @app.get("/brief")
-def brief_today(x_token: str = Header(None)):
-    auth(x_token)
+def brief_today(request: Request, x_token: str = Header(None)):
+    owner(request, x_token)  # his calendar, and who has written to him
     return {"text": brief.today(DATA, pathlib.Path(WORKDIR))}
 
 
@@ -639,8 +637,8 @@ def stats(request: Request, x_token: str = Header(None), mic: int | None = None)
 
 
 @app.get("/screen")
-def screen(x_token: str = Header(None)):
-    auth(x_token)
+def screen(request: Request, x_token: str = Header(None)):
+    owner(request, x_token)  # whatever stands on it, his mails too
     buf = io.BytesIO()
     img = ImageGrab.grab(all_screens=True)
     img.thumbnail((1600, 1600))

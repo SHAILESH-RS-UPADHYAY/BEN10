@@ -18,17 +18,14 @@ Ye sirf nishaan milata hai, 100% saboot nahi. Phone call ki jaanch yahan nahi ho
 
 ## Setup (ek baar, free)
 
-1. Google account me 2-Step Verification on ho.
-2. https://myaccount.google.com/apppasswords pe "Shani" naam se ek App password banao (16 akshar).
-3. Gmail settings > Forwarding and POP/IMAP me IMAP on ho.
-4. Laptop pe Credential Manager me rakho:
-   ```powershell
-   python -c "import keyring; keyring.set_password('shani', 'GMAIL_USER', input('gmail: '))"
-   python -c "import keyring; keyring.set_password('shani', 'GMAIL_APP_PASSWORD', input('app password: '))"
-   ```
-5. Server restart. Pehli baar Shani sirf purane mail dekh ke yaad rakhti hai, kuch dikhati nahi. Uske baad naya mail aate hi screen pe aayega.
+Bolo ya likho **"Gmail jodo"** (ya `python shani/keys.py gmail`). Google ka page khulta hai aur saath me ek chhoti window, jisme likha hai kya karna hai:
+"Shani" naam se ek App password banao (16 akshar), window me Paste karo, Jodo dabao. Window pehle Gmail pe try karti hai, phir Windows Credential Manager me
+rakhti hai. Password kisi chat, log ya file me nahi jaata. Page na khule to Google account me 2-Step Verification on karna hoga.
 
-Shani INBOX ko sirf read-only kholti hai: koi mail read mark, move ya delete nahi hota. App password kabhi bhi wahi page se hata sakte ho.
+Restart ki zaroorat nahi. Pehli baar Shani sirf purane mail dekh ke yaad rakhti hai, kuch dikhati nahi. Uske baad naya mail aate hi screen pe aayega.
+
+Mail check INBOX ko sirf read-only kholta hai: koi mail read mark, move ya delete nahi hota. Isi password se LinkedIn walon ke draft Gmail me bante hain
+([OUTREACH.md](OUTREACH.md)). App password kabhi bhi Google ke usi page se hata sakte ho.
 Gmail API ki jagah IMAP isliye, kyunki API ka "Testing" app har 7 din me link tod deta hai; app password nahi.
 
 ## Kahan dikhta hai

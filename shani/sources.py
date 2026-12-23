@@ -1,8 +1,8 @@
 """More of your data for Shani, without OAuth apps that expire every 7 days:
 
   Calendar  your calendar's private iCal address (Google Calendar: Settings > your calendar > "Secret address in iCal
-            format"; Outlook: Publish calendar > ICS). Read-only. Save it once:
-            python -c "import keyring; keyring.set_password('shani', 'CALENDAR_ICS_URL', input('ics url: '))"
+            format"; Outlook: Publish calendar > ICS). Read-only. Say "Calendar jodo" or run
+            python shani/keys.py calendar
   Drive     the folder Google Drive for desktop keeps in sync (default G:/My Drive, or SHANI_DRIVE_DIR). Search is by
             file name, and inside .txt / .md / .csv / .docx files. Read-only.
 

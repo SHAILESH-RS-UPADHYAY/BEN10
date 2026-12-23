@@ -623,7 +623,7 @@ function screen(on){
   if (!on) return;
   (async function tick(){
     if (run !== screenRun) return;
-    try { const r = await call("/screen"); if (r.ok){ URL.revokeObjectURL(img.src); img.src = URL.createObjectURL(await r.blob()) } } catch {}
+    try { const r = await call("/screen"); if (r.status === 403){ screen(false); return log("sys", "Screen sirf laptop pe ya Tailscale se dikhti hai.") } if (r.ok){ URL.revokeObjectURL(img.src); img.src = URL.createObjectURL(await r.blob()) } } catch {}
     setTimeout(tick, 1500);
   })();
 }

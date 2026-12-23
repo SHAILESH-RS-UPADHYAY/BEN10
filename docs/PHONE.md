@@ -36,9 +36,9 @@ Uses Claude Code's official Telegram channel (research preview). Needs Bun.
 
 The session has Shani's rules, tools and guard. When something needs approval, it waits for the app or HUD, not Telegram.
 
-**Approval pings (optional).** To get a Telegram message whenever the guard is waiting on you, save your bot token and
-chat id in Credential Manager (see `shani/notify.py`), and set `SHANI_URL` to the laptop's Tailscale address. The ping
-says what kind of step it is, never the full command.
+**Pings on Telegram (optional).** Reminders, job mails, and a message whenever the guard is waiting on you. Say "Telegram jodo" (or run
+`python shani/keys.py telegram`), paste the bot token, send your bot the six digits from the window and press Jodo: it finds your chat by itself. Set `SHANI_URL` to the
+laptop's Tailscale address to get a link in the ping. A ping about an approval says what kind of step it is, never the full command.
 
 ## 3. Claude app (Remote Control)
 

@@ -1,9 +1,7 @@
 """Ping Shailesh's phone through his own Telegram bot (free). Used when the guard needs an approval.
 
-Setup once: make a bot with @BotFather, send it any message, then save two secrets in Credential Manager:
-    python -c "import keyring; keyring.set_password('shani', 'TELEGRAM_BOT_TOKEN', input('bot token: '))"
-    python -c "import keyring; keyring.set_password('shani', 'TELEGRAM_CHAT_ID', input('your chat id: '))"
-(environment variables with the same names work too). SHANI_URL, if set, is added as the link to open the HUD,
+Setup once: say "Telegram jodo" or run python shani/keys.py telegram. It keeps TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID in
+Credential Manager (environment variables with the same names work too). SHANI_URL, if set, is added as the link to open the HUD,
 for example http://my-laptop.tail1234.ts.net:8010 (your Tailscale name; never a public URL).
 
 The message never carries the full command, only what kind of call it is, because notifications show on the lock screen.

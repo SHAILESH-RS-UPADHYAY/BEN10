@@ -4,9 +4,12 @@ import pathlib
 import sys
 import time
 
+import pytest
+
 SHANI = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(SHANI))
 
+import brain  # noqa: E402
 from brain import Brain  # noqa: E402
 
 FAKE = [sys.executable, str(SHANI / "tests" / "fakes" / "fake_claude.py")]
@@ -70,3 +73,19 @@ def test_warm_starts_the_session_before_the_question(tmp_path):
     assert b.proc is first and first.poll() is None
     assert b.ask_text("hi") == ("you said hi", None) and b.proc is first
     b.close()
+
+
+def test_one_question_has_no_tool_but_the_search(tmp_path, monkeypatch):
+    ran = []
+
+    class Done:
+        stdout, stderr = '{"structured_output": {"ok": true}}', ""
+    monkeypatch.setattr(brain.config, "DATA", tmp_path)
+    monkeypatch.setattr(brain.subprocess, "run", lambda cmd, **k: ran.append((cmd, k)) or Done)
+    assert brain.think("s", "a page with orders in it", {}) == brain.think("s", "q", {}, web=True) == {"ok": True}
+    for (cmd, k), tools in zip(ran, ("", "WebSearch"), strict=True):
+        assert cmd[cmd.index("--tools") + 1] == tools and {"--safe-mode", "--strict-mcp-config", "--no-chrome", "--no-session-persistence"} <= set(cmd)
+        assert not [x for x in cmd if "page" in x] and k["input"]  # what is in the question doesn't stand in the process list
+    Done.stdout, Done.stderr = "", "Please run /login"
+    with pytest.raises(RuntimeError, match="login"):
+        brain.think("s", "q", {})

@@ -17,7 +17,9 @@ import sys
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 
 import config  # noqa: E402
+import keys  # noqa: E402
 import local  # noqa: E402
+import outreach  # noqa: E402
 import sources  # noqa: E402
 import voice  # noqa: E402
 
@@ -27,14 +29,17 @@ SECRETS = {  # name -> (what it is for, where the steps are)
     "RADAR_URL": ("Radar ka address", "docs/LINKS.md > Radar"),
     "RADAR_SHANI_TOKEN": ("Radar ka personal token", "docs/LINKS.md > Radar"),
     "CALENDAR_ICS_URL": ("calendar ka private iCal address", "docs/EXTRAS.md > Calendar"),
-    "GMAIL_USER": ("mail check ka Gmail address", "docs/MAIL.md"),
-    "GMAIL_APP_PASSWORD": ("mail check ka app password", "docs/MAIL.md"),
+    "GMAIL_USER": ("mail check aur draft ka Gmail address", "docs/MAIL.md"),
+    "GMAIL_APP_PASSWORD": ("mail check aur draft ka app password", "docs/MAIL.md"),
+    "HUNTER_API_KEY": ("kaunsa LinkedIn connection founder hai, aur uska mail", "docs/OUTREACH.md"),
 }
-PLAIN = {"RADAR_URL", "GMAIL_USER"}  # not secret: typed with input(), so a typo shows on screen
+PLAIN = {"RADAR_URL"}  # not secret: typed with input(), so a typo shows on screen
 
 
 def save_cmd(name: str) -> str:
-    """The one command that stores a value. Secrets go through getpass: not shown on screen, not in shell history."""
+    """The one command that stores a value: a window of keys.py, or a prompt. Secrets are not shown on screen and don't get into the shell history."""
+    if window := next((w for w, k in keys.KEYS.items() if name in [field[0] for field in k[3]]), None):
+        return f"python shani/keys.py {window}"
     ask = f"input('{name}: ')" if name in PLAIN else f"getpass.getpass('{name}: ')"
     return f"python -c \"import keyring, getpass; keyring.set_password('shani', '{name}', {ask})\""
 
@@ -200,6 +205,12 @@ def check_shiori(data: pathlib.Path) -> dict:
                "Shani se bolo: shiori login <tumhara email> (docs/LINKS.md > Shiori)")
 
 
+def check_connections(data: pathlib.Path) -> dict:
+    if outreach._all(data, "1 LIMIT 1"):
+        return row("LinkedIn connections", "ok", outreach.memo(data, "trouble"))
+    return row("LinkedIn connections", "missing", "list abhi nahi aayi (docs/OUTREACH.md)", "Shani se bolo: founders ko mail likho")
+
+
 def check_radar(secret=config.secret, get=http_get) -> dict:
     url, tok = secret("RADAR_URL"), secret("RADAR_SHANI_TOKEN")
     if not (url and tok):
@@ -226,7 +237,7 @@ def check_radar(secret=config.secret, get=http_get) -> dict:
 def checks(data: pathlib.Path = config.DATA) -> list[dict]:
     return [check_keyring(), *check_secrets(), check_pin(data), check_server(), check_claude(), check_ollama(),
             check_docker(), check_drive(), check_windows_mcp(), check_voice(data), check_autostart(), check_precommit(),
-            check_tailscale(), check_shiori(data), check_radar()]
+            check_tailscale(), check_shiori(data), check_connections(data), check_radar()]
 
 
 def report(rows: list[dict]) -> str:

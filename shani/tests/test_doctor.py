@@ -32,7 +32,8 @@ def test_secrets_never_show_values():
     assert set(by) == set(doctor.SECRETS)
     assert by["SHANI_TOKEN"]["status"] == "ok" and by["RADAR_URL"]["status"] == "ok"
     assert by["GMAIL_APP_PASSWORD"]["status"] == "missing"
-    assert "getpass.getpass(" in by["GMAIL_APP_PASSWORD"]["fix"] and "docs/MAIL.md" in by["GMAIL_APP_PASSWORD"]["detail"]
+    assert "getpass.getpass(" in by["RADAR_SHANI_TOKEN"]["fix"] and "docs/LINKS.md" in by["RADAR_SHANI_TOKEN"]["detail"]
+    assert by["GMAIL_APP_PASSWORD"]["fix"] == by["GMAIL_USER"]["fix"] == "python shani/keys.py gmail"
 
 
 def test_only_plain_values_are_typed_in_the_open():
@@ -53,6 +54,14 @@ def test_pin(tmp_path):
     assert doctor.check_pin(tmp_path)["status"] == "missing"
     (tmp_path / "pin.json").write_text("{}")
     assert doctor.check_pin(tmp_path)["status"] == "ok"
+
+
+def test_connections(tmp_path):
+    assert "founders ko mail likho" in doctor.check_connections(tmp_path)["fix"]
+    with doctor.outreach.closing(doctor.outreach._db(tmp_path)) as c, c:
+        c.execute("INSERT INTO people (id, name) VALUES ('priya', 'Priya')")
+    doctor.outreach.memo(tmp_path, "trouble", "Claude: limit")
+    assert doctor.check_connections(tmp_path)["status"] == "ok" and "limit" in doctor.check_connections(tmp_path)["detail"]
 
 
 def test_server():
