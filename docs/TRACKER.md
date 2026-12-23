@@ -47,7 +47,7 @@ Jo abhi bane nahi hain. Upar wale pehle.
 | Baat khatam hui ya nahi, ye model se | Abhi wo 0.8 second chuppi ka intezaar karti hai. [Smart Turn v3](https://github.com/pipecat-ai/smart-turn) (BSD, 8 MB, Hindi bhi, CPU pe 12 se 95 ms) bata deta hai ki vaakya poora hua, to lagbhag aadha second bach sakta hai aur beech me kaatna kam hoga | 8 MB ka model download karna hoga, pehle poochna hai |
 | Referral dhoondhna | Gem ke 2026 ke data me referral wale log 6% applicant the par 21% interview aur 29% hire ([saar](https://www.noon.ai/blog/articles/360-employee-referral-statistics-2026), [Ashby](https://www.ashbyhq.com/talent-trends-report/reports/referrals)). RADAR ki chuni hui jobs ko LinkedIn connections ki companies se milana, aur referral maangne ka draft | LinkedIn ki list aur RADAR ka raasta chahiye |
 | Nayi job pe usi din apply | 41% application pehle 48 ghante me aa jaati hain ([St. Louis Fed](https://www.stlouisfed.org/on-the-economy/2017/november/how-quickly-people-apply-jobs), [BU](https://www.bu.edu/articles/2025/looking-for-jobs-on-indeed-or-linkedin)). Subah ki paanch jobs me 48 ghante se nayi sabse upar | subah ki job list ke saath |
-| Follow-up chhota rakho | 50 se 80 shabd ke nudge pe 25% jawab, lambe pe 19.6% ([Pin, 5,000 follow-up](https://www.pin.com/blog/nudge-breakup-email-conversion-study/)). Apply ke 5 din baad ek chhota draft, phir ek aakhri | follow-up ke draft ke saath |
+| Follow-up chhota rakho | 50 se 80 shabd ke nudge pe 25% jawab, lambe pe 19.6% ([Pin, 5,000 follow-up](https://www.pin.com/blog/nudge-breakup-email-conversion-study/)). Apply ke 5 din baad ek chhota draft, phir ek aakhri. Career guides bhi pehla follow-up 5 se 7 kaam ke din baad kehti hain, zyada se zyada do, aur 45 din baad chhod dena ([Novoresume](https://www.novoresume.com/career-blog/follow-up-on-job-application), [Careery](https://careery.pro/blog/resume-applications/how-to-follow-up-on-job-application)) | follow-up ke draft ke saath |
 | "Jo copy kiya hai use theek karo" | Log AI se sabse zyada apna likha sudharwate hain aur mail ya message likhwate hain ([PYMNTS, March 2026](https://www.pymnts.com/?p=3532612)). Clipboard padhna aur jawab wahin rakhna, sirf kehne pe | chhota kaam |
 | Hackathon ki list | Kamai aur resume dono. Par Devpost ka koi pakka API nahi, sirf site ka apna andar wala raasta ([ek khula jod](https://github.com/WebDevHarsha/open-hackathons-api) purana pad chuka hai) | abhi nahi |
 | Paper trading ki chhoti kamiyan | NSE ki chhuttiyan, stop aage khiskana, hisaab me brokerage | chhota kaam |
@@ -55,8 +55,12 @@ Jo abhi bane nahi hain. Upar wale pehle.
 | Mahine ka budget, Hacker News ka "seeking work" draft, Hunter ke saath Apollo | raat ki research se | baad me |
 | Doctor me do line | speaker mute hai, ya Claude account jawab nahi de pa raha | chhota kaam |
 | Share ka naam Hindi me aur bolchal ka naam | "टीसीएस का शेयर प्राइस" abhi Claude ke paas jaata hai. Aur log "Infosys", "SBI", "Airtel" bolte hain, NSE ka symbol nahi (INFY, SBIN, BHARTIARTL). Har naam pehle asli daam se jaanchna hai | chhota kaam |
-| WiFi aur Bluetooth awaaz se band ya chalu | abhi sirf setting ka page khulta hai. Windows ka radio API ye seedha kar sakta hai | chhota kaam |
-| Saved link ka naam | bina naam wali reel ya video ka title uske public page se, raat me, dheere. YouTube ye bina key ke deta hai (oEmbed), Instagram bina login ke mushkil se | library ke baad |
+| WiFi aur Bluetooth awaaz se band ya chalu | abhi sirf setting ka page khulta hai. Windows ka radio API ye seedha karta hai aur batata hai ki ijazat mili ya nahi ([Microsoft](https://learn.microsoft.com/en-us/uwp/api/windows.devices.radios.radio.setstateasync)). Python me iske liye ek chhota package lagta hai (`winrt-Windows.Devices.Radios`) | package lagane se pehle poochna hai |
+| Saved link ka naam | bina naam wali video ka title, raat me, dheere. YouTube ye bina key ke deta hai (`youtube.com/oembed`, title aur channel). Instagram ka oEmbed sirf embed deta hai, aur usse naam ya caption nikaal ke rakhna Meta ki sharton me mana hai ([docs](https://developers.facebook.com/docs/instagram-platform/oembed)), to reel ka naam nahi milega | YouTube ke saath |
+| Kaam ki cheez pe nishaan | Instagram ki file me caption nahi hota aur oEmbed se nikaalna mana hai. To kaun si reel kaam ki hai, ye Shailesh khud bataye: page pe ek nishaan, aur "kaam ki reels dikhao" | chhota kaam |
+| Reel ko library ke page pe hi dekhna | Meta ka oEmbed 15 June 2026 se bina token ke chalta hai aur reel ka embed deta hai ([Meta](https://developers.facebook.com/blog/post/2026/06/15/tokenless-access-to-meta-oembed-apis/)). Page pe ek button, aur reel wahin chale. Dabane pe page Instagram se load karega, jaise link kholne pe hota hai | pehle poochna hai |
+| Bhooli hui cheezein wapas | read-later apps hafte me ek baar kuch purani saved cheezein saamne laate hain ([Mine](https://apps.apple.com/app/id6450966341), [Linksaber](https://apps.apple.com/us/app/linksaber-read-later-to-inbox/id1508354807)). Library ke page ya `/aaj` pe mahine se purani teen cheezein | `/aaj` page ke saath |
+| Sawaal ke baad bina "Hey Shani" ke sunna | Shani kuch pooche (paper ka stop, practice) to jawab ke liye dobara naam lena padta hai. [Platypush](https://blog.platypush.tech/article/Local-voice-assistant) ka local assistant tab sunta rehta hai jab uska jawab sawaal pe khatam ho. Yahan kuch second ki khidki, sirf uske apne sawaal ke baad | awaaz ki jaanch ke baad |
 
 ## Phases ka haal
 
@@ -978,3 +982,16 @@ Skills/MCP: ponytail, humanizer, Playwright MCP.
 Kharcha: ₹0.
 Uska kaam: Shani ko dobara chalu karna, tab naya HUD dikhega.
 Commit (library ka page): 583525d, GitHub pe Verified.
+
+### Research ka daur, shaam (23 Dec 2026)
+
+Shailesh ne kaha tha ki features ki research chalti rahe. Is daur me chaar cheezein dekhi: saved cheezon wale apps kya karte hain, job ke follow-up ka sahi waqt, awaaz wale assistant sawaal ke baad kaise sunte hain, aur reel ka naam ya caption kahan se mil sakta hai.
+
+- Reel ka caption sharton ke andar kahin se nahi milta. Instagram ki file me wo hai nahi, aur Meta ka oEmbed (15 June 2026 se bina token ke) sirf embed deta hai aur usse kuch nikaal ke rakhna mana karta hai. Isliye "kaun si reel kaam ki hai" ka raasta ye hai ki Shailesh page pe nishaan lagaye, ya reel page pe hi dekh le.
+- Chaar naye idea upar ke table me hain, aur teen purane (follow-up, WiFi aur Bluetooth, saved link ka naam) me nayi jaankari jodi.
+- LinkedIn ki `Saved Items` file ke baare me jo mila wo library ke code se milta hai: har line me link aur tareekh, post ka text nahi. Asli file abhi bhi nahi dekhi.
+
+Skills/MCP: WebSearch, ek page padhne ke liye web-fetch.
+Kharcha: ₹0.
+Uska kaam: kuch nahi.
+Commit (dashboard English me): 46003a0, GitHub pe Verified.
