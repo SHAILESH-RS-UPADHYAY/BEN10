@@ -175,7 +175,8 @@ Shani har 15 minute me tumhari har site ka pehla page kholti hai. List khud bant
 - Jis page pe login ya robot wali rok ho (401, 403, 429), use chalta hua maana jaata hai, kyunki browser wala visitor andar ja sakta hai.
 - Laptop ka apna net band ho to saari sites ek saath band dikhti hain. Tab wo Google ka ek khaali page dekhti hai, aur wo bhi na khule to chup rehti hai.
 - Certificate din me ek baar dekha jaata hai, aur 14 din se kam bache hon to line aati hai. Jo certificate chhote bante hain unke liye hadd unki umar ka paanchwa hissa hai ([Let's Encrypt](https://letsencrypt.org/2025/12/02/from-90-to-45.html) 2028 tak 45 din pe aa raha hai).
+- Domain (jaise `example.com`, jiske paise tum bharte ho) ki aakhri tareekh din me ek baar uski registry se aati hai. 30 din, 7 din aur 1 din pehle line aati hai, aur us din laptop band raha ho to agli baar. `x.vercel.app` ya `x.github.io` jaisa naam tumhara nahi hai, isliye use nahi dekha jaata. `name.co.in` jaise teen hisson wale naam bhi abhi nahi.
 - Raat me (23 se 7) sab kuch subah ke brief tak rukta hai, aur awaaz kabhi nahi hoti. Telegram juda ho to wahi line wahan bhi jaati hai.
 - Jo site free plan pe so jaati hai wo 10 second me na jaage to band dikhegi. `sites.py` me `WAIT` badha do.
 
-Kahan rehta hai: `shani/data/sites.json` (list, aur jo tumne joda ya hataya). Wo sirf wahi padhti hai jo koi bhi visitor dekhta hai. Ghar ke network ka address (router, `localhost`, Tailscale) na joda ja sakta hai, na koi site use redirect se wahan bhej sakti hai.
+Kahan rehta hai: `shani/data/sites.json` (list, jo tumne joda ya hataya, aur domain ki tareekhein). Wo sirf wahi padhti hai jo koi bhi visitor dekhta hai. Ghar ke network ka address (router, `localhost`, Tailscale) na joda ja sakta hai, na koi site use redirect se wahan bhej sakti hai.

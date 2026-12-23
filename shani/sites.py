@@ -8,7 +8,8 @@
 She watches the homepage of each of his own public GitHub repos (read once a day) and what he adds himself. chores.py looks
 every 15 minutes. A site is called down when two looks in a row failed, so one slow minute is no alarm, and he hears once
 more when it is back. When nothing outside answers either, it is the laptop's own network and she says nothing. A certificate
-that runs out soon is told once a day. All of it is a sign on the screen, never a sound.
+that runs out soon is told once a day, and so is a paid name (example.com) 30 days, a week and a day before it ends: its
+registry says the day. All of it is a sign on the screen, never a sound.
 """
 import datetime
 import http
@@ -29,6 +30,8 @@ OUTSIDE = "https://www.gstatic.com/generate_204"  # answers whenever the laptop 
 WALL = {401, 403, 429}  # a door shut to programs: a visitor with a browser still gets in
 WAIT = 10  # seconds for a site to answer; a site that sleeps when nobody visits needs more
 SOON = 14  # days left on a certificate
+RDAP = "https://data.iana.org/rdap/dns.json"  # IANA's list: which registry answers for which ending
+DAYS = (30, 7, 1)  # days before a paid name ends from which she says so; with auto-renew on, the registry moves the day only at the end
 NONE = "Dekhne ko koi site nahi hai. GitHub repo me website ka address likho, ya bolo: example.com pe nazar rakho."
 WHY = {"dns": "naam nahi mila, domain ya DNS dekho", "slow": f"{WAIT} second me jawab nahi aaya", "cert": "certificate galat ya khatam",
        "shut": "connection nahi bana"}
@@ -162,7 +165,41 @@ def ending(days: dict[str, tuple[float, float]]) -> list[str]:
     return [f"{h} ka certificate {f'{int(left)} din me' if left >= 1 else 'aaj'} khatam hoga" for h, (left, life) in days.items() if short(left, life)]
 
 
-def watch(data: pathlib.Path, state: dict, now: datetime.datetime, see=see, certs=certs) -> tuple[str, bool]:
+def domains(urls: list[str], web=None) -> dict[str, str]:
+    """The day each of his paid names ends, as its registry says it (RDAP). x.vercel.app is under somebody else's name, not his to pay for."""
+    import httpx
+    import nearby
+
+    names = sorted({h for u in urls if (h := (urlparse(u).hostname or "").removeprefix("www.")).count(".") == 1})
+    if not names:
+        return {}
+    with (web or nearby.browse()) as web:
+        servers = {end: where[0] for ends, where in web.get(RDAP, timeout=WAIT).raise_for_status().json()["services"] for end in ends}
+        found = {}
+        for n in names:
+            try:
+                events = web.get(f"{servers[n.rsplit('.', 1)[1]].rstrip('/')}/domain/{n}", timeout=WAIT).raise_for_status().json()["events"]
+                found[n] = datetime.date.fromisoformat(next(e["eventDate"] for e in events if e["eventAction"] == "expiration")[:10]).isoformat()
+            except (KeyError, StopIteration, ValueError, TypeError, httpx.HTTPError):  # a registry without RDAP, or one that doesn't say
+                continue
+        return found
+
+
+def paying(ends: dict[str, str], today: datetime.date, told: dict) -> list[str]:
+    """A line for each paid name that came under 30 days, a week or a day since she last said so, and every day once it has ended.
+    told is kept from one look to the next: the laptop may have been off on the day itself."""
+    news = []
+    for n, day in ends.items():
+        left = (datetime.date.fromisoformat(day) - today).days
+        if (due := min((d for d in DAYS if left <= d), default=None)) is None:
+            told.pop(n, None)  # far away, or renewed
+        elif told.get(n) != due or left <= 0:
+            told[n] = due
+            news.append(f"{n} ka domain {f'{left} din me khatam hoga' if left > 0 else 'aaj khatam hota hai' if left == 0 else 'khatam ho chuka hai'}, renew dekh lo")
+    return news
+
+
+def watch(data: pathlib.Path, state: dict, now: datetime.datetime, see=see, certs=certs, domains=domains) -> tuple[str, bool]:
     """For chores.py: what to tell him, and whether there is news. state is kept from one look to the next."""
     if not (urls := listed(data, now)):
         return NONE, False
@@ -183,6 +220,12 @@ def watch(data: pathlib.Path, state: dict, now: datetime.datetime, see=see, cert
     if state.get("certs") != (day := f"{now:%Y-%m-%d}"):
         state["certs"] = day
         news += ending(certs([u for u, why in found.items() if not why]))
+        try:
+            ends = domains(urls)
+            edit(data, lambda d: d.update(domains=ends))
+            news += paying(ends, now.date(), state.setdefault("paid", {}))
+        except Exception:  # IANA's list didn't come: tomorrow
+            pass
     bad = {u: why for u, why in found.items() if why}
     return ". ".join(news) + "." if news else f"{len(urls)} sites me se {len(urls) - len(bad)} chal rahi hain" + (f". Nahi khuli, {told(bad)}" if bad else ""), bool(news)
 
@@ -205,6 +248,9 @@ def report(data: pathlib.Path, now: datetime.datetime | None = None, see=see, ce
     elif days:
         host, (left, _) = min(days.items(), key=lambda x: x[1][0])
         text.append(f"Certificate sab theek hain, sabse pehle {host} ka khatam hoga, {int(left)} din me.")
+    if ends := {n: day for n, day in edit(data).get("domains", {}).items() if any(n in u for u in urls)}:  # from the day's look, no registry is asked now
+        n, day = min(ends.items(), key=lambda x: x[1])
+        text.append(f"Domain me sabse pehle {n} khatam hoga, {datetime.date.fromisoformat(day):%d %b %Y} ko.")
     return " ".join(text)
 
 

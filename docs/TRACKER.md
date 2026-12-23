@@ -39,7 +39,6 @@ Jo abhi bane nahi hain. Upar wale pehle.
 
 | Idea | Kyun | Haal |
 |---|---|---|
-| Domain kab khatam hoga | Certificate apne aap naya ban jaata hai, domain nahi: saal me ek baar paise dene hote hain aur bhoolne pe site chali jaati hai. Registry ye tareekh free me batati hai (RDAP; [IANA ki list](https://data.iana.org/rdap/dns.json) me `.in` aur `.tech` dono hain) | agla kaam, `sites.py` me |
 | Wake word Shailesh ki apni awaaz pe | openWakeWord ka [verifier](https://github.com/dscripka/openwakeword/blob/main/docs/custom_verifier_models.md): uski kuch "Hey Shani" aur thodi aam baat se ek chhota model. 23 Dec ko banake ek banayi hui awaaz pe naapa. Door se aur shor me uski pukaar 10 me se 8 ki jagah 10 baar seedha jaagi. Par milte-julte shabd ("Hey Shalini", "Hey Sunny") bhi upar chale gaye: 64 me galat jaagna 3 se 8 ho gaya. Wo awaaz nahi, shabd ki shakal pehchanta hai, to doosri awaazein bhi utni hi upar gayi | lagaya nahi. Kaam ka tab hoga jab uske kamre ke galat jaagne wale namoone (`voice.py --false-wake`) saath me sikhaye jayen. Pehle `voice.log` se uski asli awaaz ke score dekhne hain |
 | Baat khatam hui ya nahi, ye model se | Abhi wo 0.8 second chuppi ka intezaar karti hai. [Smart Turn v3](https://github.com/pipecat-ai/smart-turn) (BSD, 8 MB, Hindi bhi, CPU pe 12 se 95 ms) bata deta hai ki vaakya poora hua, to lagbhag aadha second bach sakta hai aur beech me kaatna kam hoga | 8 MB ka model download karna hoga, pehle poochna hai |
 | Referral dhoondhna | Gem ke 2026 ke data me referral wale log 6% applicant the par 21% interview aur 29% hire ([saar](https://www.noon.ai/blog/articles/360-employee-referral-statistics-2026), [Ashby](https://www.ashbyhq.com/talent-trends-report/reports/referrals)). RADAR ki chuni hui jobs ko LinkedIn connections ki companies se milana, aur referral maangne ka draft | LinkedIn ki list aur RADAR ka raasta chahiye |
@@ -72,7 +71,7 @@ Jo abhi bane nahi hain. Upar wale pehle.
 | Awaaz 2 | "Hey Shani" wake word, false-wake aur Hinglish check | ho gaya, Shailesh ki awaaz se test baaki | 76b60cd, 38c893c |
 | Ek icon | desktop icon, login apne aap, screen pe box, bina bulaye chup | ho gaya, setup 23 Dec ko chala | 9fb39e2 |
 | Tez jawab | Claude sirf Shani ke saaman ke saath, Haiku pe; kamre ki baat Claude tak nahi | ho gaya, Shani ka ek restart baaki | da124c2 |
-| Nigrani | uski sites: band ho, wapas aaye ya certificate khatam hone wala ho to screen pe line | ho gaya, Shani ka ek restart baaki | |
+| Nigrani | uski sites: band ho, wapas aaye ya certificate ya domain khatam hone wala ho to screen pe line | ho gaya, Shani ka ek restart baaki | c0781eb |
 | Life OS | saved library, jobs, profile, paisa, SHIORI day log, ek dashboard | profile, client dhoondhna, paisa, diary, LinkedIn walon ko mail, interview practice aur paper ka coach ho gaye, baaki chal raha hai | 61b61b2, b974f5f, b3f7344, 08424c8, d057b4d, 7038a7e, 9f7a377 |
 
 ## Log
@@ -829,7 +828,9 @@ Pehli hi baar me kuch sites band mili. Kaunsi aur kyun, ye Shailesh ko bata diya
 Test: 542 pass (16 naye), ruff saaf.
 Security: wo sirf wahi page kholti hai jo koi bhi visitor dekhta hai, apne naam ke saath, bina cookie ya login ke. Ghar ke network, `localhost` ya Tailscale ka address na joda ja sakta hai, na koi site redirect se wahan bhej sakti hai (`netsafe.public_url`, do red-team case). Site ka apna likha kuch screen pe nahi aata, sirf error ka number aur uska standard matlab. Claude ko koi naya tool nahi mila.
 Skills/MCP: ponytail, humanizer. Naya install kuch nahi.
-Nahi jaancha: kisi asli site ka wapas aana aur 14 din se kam wala asli certificate (dono nakli data se jaanche), Shailesh ki screen pe asli patti, Telegram ka message. Jo site free plan pe so jaati hai wo band dikh sakti hai.
+Nahi jaancha: kisi asli site ka wapas aana, 14 din se kam wala asli certificate aur 30 din ke andar khatam hone wala asli domain (teeno nakli data se jaanche), Shailesh ki screen pe asli patti, Telegram ka message. Jo site free plan pe so jaati hai wo band dikh sakti hai.
 Kharcha: ₹0.
 Laptop pe karna: Shani ko ek baar dobara chalu karna. Uske lagbhag aadhe ghante baad band sites ki line screen pe aayegi.
-Ruka hua: domain khud kab khatam hoga, ye abhi nahi dekhti (ideas me likha hai).
+Commit: c0781eb, GitHub pe Verified.
+
+Usi din joda: domain kab khatam hoga. Certificate apne aap naya ban jaata hai, domain nahi, aur bhoolne pe site chali jaati hai. Registry ye tareekh free me batati hai (RDAP; kaunsi registry, ye [IANA ki list](https://data.iana.org/rdap/dns.json) se pata chalta hai). Wo din me ek baar poochti hai aur 30 din, 7 din aur 1 din pehle line dikhati hai. Us din laptop band raha ho to agli baar dikhati hai. Sirf wahi naam jinke paise wo bharta hai (`example.com`), `x.vercel.app` jaisa nahi. "Meri sites ka haal" me sabse pehle khatam hone wale domain ki tareekh bhi aati hai. Asli jaanch: uske do domain 1.1 second me mile, sabse paas wali tareekh lagbhag ek saal door hai. Test: 543 pass, ruff saaf.

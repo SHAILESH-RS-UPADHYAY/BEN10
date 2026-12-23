@@ -101,14 +101,14 @@ def test_down_is_said_after_two_looks_in_a_row_and_back_once(data):
     bad = "error 502 Bad Gateway"
     looks = iter([{A: "", B: bad}, {A: "", B: bad}, {A: "", B: bad}, {A: "", B: ""}, {A: sites.WHY["slow"], B: ""}, {A: "", B: ""}, {A: bad, B: bad}, {A: bad, B: bad}])
     state = {"certs": f"{NOW:%Y-%m-%d}"}
-    go = lambda: sites.watch(data, state, NOW, see=lambda urls: next(looks), certs=NO_CERTS)  # noqa: E731
+    go = lambda: sites.watch(data, state, NOW, see=lambda urls: next(looks), certs=NO_CERTS, domains=pytest.fail)  # noqa: E731
     assert go() == (f"2 sites me se 1 chal rahi hain. Nahi khuli, {bad}: b.example/shop", False)  # one look is no alarm
     assert go() == (f"Tumhari site nahi khul rahi, {bad}: b.example/shop.", True)
     assert go()[1] is False  # said once
     assert go() == ("Wapas chal rahi hai: b.example/shop.", True)
     assert go()[1] is False and go() == ("2 sites me se 2 chal rahi hain", False)  # one slow minute was never said, so neither is its end
     assert go()[1] is False and go() == (f"Tumhari 2 sites nahi khul rahi, {bad}: a.example, b.example/shop.", True)  # one trouble, one line
-    assert sites.watch(data, state, NOW, see=lambda urls: {A: ""}, certs=NO_CERTS) and state["fails"] == {}  # what he took out is forgotten
+    assert sites.watch(data, state, NOW, see=lambda urls: {A: ""}, certs=NO_CERTS, domains=pytest.fail) and state["fails"] == {}  # what he took out is forgotten
 
 
 def test_a_certificate_that_runs_out_soon_is_said_once_a_day(data):
@@ -116,7 +116,7 @@ def test_a_certificate_that_runs_out_soon_is_said_once_a_day(data):
     assert sites.short(8.9, 45) and not sites.short(10, 45)  # the 45 day ones are renewed with 15 days left
     assert sites.short(1, 6.7) and not sites.short(2, 6.7)  # a six day one is always under 14
     days, state = {"a.example": (9.4, 90.0), "b.example": (40.0, 90.0)}, {}
-    go = lambda now, see=UP: sites.watch(data, state, now, see=see, certs=lambda urls: {h: d for h, d in days.items() if any(h in u for u in urls)})  # noqa: E731
+    go = lambda now, see=UP: sites.watch(data, state, now, see, lambda urls: {h: d for h, d in days.items() if any(h in u for u in urls)}, lambda urls: {})  # noqa: E731
     assert go(NOW) == ("a.example ka certificate 9 din me khatam hoga.", True)
     assert go(NOW + datetime.timedelta(minutes=15)) == ("2 sites me se 2 chal rahi hain", False)
     days["a.example"] = (.4, 90.0)
@@ -137,6 +137,29 @@ def test_certificates_are_read_once_for_each_https_host_and_never_inside_the_hom
     for home in ("192.168.1.1", "127.0.0.1", "10.0.0.7"):
         with pytest.raises(OSError, match="not a place for her"):
             sites.cert(home)
+
+
+def test_a_paid_name_is_said_before_it_ends(data):
+    says = {"https://rdap.example/v1/domain/a.example": httpx.Response(200, json={"events": [
+        {"eventAction": "registration", "eventDate": "2026-01-10T00:00:00Z"}, {"eventAction": "expiration", "eventDate": "2027-01-10T10:10:37.688Z"}]}),
+        "https://rdap.example/v1/domain/b.example": httpx.Response(404), "https://rdap.example/v1/domain/c.example": httpx.Response(200, json={"events": [{"eventAction": "expiration", "eventDate": "soon"}]}),
+        sites.RDAP: httpx.Response(200, json={"services": [[["example", "test"], ["https://rdap.example/v1/"]], [["org"], ["https://rdap.org.example/"]]]})}
+    web = CLIENT(transport=httpx.MockTransport(lambda r: says.get(str(r.url)) or pytest.fail(f"asked {r.url}")))  # only names that are his to pay for
+    assert sites.domains([A, B, "https://www.a.example/x", "https://c.example", "https://shop.b.example", "https://his.noregistry", "https://93.184.216.34"], web) == {"a.example": "2027-01-10"}
+    ends, told, day = {"a.example": "2027-01-10"}, {}, datetime.date.fromisoformat
+    line = lambda words: [f"a.example ka domain {words}, renew dekh lo"]  # noqa: E731
+    assert sites.paying(ends, day("2026-12-01"), told) == [] and told == {}
+    assert sites.paying(ends, day("2026-12-16"), told) == line("25 din me khatam hoga")  # the laptop was off on the thirtieth day before
+    assert sites.paying(ends, day("2026-12-17"), told) == []
+    assert sites.paying(ends, day("2027-01-03"), told) == line("7 din me khatam hoga") and sites.paying(ends, day("2027-01-04"), told) == []
+    assert sites.paying(ends, day("2027-01-09"), told) == line("1 din me khatam hoga")
+    assert sites.paying(ends, day("2027-01-10"), told) == line("aaj khatam hota hai") and sites.paying(ends, day("2027-01-12"), told) == line("khatam ho chuka hai")
+    assert sites.paying({"a.example": "2028-01-10"}, day("2027-01-13"), told) == [] and told == {}  # he renewed it
+    state = {}
+    assert sites.watch(data, state, NOW, UP, NO_CERTS, lambda urls: ends) == ("a.example ka domain 18 din me khatam hoga, renew dekh lo.", True)
+    assert sites.watch(data, state, NOW + datetime.timedelta(days=1), UP, NO_CERTS, lambda urls: ends)[1] is False
+    assert sites.report(data, NOW, UP, NO_CERTS) == "Saari 2 sites chal rahi hain. Domain me sabse pehle a.example khatam hoga, 10 Jan 2027 ko."
+    assert sites.watch(data, state, NOW + datetime.timedelta(days=2), UP, NO_CERTS, lambda urls: (_ for _ in ()).throw(OSError("IANA is away"))) == ("2 sites me se 2 chal rahi hain", False)
 
 
 def test_the_answer_when_he_asks(data):
