@@ -32,6 +32,25 @@ Ye file batati hai ki Shani pe kya kaam ho chuka hai, kis commit me, aur aage ky
 | Trading coach (sirf paper) | ho gaya; "paper me 5 TCS kharido" pe wo stop aur wajah puchti hai, "paper ka hisaab batao" |
 | Site band ho to khabar, saved reels aur videos ki library, subah paanch jobs, `/aaj` page, awaaz ki pehchaan | baaki, isi order me |
 
+## Research se nikle ideas (23 Dec 2026)
+
+Jo abhi bane nahi hain. Upar wale pehle.
+
+| Idea | Kyun | Haal |
+|---|---|---|
+| Wake word Shailesh ki apni awaaz pe | Banayi hui mard Hindi awaaz pe score kamzor raha, aur kamre ki baat pe wo jaag jaati hai. openWakeWord me iske liye [verifier](https://github.com/dscripka/openwakeword/blob/main/docs/custom_verifier_models.md) hai: uski 3 se zyada "Hey Shani" aur 10 second aam baat chahiye. Naya install nahi | agla kaam |
+| Baat khatam hui ya nahi, ye model se | Abhi wo 0.8 second chuppi ka intezaar karti hai. [Smart Turn v3](https://github.com/pipecat-ai/smart-turn) (BSD, 8 MB, Hindi bhi, CPU pe 12 se 95 ms) bata deta hai ki vaakya poora hua, to lagbhag aadha second bach sakta hai aur beech me kaatna kam hoga | 8 MB ka model download karna hoga, pehle poochna hai |
+| Referral dhoondhna | Gem ke 2026 ke data me referral wale log 6% applicant the par 21% interview aur 29% hire ([saar](https://www.noon.ai/blog/articles/360-employee-referral-statistics-2026), [Ashby](https://www.ashbyhq.com/talent-trends-report/reports/referrals)). RADAR ki chuni hui jobs ko LinkedIn connections ki companies se milana, aur referral maangne ka draft | LinkedIn ki list aur RADAR ka raasta chahiye |
+| Nayi job pe usi din apply | 41% application pehle 48 ghante me aa jaati hain ([St. Louis Fed](https://www.stlouisfed.org/on-the-economy/2017/november/how-quickly-people-apply-jobs), [BU](https://www.bu.edu/articles/2025/looking-for-jobs-on-indeed-or-linkedin)). Subah ki paanch jobs me 48 ghante se nayi sabse upar | subah ki job list ke saath |
+| Follow-up chhota rakho | 50 se 80 shabd ke nudge pe 25% jawab, lambe pe 19.6% ([Pin, 5,000 follow-up](https://www.pin.com/blog/nudge-breakup-email-conversion-study/)). Apply ke 5 din baad ek chhota draft, phir ek aakhri | follow-up ke draft ke saath |
+| "Jo copy kiya hai use theek karo" | Log AI se sabse zyada apna likha sudharwate hain aur mail ya message likhwate hain ([PYMNTS, March 2026](https://www.pymnts.com/?p=3532612)). Clipboard padhna aur jawab wahin rakhna, sirf kehne pe | chhota kaam |
+| Market ke seedhe sawaal bina model ke | "Nifty ka haal" tool ke saath 8 second leta hai. Index aur paper ki holding ka daam seedha laaya jaye to lagbhag 3 second lagenge | chhota kaam |
+| Hackathon ki list | Kamai aur resume dono. Par Devpost ka koi pakka API nahi, sirf site ka apna andar wala raasta ([ek khula jod](https://github.com/WebDevHarsha/open-hackathons-api) purana pad chuka hai) | abhi nahi |
+| Paper trading ki chhoti kamiyan | NSE ki chhuttiyan, stop aage khiskana, hisaab me brokerage | chhota kaam |
+| Paisa aur diary ka backup | `hisaab.db` aur `day.db` ki laptop pe hi ek aur copy | chhota kaam |
+| Mahine ka budget, Hacker News ka "seeking work" draft, Hunter ke saath Apollo | raat ki research se | baad me |
+| Doctor me do line | speaker mute hai, ya Claude account jawab nahi de pa raha | chhota kaam |
+
 ## Phases ka haal
 
 | Phase | Kya | Haal | Commit |
@@ -49,7 +68,8 @@ Ye file batati hai ki Shani pe kya kaam ho chuka hai, kis commit me, aur aage ky
 | 10 | Trading (analysis, signals, alerts) | ho gaya | de6f406 |
 | Setup | Setup check (doctor) aur laptop ka baaki setup | doctor ho gaya, laptop ke kadam chal rahe hain | neeche log me |
 | Awaaz 2 | "Hey Shani" wake word, false-wake aur Hinglish check | ho gaya, Shailesh ki awaaz se test baaki | 76b60cd, 38c893c |
-| Ek icon | desktop icon, login apne aap, screen pe box, bina bulaye chup | ho gaya, Shailesh ka ek command baaki | 9fb39e2 |
+| Ek icon | desktop icon, login apne aap, screen pe box, bina bulaye chup | ho gaya, setup 23 Dec ko chala | 9fb39e2 |
+| Tez jawab | Claude sirf Shani ke saaman ke saath, Haiku pe; kamre ki baat Claude tak nahi | ho gaya, Shani ka ek restart baaki | da124c2 |
 | Life OS | saved library, jobs, profile, paisa, SHIORI day log, ek dashboard | profile, client dhoondhna, paisa, diary, LinkedIn walon ko mail, interview practice aur paper ka coach ho gaye, baaki chal raha hai | 61b61b2, b974f5f, b3f7344, 08424c8, d057b4d, 7038a7e, 9f7a377 |
 
 ## Log
@@ -772,4 +792,5 @@ Skills/MCP: ponytail, humanizer.
 Nahi jaancha: Shailesh ki apni awaaz pe wake word, `SHANI_ALL_MCP=1` naye setup ke saath, aur "account 2 use karo" ke baad purani baatcheet khulti hai ya nayi shuru hoti hai.
 Kharcha: ₹0. Naap me account 2 pe lagbhag 25 chhoti call.
 Laptop pe karna: Shani ko ek baar dobara chalu karna, naya code tabhi aata hai. Account 1 ki limit shaam 6:40 tak hai. Pehle chahiye to bolo ya likho "account 2 use karo".
+Commit: da124c2, GitHub pe Verified, CI hara.
 Ruka hua: wake word ko uski awaaz pe theek karna. Do chaar baar "Hey Shani" bolne ke baad `voice.log` ke score se tay hoga.
