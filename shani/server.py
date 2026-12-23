@@ -26,7 +26,7 @@ import chores, brief  # background chores and the morning brief
 import local, savings  # the laptop's own model when Claude can't answer; what that saved
 import agents  # ready-made jobs: "agent research: ..."
 import proposals  # last night's suggestions: "sujhaav 2 karo"
-import life, daylog  # sentences about his own life, kept on the laptop
+import life, daylog, library  # sentences about his own life and what he has saved, kept on the laptop
 import practice  # interview questions out loud: "interview practice"
 import speak, voice  # the natural Hindi voice, for the HUD; the listener that hears "Hey Shani"
 import netsafe, traces  # rate limit per client; how each request went
@@ -226,7 +226,7 @@ def _brain(q: "Ask", request: Request) -> tuple[str, Brain]:
 
 
 def _log(mode: str, host: str, text: str, reply: str) -> None:
-    if private := re.match("(Hisaab|Diary):", reply):  # his money and his day are not written down twice
+    if private := re.match("(Hisaab|Diary|Library):", reply):  # his money, his day and what he has saved are not written down twice
         text = reply = f"[{private[1].lower()}]"
     with LOG.open("a", encoding="utf-8") as f:
         f.write(f"{datetime.datetime.now():%F %T} | {mode} {host} | {redact(text)!r} -> {redact(reply[:300])!r}\n")
@@ -312,7 +312,7 @@ def _fast(q: "Ask", request: Request) -> str | None:
     """Volume, apps, folders, settings, media, lock, "brief sunao": done at once without the model, only from laptop/Tailscale.
     Never None for q.locked, so nothing said to a locked laptop gets any further."""
     if not trusted(request):  # what is about his money or his day must not go on to Claude from there either
-        private = life.private(q.text) or ("Shiori:" if _shiori_said(q.text) else None)
+        private = life.private(q.text) or ("Shiori:" if _shiori_said(q.text) else "Library:" if library.wants(q.text) else None)
         return f"{private} ye baat sirf laptop ya Tailscale se. Is Wi-Fi se nahi." if private else None
     q.locked = q.locked or here(request) and voice.locked()  # the HUD may still be listening behind the lock screen
     if not q.locked and BRIEF_ASK.search(hindi.roman(q.text)):

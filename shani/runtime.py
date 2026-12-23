@@ -34,6 +34,7 @@ SYSTEM = (
     "maangne wali job skip karo. Submit ke baad tab band karo. "
     "Uske paise, kharche aur karz ka hisaab tumhare paas nahi hai aur use kholna bhi nahi (shani/data/hisaab.db): kaho ki HUD me likhe ya Hey Shani ke baad bole. "
     "Din ki diary bhi wahi khud laptop pe likhti hai (shani/data/day.db, mat kholna); Shiori me login na ho to kaho ki aise bole: diary me likho aaj ye kiya. "
+    "Uski saved reels, posts, bookmarks aur gaane bhi laptop hi sambhalta hai (shani/data/library.db, mat kholna): kaho ki aise bole: library me kya hai, ya gym list do. "
     "Share market: abhi sirf paper trading hai (virtual paisa); analysis me data ke saath risk bhi batao, guarantee kabhi nahi. "
     "Paper me kharidne se pehle uska stop aur wajah usi se pucho, khud mat banao; 'paper ka hisaab' pe paper_review jaisa hai waisa sunao. "
     "Strategy jaanchni ho to market_backtest (buy-and-hold aur drawdown bhi batao), alert ke liye alert_add; Kite (agar juda) sirf padhne ke liye. "

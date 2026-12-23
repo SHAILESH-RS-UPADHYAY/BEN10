@@ -14,7 +14,7 @@ import sys
 VOICE = os.environ.get("SHANI_VOICE", "hi-IN-SwaraNeural")
 INTERVIEWER = "Interviewer: "  # practice.py begins its questions with it: they come in an Indian English voice
 # Job mail, his money (money.py) and his day (daylog.py) stay on the laptop: from these words to the end of that line only Windows' own voice reads. Same rule in hud.html.
-PRIVATE = re.compile(r"\b(job|interview)[\s-]*mails?\b|\b(hisaab|diary):", re.I)
+PRIVATE = re.compile(r"\b(job|interview)[\s-]*mails?\b|\b(hisaab|diary):|^\s*library:", re.I | re.M)  # "library:" only where a line starts: Claude says the word too
 
 SAY = ("Add-Type -AssemblyName System.Speech; $s = New-Object System.Speech.Synthesis.SpeechSynthesizer; "
        "$v = $s.GetInstalledVoices() | Where-Object { $_.VoiceInfo.Culture.Name -like 'en-IN*' } | Select-Object -First 1; "

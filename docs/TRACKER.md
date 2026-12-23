@@ -2,7 +2,7 @@
 
 Ye file batati hai ki Shani pe kya kaam ho chuka hai, kis commit me, aur aage kya karna hai. Kaam Claude Duet (claude.ai) me shuru hua. Agar laptop pe Claude Code se aage badhana ho, use pehle ye file, phir `CLAUDE.md` aur `docs/SHANI_PLAN.md` padhwao, aur bolo "Phase N se aage badho".
 
-**Abhi kahan:** Saare 11 phase (0 se 10), 7 extras aur Round 2 ho gaye. 21 Dec: setup check ban gaya (`python shani/doctor.py`). 23 Dec: HUD aur laptop dono Swara ki Hindi awaaz me bolte hain, RADAR ka raasta theek ho gaya, Hindi me bole hue commands turant chalte hain, reminder/alarm aa gaye, aur "Hey Shani" laptop on hote hi khud sunti hai. Shani ka ab apna icon hai: `python shani/start.py --setup` ek baar, phir login apne aap, aur bina bulaye wo kuch nahi bolti. Har ghante freelance kaam dhoondhti hai aur hafte me ek baar aas paas ke business jinki website kharab hai. Kharcha, udhaar aur EMI laptop pe hi yaad rakhti hai, aur din ki diary likhti hai. Laptop pe jo baaki hai wo `python shani/doctor.py` batata hai, Shailesh ke saath ek ek command se ho raha hai. LinkedIn ke founders aur hiring walon ke liye mail ke draft banati hai, aur bolkar interview ki practice karati hai. Paper trading me ab har buy se pehle stop aur wajah lagti hai, aur shaam ko Nifty ke saath hisaab aata hai. Shani ka Claude ab sirf apne saaman ke saath Haiku pe khulta hai, isliye seedhe sawaal ka jawab 37 second ki jagah lagbhag 3 second me bolna shuru hota hai, aur kamre ki baat Claude tak nahi jaati. Uski sites ki nigrani bhi chalti hai: koi band ho ya certificate khatam hone wala ho to screen pe line aati hai. Nifty, sensex, share ka daam aur paper ka hisaab bhi ab bina Claude ke, ek second me. Ab baaki Life OS. Look baad me.
+**Abhi kahan:** Saare 11 phase (0 se 10), 7 extras aur Round 2 ho gaye. 21 Dec: setup check ban gaya (`python shani/doctor.py`). 23 Dec: HUD aur laptop dono Swara ki Hindi awaaz me bolte hain, RADAR ka raasta theek ho gaya, Hindi me bole hue commands turant chalte hain, reminder/alarm aa gaye, aur "Hey Shani" laptop on hote hi khud sunti hai. Shani ka ab apna icon hai: `python shani/start.py --setup` ek baar, phir login apne aap, aur bina bulaye wo kuch nahi bolti. Har ghante freelance kaam dhoondhti hai aur hafte me ek baar aas paas ke business jinki website kharab hai. Kharcha, udhaar aur EMI laptop pe hi yaad rakhti hai, aur din ki diary likhti hai. Laptop pe jo baaki hai wo `python shani/doctor.py` batata hai, Shailesh ke saath ek ek command se ho raha hai. LinkedIn ke founders aur hiring walon ke liye mail ke draft banati hai, aur bolkar interview ki practice karati hai. Paper trading me ab har buy se pehle stop aur wajah lagti hai, aur shaam ko Nifty ke saath hisaab aata hai. Shani ka Claude ab sirf apne saaman ke saath Haiku pe khulta hai, isliye seedhe sawaal ka jawab 37 second ki jagah lagbhag 3 second me bolna shuru hota hai, aur kamre ki baat Claude tak nahi jaati. Uski sites ki nigrani bhi chalti hai: koi band ho ya certificate khatam hone wala ho to screen pe line aati hai. Nifty, sensex, share ka daam aur paper ka hisaab bhi ab bina Claude ke, ek second me. Saved reels, posts aur bookmarks ki library ban gayi: wo Instagram, LinkedIn aur browser ki di hui file padhti hai. Life OS me ab subah ki jobs, `/aaj` page aur library ka page baaki hain. Look baad me.
 
 ## Shailesh ke niyam (har phase me)
 
@@ -24,7 +24,7 @@ Ye file batati hai ki Shani pe kya kaam ho chuka hai, kis commit me, aur aage ky
 | "Shani ko bola, response hi nahi diya" | wajah mili: speaker mute tha, Claude account 1 limit pe tha, aur wake word kamre ki baat pe jaagta tha. Teeno pe ab wo khud batati hai. HUD ke mic se Hindi me bole "restart ho jao" aur "kar do" wale vaakya bhi chhoot rahe the, ab pehchane jaate hain. Uski awaaz pe wake word jaanchna baaki |
 | "Sahi se response dene me time leta hai, instant kaam kare" | uska Claude ab halka hai aur Haiku pe: seedhe sawaal ka jawab lagbhag 3 second me bolna shuru hota hai. Nifty, share ka daam, paper ka hisaab, sites ka haal, mausam aur khabar bina Claude ke ek second me. Shani ko ek baar dobara chalu karna baaki |
 | "Features ki research karte jana, jaise raat me" | chal rahi hai |
-| "Kuch abhi tak mai kara na saka" | "tum kya kya kar sakti ho" bolo: wo 12 vaakya batati hai jo abhi chalte hain. "setup me kya baaki hai" ya "agla step" pe ek baar me ek hi kaam. Abhi 7 baaki, pehla Shiori ka sign-in |
+| "Kuch abhi tak mai kara na saka" | "tum kya kya kar sakti ho" bolo: wo 13 vaakya batati hai jo abhi chalte hain. "setup me kya baaki hai" ya "agla step" pe ek baar me ek hi kaam. Abhi 8 baaki, pehla Instagram se saved reels ki file maangna |
 | "Bina Hey Shani bole kuch na bole" | ho gaya |
 | "Shiori ko bhi connect karna" | code taiyaar, uska ek baar ka sign-in baaki |
 | LinkedIn connections me se founders, unpe research, mail ke draft | ban gaya; bolo "founders ko mail likho", teen step khud khulte hain (LinkedIn ki list, Gmail, Hunter) |
@@ -32,7 +32,8 @@ Ye file batati hai ki Shani pe kya kaam ho chuka hai, kis commit me, aur aage ky
 | Interview ki practice awaaz se | ho gaya; bolo "Hey Shani, interview practice". Uski apni awaaz se jaanchna baaki |
 | Trading coach (sirf paper) | ho gaya; "paper me 5 TCS kharido" pe wo stop aur wajah puchti hai, "paper ka hisaab batao" |
 | Site band ho to khabar | ho gaya; bolo ya likho "meri sites ka haal". Shani ka ek restart baaki |
-| Saved reels aur videos ki library, subah paanch jobs, `/aaj` page, awaaz ki pehchaan | baaki, isi order me |
+| Saved reels aur unke folders, link ke saath, ek jagah | ban gaya; bolo "library me kya hai" ya "gym list do". Uska kaam: "Instagram ki file kaise mangau" bolna, file aane pe "library update karo". Kaun si reel kaam ki hai ye wo abhi nahi bata sakti, Instagram ki file me caption nahi hota. Poori list ka page aur YouTube baaki |
+| Subah paanch jobs, `/aaj` page, awaaz ki pehchaan | baaki, isi order me |
 
 ## Research se nikle ideas (23 Dec 2026)
 
@@ -51,6 +52,9 @@ Jo abhi bane nahi hain. Upar wale pehle.
 | Paisa aur diary ka backup | `hisaab.db` aur `day.db` ki laptop pe hi ek aur copy | chhota kaam |
 | Mahine ka budget, Hacker News ka "seeking work" draft, Hunter ke saath Apollo | raat ki research se | baad me |
 | Doctor me do line | speaker mute hai, ya Claude account jawab nahi de pa raha | chhota kaam |
+| Share ka naam Hindi me aur bolchal ka naam | "टीसीएस का शेयर प्राइस" abhi Claude ke paas jaata hai. Aur log "Infosys", "SBI", "Airtel" bolte hain, NSE ka symbol nahi (INFY, SBIN, BHARTIARTL). Har naam pehle asli daam se jaanchna hai | chhota kaam |
+| WiFi aur Bluetooth awaaz se band ya chalu | abhi sirf setting ka page khulta hai. Windows ka radio API ye seedha kar sakta hai | chhota kaam |
+| Saved link ka naam | bina naam wali reel ya video ka title uske public page se, raat me, dheere. YouTube ye bina key ke deta hai (oEmbed), Instagram bina login ke mushkil se | library ke baad |
 
 ## Phases ka haal
 
@@ -912,3 +916,25 @@ Shailesh ko pata nahi tha ki abhi kya bolne se kaam hota hai. Ab is sawaal pe Sh
 Test: 556 pass, ruff saaf.
 Kharcha: ₹0.
 Commit (Hindi me bole hukum): 5c892cf, GitHub pe Verified.
+
+### Saved cheezon ki library (23 Dec 2026)
+
+Shailesh ne maanga tha ki saved reels aur unke folders ek jagah, link ke saath, sambhal ke rakhe jayen. Ab `shani/library.py` wo file padhti hai jo Instagram, LinkedIn aur browser khud dete hain. Is kaam me koi site nahi khulti aur password ki zaroorat nahi padti.
+
+- Instagram ki teeno likhawat (purani, list wali, label wali) aur collections ki file. Meta Hindi naam bigaad ke likhta hai ("à¤œà¤¿à¤®"), wo wapas "जिम" ban jaata hai. Format HTML chuna ho to sirf link milte hain.
+- LinkedIn ki `Saved_Items.csv` aur `Saved Jobs.csv`. Column ke naam badalte rehte hain, isliye link wahi cell hai jo link hai.
+- Bookmarks ki HTML, folder ke saath. Gaano ki ek seedhi list.
+- Saat shelves, aur tumhare collection ke naam ki apni shelf. Jo cheez tumne khud rakhi wo agli file pe bhi wahin rehti hai. Wahi file dobara aaye to ginti nahi badhti.
+- "Setup me kya baaki hai" ab sabse pehle Instagram ki file maangne ko kehti hai, kyunki wo aane me waqt leti hai. Ek baar maang lo to teen din tak wo ye step nahi dohrati.
+
+Hifazat: `library.db` ko guard waise hi rokta hai jaise diary ko. Jawab "Library:" se shuru hota hai, log me nahi jaata, aur use internet wali awaaz nahi padhti. Reel ya bookmark ke naam me likha hukum sirf text hai. Apna diff padhte hue ek kami mili: Downloads me koi bhi web page file daal sakta hai, aur wo file apne aap library me chali jaati. Ab Downloads ki file sirf "library update karo" kehne pe li jaati hai, aur usse pehle screen pe bas ginti aati hai. Ek ZIP se aath se zyada file nahi padhi jaati.
+
+Jo nahi hota: Instagram ki file me caption nahi hai, to bina collection wali reel aksar "Baaki" me jaayegi. Kaun si reel kaam ki hai, ye wo abhi nahi bata sakti. Uske liye reel ka public page padhna hoga, aur Instagram wo bina login ke mushkil se deta hai. YouTube aur poori list ka page agle kaam hain.
+
+Jaancha: banayi hui files pe (300 reels, 200 bookmarks, gaane) apne trial server pe, jawab 0.02 se 0.06 second me. Library ke 27 vaakya type kiye hue aur Hindi lipi me ek jaise pehchane jaate hain. Asli Instagram ya LinkedIn ki file abhi tak nahi dekhi, unki banawat public parsers ke code se li hai.
+
+Test: 593 pass, ruff saaf.
+Skills/MCP: ponytail, humanizer. Code aur security review khud diff padhke.
+Kharcha: ₹0.
+Uska kaam: "Instagram ki file kaise mangau" bolna, aur file aane pe "library update karo".
+Commit ("tum kya kya kar sakti ho"): bd08889, GitHub pe Verified.

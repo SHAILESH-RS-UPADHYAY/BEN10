@@ -418,7 +418,7 @@ def test_speaks_in_order_and_job_mail_only_with_the_laptops_voice(monkeypatch):
     assert sp.heard == ["Aaj Budhvaar.", "/", "Market 9:15 pe khulega.", "/", "Theek hai?", "/"] and out == ["Theek hai?"]
     assert local == ["Job mail: 2 naye.", "Acme ka interview kal 3 baje."]
     hud = (pathlib.Path(__file__).resolve().parents[1] / "web" / "hud.html").read_text(encoding="utf-8")
-    assert f"const PRIVATE = /{voice.speak.PRIVATE.pattern}/i;" in hud  # one rule in two places: keep them the same
+    assert f"const PRIVATE = /{voice.speak.PRIVATE.pattern}/im;" in hud  # one rule in two places: keep them the same
 
 
 def test_hush_cuts_the_answer_but_not_the_ting(monkeypatch):

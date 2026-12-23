@@ -38,10 +38,11 @@ NEVER_CMD = _rx(
     r"keyring\.get_password", r"config\.py\W+token\b", r"-m\s+(shani\.)?config\W+token\b", r"\bshani_token\b", r"\b(start|voice)\._?call\b", r"credential\s*manager.*(dump|export)", r"mimikatz", r"lsass",
     r"upi://", r"api\.kite\.trade/orders", r"/orders/(regular|amo|co|iceberg)",
 )
-# money.py and daylog.py: for his own voice and hands only, never for a model. Their files and the reminders by name, by a wildcard or with the whole folder,
+# money.py, daylog.py and library.py: for his own voice and hands only, never for a model. Their files and the reminders by name, by a wildcard or with the whole folder,
 # and the code that opens them. A shell can spell a name in many ways: this stops the plain ones (README > Security says so).
-HIS_FILE = re.compile(r"\b(hisaab|chores)(\.db|\*|\?\w)|\bday\.db\b|\bdata[\\/]+day[.*?]|\bshani[\\/]+data\b(?![\\/]+[\w.-])|[*?]\.db\b", re.I)
-HIS_CODE = re.compile(r"\b(import|from)\b[^\n;|&]*\b(money|life|daylog)\b|-m\s+(shani\.)?(money|life|daylog)\b", re.I)
+HIS_FILE = re.compile(r"\b(hisaab|chores)(\.db|\*|\?\w)|\b(day|library)\.db\b|\bdata[\\/]+day[.*?]|\bshani[\\/]+data[\\/]+lib\w*[.*?]|\bshani[\\/]+data\b(?![\\/]+[\w.-])|[*?]\.db\b", re.I)
+HIS_CODE = re.compile(r"\b(import|from)\b[^\n;|&]*\b(money|life|daylog)\b|-m\s+(shani\.)?(money|life|daylog|library)\b"
+                      r"|\bimport\s+(?:[\w.]+\s*,\s*)*library\b|\bfrom\s+library\s+import\b", re.I)  # "library" is also a plain word: only as the module
 WRITTEN = ("content", "old_string", "new_string", "edits", "new_source")  # what goes into a file: it may speak of the folder, but no script may name the file
 NEVER_TOOL = _rx(r"(place|modify|cancel)_(order|gtt)", r"delete_gtt", r"(^|_)pay(ment)?($|_)", r"checkout",
                  r"__(send_money|transfer|upi)")
@@ -126,8 +127,8 @@ def _classify(tool: str, ti: dict, workdir: str) -> Verdict:
     if NEVER_TOOL.search(short):
         return Verdict(NEVER, "payments and trade orders are never allowed")
     given, written = [json.dumps({k: v for k, v in ti.items() if (k in WRITTEN) == w}, ensure_ascii=False, default=str) for w in (False, True)]
-    if HIS_FILE.search(given) or re.search(r"\b(hisaab|day)\.db", written, re.I) or HIS_CODE.search(str(ti.get("command") or ti.get("cmd") or ti.get("script") or ti.get("code") or "")):
-        return Verdict(NEVER, "his money and his diary stay on the laptop")
+    if HIS_FILE.search(given) or re.search(r"\b(hisaab|day|library)\.db", written, re.I) or HIS_CODE.search(str(ti.get("command") or ti.get("cmd") or ti.get("script") or ti.get("code") or "")):
+        return Verdict(NEVER, "his money, his diary and what he has saved stay on the laptop")
 
     url = str(ti.get("url") or ti.get("href") or "")
     if url and PAY_URL.search(url):

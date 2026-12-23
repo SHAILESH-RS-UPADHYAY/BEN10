@@ -190,6 +190,12 @@ def test_she_names_the_one_next_step_that_only_he_can_do(tmp_path, monkeypatch):
 
     have, radar = set(), ["missing"]
     say = lambda: doctor.guide(tmp_path, stored=lambda name: "keyring" if name in have else None, radar=lambda: doctor.row("Radar route", radar[0]))  # noqa: E731
+    assert say() == "8 cheezein baaki hain. Sabse pehle: Instagram se apni saved reels ki file maangna, wo aane me kuch ghante le sakti hai. Bolo: Instagram ki file kaise mangau."
+    assert doctor.library.handle("instagram ki file kaise mangau", tmp_path, show=lambda page: None).startswith("Instagram ka page khol diya.")
+    assert say().startswith("7 cheezein baaki hain. Sabse pehle: Shiori se judna")  # he has asked for it: the file is on its way
+    doctor.library.memo(tmp_path, "asked instagram", "1000000000")
+    assert say().startswith("8 cheezein baaki hain. Sabse pehle: Instagram se")  # days later and still no file: once more
+    doctor.library.add(tmp_path, [{"url": "https://www.instagram.com/reel/x", "source": "instagram"}])
     assert say() == "7 cheezein baaki hain. Sabse pehle: Shiori se judna, taaki diary aur tasks wahan jayen. Likho: shiori login, aur apna Shiori wala email."
     (tmp_path / ".shiori-session.json").write_text("{}")
     assert say().startswith("6 cheezein baaki hain. Sabse pehle: Gmail jodna")
@@ -222,6 +228,7 @@ def test_she_says_what_works_without_any_setup(tmp_path):
     import daylog
     import hindi
     import leads
+    import library
     import life
     import market
     import money
@@ -237,8 +244,8 @@ def test_she_says_what_works_without_any_setup(tmp_path):
         assert not life.CAN.match(hindi.roman(other)), other
     now = datetime.datetime(2026, 12, 23, 18, 0)
     named = re.findall(r'"([^"]+)"', life.CAN_SAY)
-    assert len(named) == 12
+    assert len(named) == 13
     for said in named:
         r = hindi.roman(said)
         assert (system.match(said, mine=True, apps={}) or remind.parse(said, now) or money.handle(said, None) or daylog.handle(said, None) or practice.wants(r)
-                or any(rx.match(r) for rx in (market.INDEX, world.WEATHER, world.NEWS, sites.ASK, leads.ASK, life.SETUP))), said
+                or any(rx.match(r) for rx in (market.INDEX, world.WEATHER, world.NEWS, sites.ASK, leads.ASK, library.ASK, life.SETUP))), said

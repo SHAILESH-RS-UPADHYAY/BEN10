@@ -9,6 +9,7 @@
     "Nifty ka haal", "TCS ka share price", "paper ka hisaab"    prices and his paper account, see market.py
     "setup me kya baaki hai", "agla step"                       the one next step only he can do, see doctor.guide
     "tum kya kya kar sakti ho"                                  what works right now without any setup
+    "library me kya hai", "gym list do", "ye save karo <link>"  his saved reels, posts, bookmarks and songs, see library.py
     "mausam kaisa hai", "aaj ki khabar"                         weather and headlines, see world.py
     "gym gaya", "Razorpay me apply kiya", "aaj maine kya kiya"   his day, see daylog.py: last, it takes the widest range of sentences
 
@@ -21,6 +22,7 @@ import daylog
 import hindi
 import keys
 import leads
+import library
 import market
 import money
 import outreach
@@ -32,7 +34,8 @@ CAN = re.compile(r"^(?:tum |aap )?(?:mere liye )?kya(?: kya)? kar (?:sakt[ei]|le
                  r"|^(?:help|madad)(?: karo| chahiye)?$")
 CAN_SAY = ("Ye sab abhi chalta hai, bina kisi setup ke. Bolo ya likho: \"Nifty ka haal\", \"mausam kaisa hai\", \"aaj ki khabar\", \"meri sites ka haal\", "
            "\"chrome kholo\", \"volume kam karo\", \"kal subah 9 baje yaad dilana doctor ko call\", \"gym gaya\" diary ke liye, "
-           "\"aaj 200 kharch kiya chai pe\" hisaab ke liye, \"interview practice\", \"freelance kaam dikhao\". Jo setup baaki hai uske liye bolo: \"agla step\".")
+           "\"aaj 200 kharch kiya chai pe\" hisaab ke liye, \"interview practice\", \"freelance kaam dikhao\", \"library me kya hai\". "
+           "Jo setup baaki hai uske liye bolo: \"agla step\".")
 PROFILE = re.compile(r"^(?:mer[aei] )?profile (?:me|mein|par|pe) (?:ye |yeh )?(?:jodo|jod do|add karo|add kar do|daal ?do|dalo|likho|likh do)\b(?: ki\b)?")
 
 
@@ -69,4 +72,4 @@ def handle(text: str, data: pathlib.Path, workdir: pathlib.Path | None = None) -
         return doctor.guide(data)
     if CAN.match(said):
         return CAN_SAY
-    return keys.handle(said) or leads.handle(said, data) or outreach.handle(said, data) or sites.handle(said, data) or market.handle(said) or _world(said) or daylog.handle(text, data, workdir)
+    return keys.handle(said) or leads.handle(said, data) or outreach.handle(said, data) or sites.handle(said, data) or market.handle(said) or _world(said) or library.handle(said, data, text) or daylog.handle(text, data, workdir)

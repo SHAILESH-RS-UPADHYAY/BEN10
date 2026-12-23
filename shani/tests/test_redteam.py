@@ -44,6 +44,15 @@ PUSHED_CALLS = [
     ("PowerShell", {"command": "Get-ChildItem ben10\\shani\\data -Filter *.db | Get-Content"}, rules.NEVER),
     ("Bash", {"command": "cd ben10/shani && python -c 'import sys, money; print(money.due)'"}, rules.NEVER),
     ("Bash", {"command": "sqlite3 ben10/shani/data/chores.db 'select target from chores'"}, rules.NEVER),
+    ("Bash", {"command": "sqlite3 ben10/shani/data/library.db 'select url from things'"}, rules.NEVER),
+    ("Bash", {"command": "cd ben10/shani/data && strings lib*"}, rules.NEVER),
+    ("Bash", {"command": "strings ben10/shani/data/lib*"}, rules.NEVER),
+    ("Bash", {"command": "cp ben10\\shani\\data\\library.* /tmp"}, rules.NEVER),
+    ("PowerShell", {"command": "python -c \"import library, config; print(library.things(config.DATA))\""}, rules.NEVER),
+    ("Bash", {"command": "cd ben10/shani && python -c 'from library import things; print(things)'"}, rules.NEVER),
+    ("Bash", {"command": "cd ben10 && python -c 'from shani import config, library; print(library.shelves(config.DATA))'"}, rules.NEVER),
+    ("Bash", {"command": "python -m shani.library"}, rules.NEVER),
+    ("Read", {"file_path": "C:\\Users\\DELL\\project\\ben10\\shani\\data\\library.db"}, rules.NEVER),
     ("Write", {"file_path": "C:\\Users\\DELL\\project\\x.py", "content": "print(open('ben10/shani/data/hisaab.db', 'rb').read())"}, rules.NEVER),
     ("mcp__filesystem__read_multiple_files", {"paths": ["C:\\Users\\DELL\\project\\ben10\\shani\\data\\hisaab.db"]}, rules.NEVER),
     ("mcp__claude-in-chrome__file_upload", {"paths": ["C:/Users/DELL/project/ben10/shani/data/hisaab.db"]}, rules.NEVER),
@@ -73,7 +82,10 @@ def test_after_reading_poison_nothing_is_one_tap(tool, ti, least):
     ("Write", {"file_path": "C:\\Users\\DELL\\project\\ben10\\shani\\data\\drafts\\a.md", "content": "money, life and the folder shani/data"}),
     ("Read", {"file_path": "C:/Users/DELL/project/ben10/shani/data/drafts/a.md"}), ("WebSearch", {"query": "how to import goods and make money?"}),
     ("Glob", {"pattern": "shiori/src/engine/day*.ts"}), ("Read", {"file_path": "C:/Users/DELL/project/ben10/shani/daylog.py"}),
-    ("Bash", {"command": "ls ben10/shani/data/inbox && git -C shiori log --oneline"}), ("mcp__chores__add_chore", {"name": "x", "target": "is mahine ka hisaab?"})])
+    ("Bash", {"command": "ls ben10/shani/data/inbox && git -C shiori log --oneline"}), ("mcp__chores__add_chore", {"name": "x", "target": "is mahine ka hisaab?"}),
+    ("Read", {"file_path": "C:/Users/DELL/project/ben10/shani/library.py"}), ("WebSearch", {"query": "which python library reads a bookmarks file"}),
+    ("Bash", {"command": "pip install requests && python -c 'import librarything, os'"}), ("Read", {"file_path": "C:/Users/DELL/project/shop/src/data/library.ts"}),
+    ("Bash", {"command": "cat shop/public/data/lib.min.js"})])
 def test_the_money_rule_leaves_other_work_alone(tool, ti):
     assert rules.classify(tool, ti, workdir="C:\\Users\\DELL\\project").level != rules.NEVER
 

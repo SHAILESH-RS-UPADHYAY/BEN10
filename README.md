@@ -47,6 +47,7 @@ Four things, in this order:
 | Your work | She has read your resume, your portfolio and your public GitHub, one fact at a time with its source, and reads them again every Sunday. Phone, mail and city are left out. "Mere profile me jodo ki ..." adds a line at once (`shani/about.py`). |
 | Your money | "Aaj 500 kharch kiya khane pe", "Rahul se 5000 udhaar liya", "HDFC ki EMI bhar di", then "is mahine ka hisaab", "kitna karz baaki hai" or "karz kaise chukau, mahine ke 8000 de sakta hu", which puts the dearest debt first and the smallest debt first side by side, with months and interest. It is worked out on the laptop without the model and stays there. Type it or say it after "Hey Shani": the browser's microphone goes through Google (`shani/money.py`). |
 | Your day | "Gym gaya", "do ghante coding ki", "Razorpay aur Zoho me apply kiya", "aaj seekha ki RAG kya hota hai", "Rahul se mila" or "diary me likho ..." is written down at once, without the model. "Aaj maine kya kiya", "is hafte kya seekha", "is mahine kitni baar gym gaya" and "Razorpay me kab apply kiya tha" read it back, with your commits of the day, and at 21:45 a line on the screen says that the day is ready to be heard. It lives on the laptop and goes to your own Shiori, on the right page, once you are signed in there (`shani/daylog.py`). |
+| Your library | Instagram, LinkedIn and your browser each give you a file with what you have saved. She reads that file and opens no site: reels and posts with your collections, saved posts and jobs, bookmarks with their folders, and a list of songs. Each thing goes on a shelf, which is Gym, Interview hacks, Job apply hacks, AI, Coding, Side hustle, Songs or the name of your own collection. "Library me kya hai", "interview hacks list do", "mere songs me se 3 random batao", "library me docker dhoondho" and "ye save karo" with a link are answered on the laptop without the model. "Instagram ki file kaise mangau" opens the page and says what to pick, and a file in Downloads is taken in when you say "library update karo". Instagram's file has no caption, so a reel is sorted by your collection and by the account's name (`shani/library.py`). |
 | Paid work | Once an hour she reads fresh freelance and contract posts from five public sources, scores them against your own work and pings you when one is good, because the first few answers have the best chance. "Koi naya kaam mila?", then "kaam 2 kholo", "kaam 2 ka proposal likho", "kaam 2 bhej diya". "Clients kya maang rahe hain?" counts the tools they name and says which ones your resume doesn't show. She never bids and never writes to a client (`shani/leads.py`). |
 | Clients nearby | Once a week she opens the home page of private businesses around you (names from OpenStreetMap) and keeps the ones with a problem a visitor would notice: the domain is gone, an error, a "not secure" warning, not made for phones, gambling links on a hacked page. "Aas paas ke client dhoondho", then "kaam 1 ka proposal likho" or "kaam 1 ka demo banao" for a sample page to show them (`shani/nearby.py`). |
 | Your sites | Every 15 minutes she opens the home page of each site named in your public GitHub repos. When one fails two looks in a row she shows a line on the screen and sends it to Telegram, with the reason, such as "error 402 Payment Required" or a name that is gone from DNS, and another line when it is back. Once a day she tells you about a certificate with under 14 days left, and about a paid domain 30 days, a week and a day before it ends. At night all of this waits for the morning brief. "Meri sites ka haal" looks at once, "example.com pe nazar rakho" adds a site and "example ki nigrani band karo" takes one out (`shani/sites.py`). |
@@ -200,6 +201,11 @@ python shani/guard/approvals.py set-pin
   sign on its screen shows them. A reminder
   about money and what you did today (`shani/data/day.db`) are treated the same way; the diary also goes to your own Shiori. The guard goes by the name of the file, and a shell can hide a name, so it stops
   mistakes and simple tricks but not a program written to get around it.
+- What you have saved is in `shani/data/library.db`. The guard refuses calls that name that file and no tool reads it. An answer
+  that names a saved thing starts with "Library:", is written into no log and is read out only by the laptop's own voice. Any web
+  page can put a file into Downloads, so a file found there waits until you say "library update karo", and the notice about it
+  gives counts alone. The export files stay ordinary files, so Claude can read one if you ask it to. A title or the name of a
+  collection is somebody else's text: it is shown and never followed.
 - Never expose the server with `tailscale funnel` or any public tunnel.
 - Secrets live in Windows Credential Manager (`shani/config.py`) or in each project's own `.env.local`, never in this
   repo. CI and pre-commit run a gitleaks scan.
@@ -231,6 +237,7 @@ BEN10/
 │   ├── money.py         what you spend, earn and owe; laptop only
 │   ├── daylog.py        what you did today, on the laptop and in Shiori
 │   ├── leads.py         freelance and contract posts, scored against your work
+│   ├── library.py       what you have saved: reels, posts, jobs, bookmarks and songs, from the files the platforms give you
 │   ├── nearby.py        businesses around you whose website is broken
 │   ├── sites.py         your own sites: down, back up, a certificate or a domain that runs out
 │   ├── outreach.py      mail drafts for the founders among your LinkedIn connections

@@ -182,3 +182,35 @@ Shani har 15 minute me tumhari har site ka pehla page kholti hai. List khud bant
 - Jo site free plan pe so jaati hai wo 10 second me na jaage to band dikhegi. `sites.py` me `WAIT` badha do.
 
 Kahan rehta hai: `shani/data/sites.json` (list, jo tumne joda ya hataya, aur domain ki tareekhein). Wo sirf wahi padhti hai jo koi bhi visitor dekhta hai. Ghar ke network ka address (router, `localhost`, Tailscale) na joda ja sakta hai, na koi site use redirect se wahan bhej sakti hai.
+
+## Saved cheezon ki library (`shani/library.py`)
+
+Instagram ki saved reels, LinkedIn ki saved posts aur jobs, browser ke bookmarks aur gaane ek jagah. Shani iske liye koi site nahi kholti aur password nahi maangti. Har platform tumhe ek file deta hai jisme tumhara saved saamaan likha hota hai, aur wo wahi file padhti hai.
+
+| File | Kaise milegi | Usme kya hota hai |
+|---|---|---|
+| Instagram | "Instagram ki file kaise mangau" bolo. Page khulta hai: Download ya Export your information, sirf Saved, format JSON, date range All time. File banne me kuch minute se kuch ghante lag sakte hain, Instagram mail bhejta hai | link, kis account ki post hai, kab save ki, tumhara collection. Caption nahi hota |
+| LinkedIn | "LinkedIn ki file kaise mangau" bolo. Pehla option, bada archive. Mail 24 ghante ke andar aata hai | saved posts ka link aur tareekh, saved jobs ka naam aur company |
+| Bookmarks | Chrome me Ctrl+Shift+O, upar ke teen bindu, Export bookmarks | link, naam, folder |
+| Gaane | `shani/data/inbox/songs.txt` ya `gaane.txt`, har line me ek gaana ya link | jo tum likho |
+
+File ko Downloads me rehne do aur bolo "library update karo". Usse pehle wo har 15 minute me dekhti hai aur screen pe ek line dikhati hai ki nayi file aayi hai, par use khud nahi leti, kyunki Downloads me koi bhi web page file daal sakta hai. Jo file tum `shani/data/inbox` me rakhte ho wo khud le li jaati hai. ZIP ke andar se wo sirf apne kaam ki file padhti hai aur kuch bahar nahi nikalti.
+
+Shelves saat hain: Gym, Interview hacks, Job apply hacks, AI, Coding, Side hustle, Songs. Pehle tumhara apna collection ya folder dekha jaata hai. Uska naam in saat me se kisi se mile ("Interview prep", "जिम") to cheez us shelf pe jaati hai, warna us collection ke naam ki apni shelf banti hai. Collection na ho to naam aur account ke shabd dekhe jaate hain, aur kuch na mile to cheez "Baaki" me rehti hai. LinkedIn ki saved jobs "Saved jobs" me rehti hain.
+
+| Kya | Aise bolo |
+|---|---|
+| Kahan kitna hai | "library me kya hai", "meri saved reels dikhao", "mere reels ke folders dikhao" |
+| Ek shelf | "gym list do", "interview hacks list do", "coding wali reels dikhao", "saved jobs list do" |
+| Koi teen | "mere songs me se 3 random batao" |
+| Ek platform ka | "Instagram ki saved reels dikhao", "LinkedIn ki saved posts dikhao", "bookmarks dikhao" |
+| Khoj | "library me docker dhoondho" |
+| Ek link rakhna | HUD me likho: "ye save karo", link, aur chaho to "gym me" |
+| Ek cheez ki shelf badalna | "ise coding me rakho" aur wahi link. Tumhari rakhi hui cheez agli file aane pe bhi wahin rehti hai |
+
+- "Jobs dikhao" aur "interview ki list do" RADAR aur mail ke sawaal hain. Isliye in do shelves ka poora naam bolna hota hai ("job hacks", "interview hacks"), ya saath me "reels".
+- Instagram ki file me caption nahi hota. Jo reel kisi collection me nahi hai aur jiske account ke naam se kuch pata nahi chalta, wo "Baaki" me jaati hai. Use theek karne ke do raaste hain: Instagram me use collection me daalo aur file dobara mangao, ya link ke saath "ise gym me rakho" likho.
+- Format HTML chuna ho to sirf link padhe jaate hain, account aur collection nahi. JSON chuno.
+- Jawab me paanch sabse nayi cheezein aati hain. Poori list dekhne ka page abhi bana nahi hai.
+
+Kahan rehta hai: `shani/data/library.db`, sirf laptop pe. Claude ke paas ise padhne ka koi tool nahi hai aur guard is file ka naam lene wali call rok deta hai. Jis jawab me koi saved cheez ho wo "Library:" se shuru hota hai, log me nahi likha jaata, aur use laptop ki apni awaaz padhti hai. Nayi file ki khabar me sirf ginti hoti hai. Reel ya bookmark ka naam kisi aur ka likha hua hai, isliye wo sirf dikhaya jaata hai aur uspe amal nahi hota. Wo koi link nahi kholti.

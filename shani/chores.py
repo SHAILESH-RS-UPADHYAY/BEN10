@@ -71,6 +71,7 @@ DEFAULTS = [  # name, schedule, kind, target, notify
     ("day", "daily 21:45", "builtin", "day", "alert"),
     ("coach", "weekdays 16:00", "builtin", "coach", "alert"),
     ("sites", "every 15m", "builtin", "sites", "alert"),
+    ("library", "every 15m", "builtin", "library", "alert"),
 ]
 
 
@@ -585,11 +586,19 @@ def check_sites(ctx: Ctx) -> tuple[str, bool]:
     return sites.watch(ctx.data, ctx.state, ctx.now)
 
 
+def check_library(ctx: Ctx) -> tuple[str, bool]:
+    """A file with his saved things that has come into the inbox, or waits in Downloads for his word (library.py). Only how many, never what."""
+    import library
+
+    text = library.sweep(ctx.data, downloads=False)
+    return text or "Koi nayi file nahi", bool(text)
+
+
 BUILTINS: dict[str, Callable[[Ctx], tuple[str, bool]]] = {
     "disk": check_disk, "battery": check_battery, "temp": check_temp, "downloads": check_downloads,
     "git": check_git, "brief": check_brief, "mail": check_mail, "usage": check_usage, "market": check_market, "proposals": check_proposals,
     "about": check_about, "leads": check_leads, "outreach": check_outreach, "dues": check_dues, "day": check_day, "coach": check_coach,
-    "sites": check_sites,
+    "sites": check_sites, "library": check_library,
 }
 
 

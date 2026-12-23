@@ -18,6 +18,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).parent))
 
 import config  # noqa: E402
 import keys  # noqa: E402
+import library  # noqa: E402
 import local  # noqa: E402
 import outreach  # noqa: E402
 import sources  # noqa: E402
@@ -243,6 +244,8 @@ def checks(data: pathlib.Path = config.DATA) -> list[dict]:
 def steps(data: pathlib.Path, stored=stored, radar=check_radar) -> list[str]:
     """What only he can do, the most useful first, each with the one thing to say, type or run."""
     todo = []
+    if not library.things(data, source="instagram", limit=1) and not library.asked(data):  # first, because Instagram takes its time
+        todo.append("Instagram se apni saved reels ki file maangna, wo aane me kuch ghante le sakti hai. Bolo: Instagram ki file kaise mangau.")
     if check_shiori(data)["status"] == "missing":
         todo.append("Shiori se judna, taaki diary aur tasks wahan jayen. Likho: shiori login, aur apna Shiori wala email.")
     if not (stored("GMAIL_USER") and stored("GMAIL_APP_PASSWORD")):

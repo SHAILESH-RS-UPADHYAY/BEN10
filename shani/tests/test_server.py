@@ -292,6 +292,22 @@ def test_his_day_stops_at_the_laptop(server, monkeypatch):
     assert "Zepto" not in log and "[diary]" in log and [len(b.asked) for b in server.BRAINS.values()] == asked
 
 
+def test_what_he_has_saved_stops_at_the_laptop(server, monkeypatch):
+    monkeypatch.setattr(server.library, "files", lambda data, places=None: [])  # never the Downloads of whoever runs the tests
+    monkeypatch.setattr(server.library.webbrowser, "open", lambda url: pytest.fail("opened " + url))
+    asked = [len(b.asked) for b in server.BRAINS.values()]
+    assert _ask(server, "ye save karo https://youtu.be/QwErTy123?si=ZZ gym me") == "Library: rakh diya, Gym me."
+    assert _ask(server, "जिम वाली रील्स दिखाओ", host="100.100.1.2").startswith("Library: Gym me 1 cheez hai. 1) youtu.be, ")  # his phone on Tailscale may
+    assert _ask(server, "library me kya hai") == "Library: 1 cheez hai. Gym 1. Kisi ek ke liye bolo: gym list do."
+    for said in ("library me kya hai", "gym list do", "ye save karo https://youtu.be/Other1", "library update karo", "instagram ki file kaise mangau"):
+        assert _ask(server, said, host="192.168.1.9") == "Library: ye baat sirf laptop ya Tailscale se. Is Wi-Fi se nahi.", said
+        assert _ask(server, said, locked=True) == "Laptop lock hai. Pehle kholo, phir bolo.", said
+    assert not server.library.get(server.DATA, "https://youtu.be/Other1") and _ask(server, "library update karo").startswith("Koi nayi file nahi mili.")
+    log = (server.DATA / "audit.log").read_text(encoding="utf-8")
+    assert "QwErTy123" not in log and "youtu.be" not in log and "[library]" in log
+    assert [len(b.asked) for b in server.BRAINS.values()] == asked  # Claude heard none of it
+
+
 def test_his_money_stops_at_the_laptop(server):
     asked = [len(b.asked) for b in server.BRAINS.values()]
     assert "Rahul ko 5,000 rupaye dene hain" in _ask(server, "Rahul se 5000 udhaar liya")

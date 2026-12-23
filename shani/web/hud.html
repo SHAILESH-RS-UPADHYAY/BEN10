@@ -380,7 +380,7 @@ if (!native) speechSynthesis.onvoiceschanged = loadVoices;
 loadVoices();
 // Spoken lines wait in a queue, so a streamed reply can start talking after its first sentence.
 let talk = [], talking = false, turn = 0;   // turn changes on hush(), so a late sound file is dropped
-const PRIVATE = /\b(job|interview)[\s-]*mails?\b|\b(hisaab|diary):/i;   // same rule as speak.py: job mail, money and his day are read only by a voice that lives on the laptop
+const PRIVATE = /\b(job|interview)[\s-]*mails?\b|\b(hisaab|diary):|^\s*library:/im;   // same rule as speak.py: job mail, money, his day and what he has saved are read only by a voice that lives on the laptop
 let priv = false;
 const audio = new Audio();
 const fetchLine = text => native || !token || store.get("shaniVoice") ? null   // made ahead, so there is no gap between sentences

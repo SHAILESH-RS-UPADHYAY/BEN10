@@ -74,7 +74,7 @@ awaaz आवाज़ आवाज awaz aawaaz
 sound साउंड
 brightness ब्राइटनेस
 percent परसेंट प्रतिशत पर्सेंट
-gaana गाना गाने गीत सॉन्ग gaane gana gane
+gaana गाना गाने गानों गीत सॉन्ग सॉन्ग्स gaane gana gane
 music म्यूज़िक म्यूजिक
 agla अगला अगली नेक्स्ट
 pichhla पिछला पिछली
@@ -185,6 +185,37 @@ hunt हंट
 research रिसर्च
 market मार्केट
 nifty निफ्टी निफ़्टी
+library लाइब्रेरी
+shelf शेल्फ
+list लिस्ट
+random रैंडम
+save सेव
+saved सेव्ड
+reels रील्स
+reel रील
+hacks हैक्स
+hack हैक
+tips टिप्स
+hustle हसल
+side साइड
+link लिंक
+export एक्सपोर्ट
+mangau मंगाऊं मंगाऊ मंगवाऊं
+mangwao मंगवाओ मंगाओ
+cheezein चीजें चीज़ें
+cheez चीज चीज़
+folders फोल्डर्स
+collections कलेक्शंस कलेक्शन्स
+collection कलेक्शन
+links लिंक्स
+posts पोस्ट्स
+videos वीडियोज वीडियोज़
+bookmarks बुकमार्क्स
+bookmark बुकमार्क
+lau लाऊं लाऊ
+wali वाली
+wale वाले
+wala वाला
 mausam मौसम
 weather वेदर
 khabar खबर ख़बर
@@ -404,6 +435,8 @@ bhar भर
 bharna भरना भरने भरनी bharne bharni
 karne करने करनी karni
 dala डाला डाले डाली dale dali
+dalo डालो daalo
+daal डाल
 kat कट
 transfer ट्रांसफर ट्रान्सफर
 mangna मांगना माँगना मांगने माँगने mangne maangna maangne

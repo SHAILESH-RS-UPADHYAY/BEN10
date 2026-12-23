@@ -19,6 +19,10 @@ Isse chalu nahi karna padta. Login pe server chalta hai, aur server hi sunne wal
 | "apni screen kholo" | uski window khulti hai, login ke saath |
 | "tum kya kya kar sakti ho" | wo vaakya batati hai jo abhi, bina kisi setup ke chalte hain |
 | "mausam kaisa hai", "aaj ki khabar" | aaj ka mausam ya teen headlines, lagbhag ek second me |
+| "library me kya hai", "gym list do", "interview hacks list do" | saved reels, posts aur bookmarks: kis shelf pe kitna hai, ya ek shelf ki paanch sabse nayi cheezein ([EXTRAS.md](EXTRAS.md)) |
+| "mere songs me se 3 random batao" | us shelf se koi teen |
+| "library update karo" | Downloads me aayi Instagram, LinkedIn ya bookmarks ki file library me le leti hai |
+| "Instagram ki file kaise mangau" | page kholti hai aur batati hai ki wahan kya chunna hai |
 | "setup me kya baaki hai", "agla step" | jo kaam sirf tum kar sakte ho unme se agla ek batati hai, aur uske liye kya bolna hai |
 | "restart ho jao" | band hoke bees second me wapas aati hai, naye code ke saath, aur `setx` se jo naya set kiya ho uske saath |
 | "account 8 use karo" | us Claude account se sochti hai. Company wale account mana hain |
