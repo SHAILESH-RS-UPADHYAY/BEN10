@@ -12,6 +12,7 @@ own; a part that fails or has nothing to say is left out:
   Market     NSE open time on weekdays and Nifty's last close (analysis only)
 
   Mail       job mails from the last day with their verdict (pakka / shak hai / fake lagta hai)
+  Work       the two best open freelance posts, and clients who have not answered for four days (see leads.py)
   World      weather (Open-Meteo), three headlines (RSS) and unread GitHub notifications (see world.py)
   Ideas      last night's suggestions, numbered; "sujhaav 2 karo" does one (see proposals.py)
   Claude     each personal account's weekly use, or which one has room when one is nearly full
@@ -107,6 +108,13 @@ def mails(now: datetime.datetime) -> str | None:
     return f"Kal se {len(rows)} job mail aaye. " + "; ".join(parts) + "."
 
 
+def freelance(now: datetime.datetime) -> str | None:
+    import config
+    import leads
+
+    return leads.brief(config.DATA, now.timestamp())
+
+
 def claude(now: datetime.datetime) -> str | None:
     import config
     import usage
@@ -133,7 +141,7 @@ def market(now: datetime.datetime) -> str | None:
     return f"Market 9:15 pe khulega. Nifty {close:,.0f}{tail}." if close else "Market 9:15 pe khulega."
 
 
-SECTIONS: list[tuple[str, Callable]] = [("calendar", calendar), ("shiori", shiori), ("radar", radar), ("needs_you", needs_you), ("mails", mails), ("claude", claude), ("saved", saved), ("market", market), ("world", world), ("suggestions", suggestions)]
+SECTIONS: list[tuple[str, Callable]] = [("calendar", calendar), ("shiori", shiori), ("radar", radar), ("needs_you", needs_you), ("mails", mails), ("freelance", freelance), ("claude", claude), ("saved", saved), ("market", market), ("world", world), ("suggestions", suggestions)]
 
 
 def build(ctx) -> str:

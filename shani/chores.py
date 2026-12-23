@@ -64,6 +64,7 @@ DEFAULTS = [  # name, schedule, kind, target, notify
     ("market", "every 15m", "builtin", "market", "alert"),
     ("proposals", "daily 22:30", "builtin", "proposals", "never"),
     ("about", "weekly sun 10:00", "builtin", "about", "never"),
+    ("leads", "every 1h", "builtin", "leads", "alert"),
 ]
 
 
@@ -494,10 +495,20 @@ def check_about(ctx: Ctx) -> tuple[str, bool]:
     return about.refresh(ctx.data / "vault.db"), False
 
 
+def check_leads(ctx: Ctx) -> tuple[str, bool]:
+    """Fresh freelance posts that fit his work (leads.py). A ping only for a good one: the first few answers win."""
+    import leads
+
+    bad = leads.refresh(ctx.data)
+    leads.look_near(ctx.data)  # once a week, in its own thread; told here an hour later
+    text = " ".join(t for t in (leads.news(ctx.data), leads.news(ctx.data, near=True)) if t)
+    return text or "Koi naya achha kaam nahi" + (f"; nahi khula: {', '.join(bad)}" if bad else ""), bool(text)
+
+
 BUILTINS: dict[str, Callable[[Ctx], tuple[str, bool]]] = {
     "disk": check_disk, "battery": check_battery, "temp": check_temp, "downloads": check_downloads,
     "git": check_git, "brief": check_brief, "mail": check_mail, "usage": check_usage, "market": check_market, "proposals": check_proposals,
-    "about": check_about,
+    "about": check_about, "leads": check_leads,
 }
 
 

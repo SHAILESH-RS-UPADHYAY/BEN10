@@ -211,7 +211,7 @@ nabbe नब्बे
 sau सौ
 apply अप्लाई अप्लाइ
 interview इंटरव्यू
-aaye आए आये आया आयी आई
+aaye आए आये आया आयी आई aaya aayi
 call कॉल कॉल्स
 pe पे पर पै
 me में मे
@@ -249,6 +249,39 @@ banao बनाओ बना बनाना बनाइए
 seekhna सीखना सीखूं सीखूँ सीखें seekhu seekhun
 kaisa कैसा कैसी कैसे
 jodo जोड़ो जोड़ जोड़ना
+client क्लाइंट क्लाइंट्स क्लाएंट clients
+freelance फ्रीलांस फ्रीलान्स freelancing
+contract कॉन्ट्रैक्ट कांट्रैक्ट
+paid पेड
+paisa पैसा पैसे पैसों paise
+kamana कमाना कमाऊं कमाऊँ कमाने कमाएं kamau kamaun kamane
+aas आस
+paas पास
+local लोकल
+dukaan दुकान दुकानें dukan
+business बिजनेस बिज़नेस
+demo डेमो
+koi कोई
+kuch कुछ
+naya नया नए नये नयी नई nayi naye
+mila मिला मिले मिली mile mili
+gaya गया गए गये गयी गई
+liye लिए लिये
+bhej भेज भेजो भेजना
+diya दिया दिये दिए दी
+jawab जवाब
+bid बिड
+nahi नहीं नही
+chahiye चाहिए चाहिये
+chhodo छोड़ो छोड़
+maang मांग माँग mang
+log लोग
+sabse सबसे
+pehla पहला पहले पहली pehle pehli
+doosra दूसरा दूसरे दूसरी dusra dusre doosre
+teesra तीसरा तीसरे तीसरी tisra teesre
+chautha चौथा चौथे चौथी
+paanchva पांचवा पाँचवा पांचवां
 """
 
 NUMBERS = {"aadhe": .5, "ek": 1, "do": 2, "teen": 3, "char": 4, "chaar": 4, "paanch": 5, "panch": 5, "chhe": 6, "saat": 7, "aath": 8,

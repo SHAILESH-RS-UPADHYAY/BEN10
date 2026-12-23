@@ -45,6 +45,8 @@ Four things, in this order:
 | Interview mail check | Every 15 minutes new recruiter, interview and offer mails are checked (SPF/DKIM/DMARC, sender domain vs a hiring system or a free mailbox, a company you applied to in RADAR, scam signs) and announced out loud as "pakka", "shak hai" or "fake lagta hai", with a Telegram ping. Gmail is read over IMAP, read-only. See [docs/MAIL.md](docs/MAIL.md). |
 | Personal vault | "yaad rakhna ..." keeps your own facts in a searchable vault on the laptop (FTS5; encrypted with SQLCipher when installed). |
 | Your work | She has read your resume, your portfolio and your public GitHub, one fact at a time with its source, and reads them again every Sunday. Phone, mail and city are left out. "Mere profile me jodo ki ..." adds a line at once (`shani/about.py`). |
+| Paid work | Once an hour she reads fresh freelance and contract posts from five public sources, scores them against your own work and pings you when one is good, because the first few answers have the best chance. "Koi naya kaam mila?", then "kaam 2 kholo", "kaam 2 ka proposal likho", "kaam 2 bhej diya". "Clients kya maang rahe hain?" counts the tools they name and says which ones your resume doesn't show. She never bids and never writes to a client (`shani/leads.py`). |
+| Clients nearby | Once a week she opens the home page of private businesses around you (names from OpenStreetMap) and keeps the ones with a problem a visitor would notice: the domain is gone, an error, a "not secure" warning, not made for phones, gambling links on a hacked page. "Aas paas ke client dhoondho", then "kaam 1 ka proposal likho" or "kaam 1 ka demo banao" for a sample page to show them (`shani/nearby.py`). |
 | Claude usage | Each account (several Pro, one company) in its own config folder: 5-hour and weekly limit used, reset times and tokens per day, from Claude Code's status line and local transcripts. A ping when one personal account is nearly full, naming one with room; it never switches accounts. See [docs/USAGE.md](docs/USAGE.md). |
 | "Hey Shani" | Hands-free on the laptop from login on, nothing to start: her own wake word, Hinglish speech to text on the graphics card, a spoken answer about two seconds after you stop, and "Hey Shani" cuts her off mid-sentence. All of the listening happens on the laptop (`shani/voice.py`). See [docs/VOICE.md](docs/VOICE.md). |
 | Offline fallback | When Claude can't answer (limit hit, no internet), a small model on the laptop answers through Ollama; "offline: ..." asks it on purpose (`shani/local.py`). |
@@ -196,6 +198,8 @@ BEN10/
 │   ├── vault.py         personal facts, searchable, optionally encrypted (MCP server "vault")
 │   ├── about.py         resume, portfolio and GitHub read into the vault
 │   ├── life.py          sentences about your own life, handled on the laptop without the model
+│   ├── leads.py         freelance and contract posts, scored against your work
+│   ├── nearby.py        businesses around you whose website is broken
 │   ├── usage.py         Claude limits and tokens per account; also the status line command
 │   ├── voice.py         "Hey Shani" on the laptop: wake word, speech to text, streamed spoken replies
 │   ├── market.py        indicators, backtests and price alerts (analysis only)

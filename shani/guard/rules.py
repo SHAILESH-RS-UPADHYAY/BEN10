@@ -71,7 +71,7 @@ SYSTEM_DIRS = _rx(r"^[a-z]:/windows/", r"^[a-z]:/program files", r"/appdata/roam
                   r"/\.claude/(skills|agents|commands)/", r"shani/agents/", r"shani/data/(audit|approvals|pin)")
 
 # MCP tools by short name (after the server prefix)
-GREEN_MCP = _rx(r"^(radar_matches|shiori_day|vettly_topics|market_quote|paper_portfolio|paper_trade|shiori_add|shiori_task|brief_today|radar_needs_you|radar_today|radar_applications|shiori_tasks_today|vettly_question|mail_recent|vault_search|claude_usage|market_backtest|alert_list|alert_add|alert_remove|savings_summary|calendar_events|drive_search|sandbox_run)$",
+GREEN_MCP = _rx(r"^(radar_matches|shiori_day|vettly_topics|market_quote|paper_portfolio|paper_trade|shiori_add|shiori_task|brief_today|radar_needs_you|radar_today|radar_applications|shiori_tasks_today|vettly_question|mail_recent|vault_search|claude_usage|market_backtest|alert_list|alert_add|alert_remove|savings_summary|calendar_events|drive_search|sandbox_run|client_leads?|client_lead_mark|client_demand)$",
                 r"^(snapshot|screenshot|wait|waitfor|controlstatus|displayinventory|scrape|notification|app|scroll|move|shortcut)$",
                 r"^(tabs_context_mcp|tabs_create_mcp|read_page|get_page_text|find|read_console_messages|read_network_requests|"
                 r"navigate|resize_window|list_connected_browsers|select_browser|gif_creator|tabs_close_mcp)$",
@@ -82,6 +82,7 @@ YELLOW_MCP = _rx(r"^(radar_mark|shiori_login|vettly_prep_for_job|add_chore|pause
 RED_MCP = _rx(r"^registry$", r"^javascript_tool$", r"^powershell_admin$")
 OUTSIDE_MCP = _rx(r"^(read_page|get_page_text|scrape|find|navigate|read_network_requests)$",
                   r"^(radar_matches|radar_needs_you|radar_today|radar_applications|vettly_prep_for_job)$",  # scraped job posts
+                  r"^(client_leads?|client_demand)$",  # posts by strangers
                   r"^(calendar_events|drive_search|sandbox_run|brief_today)$",  # invites, shared files, box output, headlines
                   r"gmail|email|mail|thread|message",
                   r"^(fetch|search_)")

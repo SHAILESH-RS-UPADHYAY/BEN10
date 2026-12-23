@@ -2,7 +2,7 @@
 
 Ye file batati hai ki Shani pe kya kaam ho chuka hai, kis commit me, aur aage kya karna hai. Kaam Claude Duet (claude.ai) me shuru hua. Agar laptop pe Claude Code se aage badhana ho, use pehle ye file, phir `CLAUDE.md` aur `docs/SHANI_PLAN.md` padhwao, aur bolo "Phase N se aage badho".
 
-**Abhi kahan:** Saare 11 phase (0 se 10), 7 extras aur Round 2 ho gaye. 21 Dec: setup check ban gaya (`python shani/doctor.py`). 23 Dec: HUD aur laptop dono Swara ki Hindi awaaz me bolte hain, RADAR ka raasta theek ho gaya, Hindi me bole hue commands turant chalte hain, reminder/alarm aa gaye, aur "Hey Shani" laptop on hote hi khud sunti hai (server ek baar restart karne ke baad). Laptop pe 12 cheezein baaki hain, Shailesh ke saath ek ek command se ho rahi hain (neeche "Setup check"). Ab Life OS. Look baad me.
+**Abhi kahan:** Saare 11 phase (0 se 10), 7 extras aur Round 2 ho gaye. 21 Dec: setup check ban gaya (`python shani/doctor.py`). 23 Dec: HUD aur laptop dono Swara ki Hindi awaaz me bolte hain, RADAR ka raasta theek ho gaya, Hindi me bole hue commands turant chalte hain, reminder/alarm aa gaye, aur "Hey Shani" laptop on hote hi khud sunti hai (server ek baar restart karne ke baad). Har ghante freelance kaam dhoondhti hai aur hafte me ek baar aas paas ke business jinki website kharab hai. Laptop pe 12 cheezein baaki hain, Shailesh ke saath ek ek command se ho rahi hain (neeche "Setup check"). Ab Life OS. Look baad me.
 
 ## Shailesh ke niyam (har phase me)
 
@@ -32,7 +32,7 @@ Ye file batati hai ki Shani pe kya kaam ho chuka hai, kis commit me, aur aage ky
 | 10 | Trading (analysis, signals, alerts) | ho gaya | de6f406 |
 | Setup | Setup check (doctor) aur laptop ka baaki setup | doctor ho gaya, laptop ke kadam chal rahe hain | neeche log me |
 | Awaaz 2 | "Hey Shani" wake word, false-wake aur Hinglish check | ho gaya, Shailesh ki awaaz se test baaki | 76b60cd, 38c893c |
-| Life OS | saved library, jobs, profile, paisa, SHIORI day log, ek dashboard | baaki | |
+| Life OS | saved library, jobs, profile, paisa, SHIORI day log, ek dashboard | profile aur client dhoondhna ho gaya, baaki chal raha hai | 61b61b2 |
 
 ## Log
 
@@ -522,4 +522,44 @@ Skills/MCP: Claude Code ke andar ka WebSearch, ponytail, security-review, humani
 deta tha.
 Tests: `test_about.py` naya, extras me bolne ke tareeke aur 10 vaakya jinpe agent nahi chalna chahiye. Poora suite 284 pass, ruff saaf.
 Nahi jaancha: LinkedIn feed wala asli LinkedIn pe (Shailesh ke saath karna hai).
+Kharcha: ₹0. Laptop pe karna: server restart, bas.
+
+### Kaam dhoondhne wali (23 Dec 2026)
+
+Shailesh: "kaun kaun sa feature daal sakte hain jisse paise bhi kama sakte hain".
+
+Pehle padha ki AI agent se log sach me kitna kamate hain. Jinhone hisaab dikhaya unme zyadatar 0 pe rahe: 33 tareeke aazmaye, 0 rupaye; 30 din, 6 agent, 0 rupaye.
+Isliye Shani akeli paise nahi kamayegi. Wo asli client dhoondh ke laati hai, baat Shailesh karta hai.
+
+1. Online kaam (`shani/leads.py`), har ghante:
+- 5 khuli jagah padhti hai: Freelancer.com, Hacker News "Who is hiring", Himalayas, Remotive, We Work Remotely. Koi key ya login nahi.
+- Har post ko 0 se 100 number: Shailesh ke kaam se kitna milta hai, kitna naya, kitne log bid kar chuke, kitna paisa. Wajah bhi likhi hoti hai.
+  Satta, homework, kiraye ke account, pehle fees maangne wale aur sirf US/Europe wale dikhte hi nahi.
+- 70 se upar ka naya kaam mile to ping, har kaam ek hi baar, raat me nahi. Subah ke brief me do sabse achhe, aur jise 4 din pehle likha tha uski yaad.
+- "Koi naya kaam mila?", "kaam 2 batao / kholo / ka proposal likho / bhej diya / ka jawab aaya / hatao", "maine kitne proposal bheje".
+- "Clients kya maang rahe hain?" abhi 85 post me: resume wali cheezon me TypeScript 20, Node 13, AWS 13. Jo resume me nahi: Azure 9, WhatsApp 6, MCP 5, n8n 4.
+
+2. Aas paas ke business (`shani/nearby.py`), hafte me ek baar:
+- OpenStreetMap se private business jinki apni website hai, abhi 183. Har ek ka home page ek baar khulta hai, robots.txt mana kare to nahi.
+- 27 me asli dikkat mili: domain band, error 500, "not secure", phone pe na chalne wali, aur ek hotel ki site pe satta ka maal. 6 band domain doosre
+  name server se bhi jaanche, sab sach me band.
+- "Aas paas ke client dhoondho", phir "kaam 1 ka proposal likho" ya "kaam 1 ka demo banao" (ek page ka namuna, milne jao to phone pe dikhane ke liye).
+- India me apne aam number se call ya SMS karke dhandha maangna mana hai (TRAI), isliye message mail, unke form ya khud mil ke. Shani ye yaad dilati hai.
+
+Naya agent "paise kaise kamau": hafte ke 3 kadam, sach wali ummeed ke saath. Bid ya message Shani khud kabhi nahi bhejti. Post ajnabi likhte hain, isliye
+unhe padhne ke baad guard sakht ho jaata hai.
+
+Bahar rakha: Reddit (unka robots.txt mana karta hai), Upwork, Fiverr aur LinkedIn (login ke peeche), RemoteOK, Jobicy aur GitHub bounties (kaam ka kuch nahi mila),
+Google Maps (key aur paisa).
+
+Jaancha:
+- Asli Claude se "kaam 1 ka proposal likho": 33 second me 137 shabd ka draft. Sirf wahi baatein likhi jo resume me hain, aur client ke khatre alag se bataye.
+- Asli Claude se ek clinic ka demo page: 7 minute me bana. Phone (390) aur laptop (1280) dono size pe hidden browser me dekha, kuch bahar nahi nikalta. Page pe likha hai
+  ki ye namuna hai, unki asli website nahi. Kahin publish nahi hua. Shani ne 5 sawal bhi diye jo clinic se poochhne hain.
+- Naye test `test_leads.py` aur `test_nearby.py`, server aur chores me bhi. Kul 297 pass, ruff saaf.
+- `/code-review` is baar bhi atak gaya, isliye diff haath se padha. Do galtiyan mili, dono theek: jo site band ho uske liye har sawaal pe 30 second rukna padta tha,
+  aur bheje hue proposal ka number baad me pata nahi chalta tha.
+
+Skills/MCP: WebSearch, ponytail, humanizer. Naya kuch install nahi kiya.
+Nahi jaancha: asli client kya jawab deta hai.
 Kharcha: ₹0. Laptop pe karna: server restart, bas.

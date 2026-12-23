@@ -75,7 +75,7 @@ def test_a_suggestion_goes_to_the_brain_as_it_is(server):
 
 def test_a_locked_laptop_does_only_harmless_things(server):
     said = {"volume kam karo": "[volume]", "gaana roko": "[media]", "kitne baje hain": "[tell]", "chrome kholo": None, "screenshot lo": None,
-            "mail padho": None, "brief sunao": None, "sunna band karo": None, "sujhaav 1 karo": None, "offline: kya haal hai": None,
+            "mail padho": None, "koi naya kaam mila": None, "kaam 1 bhej diya": None, "brief sunao": None, "sunna band karo": None, "sujhaav 1 karo": None, "offline: kya haal hai": None,
             # a harmless part doesn't carry the rest in with it
             "brief sunao volume full": "[volume]", "aaj ka brief sunao awaaz badhao": "[volume]"}
     full = server.BRAINS["full"].asked
@@ -83,6 +83,7 @@ def test_a_locked_laptop_does_only_harmless_things(server):
     assert {t: _ask(server, t, locked=True) for t in said} == {t: r or "Laptop lock hai. Pehle kholo, phir bolo." for t, r in said.items()}
     assert "yaad dila dungi" in _ask(server, "ek minute baad yaad dilana aaj ka brief", locked=True)
     assert len(full) == before and server.EARS.on()
+    assert "list me nahi hai" in _ask(server, "kaam 1 bhej diya")
     assert _ask(server, "brief sunao") == "[brief]" and _ask(server, "chrome kholo") == "[open]" and _ask(server, "kya haal hai") == "dimaag ne kaha"
 
 

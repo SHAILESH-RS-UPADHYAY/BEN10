@@ -3,7 +3,7 @@ description = "Who could refer him at a company, and a short honest message to e
 mode = "full"
 say = '\breferral\b.*\b(dhoondho|chahiye|dilao|nikalo|likho)\b|\bkaun\b.*\brefer\b'
 prompt = """Agent: referral. Company, role or job link: {input}
-Referred people get interviews far more often than cold applicants, so find him a person. If shani/data/inbox has a LinkedIn
+Referred people get interviews far more often than cold applicants, so find him a person. If ben10/shani/data/inbox has a LinkedIn
 Connections file, look there first. Then search the open web for engineers of that team who write, speak or publish code (blog, GitHub,
 talks). At most five people, each with the page where you found them. No private data, no guessed mail addresses.
 For the best two write a message under 300 characters: one thing of theirs he can honestly say something about, one thing he built that is

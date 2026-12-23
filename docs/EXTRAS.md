@@ -37,11 +37,13 @@ Ek line me poora kaam, jaise openjarvis ke recipes:
 | `agent market_scan: RELIANCE, ITC` | watchlist ka trend, RSI, range, kaun se alert lagaye (sirf analysis) |
 | `agent daily_review` | din me kya hua, kal ke liye kya, kharcha, kya seekha |
 | `agent idea_check: <idea>` ya "ye idea check karo: ..." | pehle se bana hai kya, kaun paise dega, weekend me sabse chhota kya ban sakta hai |
-| `agent proposal: <post ya link>` ya "is kaam ke liye proposal likho" | freelance post ka jawab, sirf tumhare asli kaam se. Bhejna tumhara kaam |
+| `agent proposal: <post ya link>` ya "kaam 2 ka proposal likho" | freelance post ka jawab, sirf tumhare asli kaam se. Bhejna tumhara kaam |
+| `agent demo: <business>` ya "kaam 2 ka demo banao" | aas paas ke business ke liye ek page ka namuna, sirf unki asli jaankari se, phone pe dikhane layak. Kahin publish nahi hota |
+| `agent earn` ya "paise kaise kamau" | is hafte ke 3 kadam: kya, kiske liye, kitna maango, pehla message, aur kitni ummeed hai |
 | `agent linkedin_post` ya "LinkedIn ke liye post likho" | hafte ke commits me se ek baat, post ka draft. Post ka button tumhara |
 | `agent linkedin_feed` ya "LinkedIn feed scroll karo" | 12 tak posts dheere dheere, 4 tak reply ke draft. LinkedIn automation pasand nahi karta, isliye kuch click nahi karti |
 | `agent referral: <company>` ya "X me kaun refer kar sakta hai" | team ke log jo khule me likhte ya bolte hain, aur pehla message |
-| `agent learn_plan` ya "mujhe kya seekhna chahiye" | Radar ke achhe jobs me kaun si skill baar baar kam padti hai, 7 din ka plan |
+| `agent learn_plan` ya "mujhe kya seekhna chahiye" | Radar ke jobs aur freelance posts me kaun si skill baar baar aati hai jo tumhare paas nahi, 7 din ka plan |
 | `agent story` ya "aaj ki story banao" | aaj ke kaam se 3 chhote text aur photo ka idea |
 | `agent laptop_care` | disk, temp, purane downloads, startup apps, updates (sirf report; poora laptop, isliye sirf laptop/Tailscale se) |
 
