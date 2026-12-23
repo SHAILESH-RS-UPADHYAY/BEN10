@@ -13,6 +13,7 @@ Isse chalu nahi karna padta. Login pe server chalta hai, aur server hi sunne wal
 | Ctrl+Alt+S dabao | naam liye bina sunti hai, shor me kaam aata hai |
 | "Hey Shani, ruko" | jo bol rahi hai ya kar rahi hai, wahin ruk jaati hai |
 | "Hey Shani" jab wo bol rahi ho | chup hokar ting bajati hai, phir naya kaam bolo. Ek saans me bol diya to ek aur ting: kaam dobara bolo |
+| "interview practice" | sawaal puchti hai aur tumhara lamba jawab sunti hai ([PRACTICE.md](PRACTICE.md)) |
 | "sunna band karo" | laptop sunna band kar deta hai, restart ke baad bhi band rehta hai |
 | "sunna chalu karo" (HUD me likho) | phir se sunti hai |
 | "apni screen kholo" | uski window khulti hai, login ke saath |

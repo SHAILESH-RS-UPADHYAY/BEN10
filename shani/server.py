@@ -27,6 +27,7 @@ import local, savings  # the laptop's own model when Claude can't answer; what t
 import agents  # ready-made jobs: "agent research: ..."
 import proposals  # last night's suggestions: "sujhaav 2 karo"
 import life, daylog  # sentences about his own life, kept on the laptop
+import practice  # interview questions out loud: "interview practice"
 import speak, voice  # the natural Hindi voice, for the HUD; the listener that hears "Hey Shani"
 import netsafe, traces  # rate limit per client; how each request went
 import start  # her window on this laptop, and what keeps this server running
@@ -81,6 +82,8 @@ class Ask(BaseModel):
     text: str
     new: bool = False  # new=True starts a fresh conversation
     locked: bool = False  # said into the microphone while the laptop is locked: anyone could be standing there
+    answer: bool | None = None  # spoken: True after a question of an interview practice, False when he called her by name; None: typed
+    secs: float = 0  # how long he took for that answer
 
 
 NO_CACHE = {"Cache-Control": "no-cache"}  # browsers must re-check, or an updated UI shows the old copy
@@ -336,6 +339,29 @@ def _fast(q: "Ask", request: Request) -> str | None:
     return reply
 
 
+def _practice(q: "Ask", request: Request) -> practice.Reply | None:
+    """The wish for an interview practice, or what he says while one is running. What was meant as an answer is never taken for a command."""
+    free = trusted(request) and not q.locked and not (here(request) and voice.locked())
+    other = q.answer is None and (life.private(q.text) or remind.parse(q.text, datetime.datetime.now()))  # typed meanwhile
+    if free and not other and (r := practice.handle(q.text, DATA, q.answer, q.secs)):
+        _log("full", request.client.host, "[practice]", "[practice]")  # his answers are written down nowhere
+        return r
+    if not free and practice.wants(hindi.roman(q.text)):
+        return practice.Reply("Interview practice sirf khule laptop pe ya Tailscale se hoti hai.")
+    return practice.Reply("Practice khatam ho chuki hai. Phir se ke liye bolo: interview practice.") if q.answer else None
+
+
+def _parts(r: practice.Reply | None):
+    """Its events for the page and the listener: what is known at once, then what Claude thinks of the answer."""
+    text = ""
+    while r:
+        now = r.said + ("\n" if r.more else "")
+        text += now
+        yield {"type": "delta", "text": now}
+        r, listen = r.more and r.more(), r.listen
+    yield {"type": "done", "text": text, "cost": 0, "error": None, "listen": listen}
+
+
 def _local(text: str) -> str | None:
     """The laptop's own model (local.py), or None if Ollama isn't running."""
     if not local.available():
@@ -374,6 +400,8 @@ def ask(q: Ask, request: Request, x_token: str = Header(None)):
     auth(x_token)
     limit(request, x_token)
     t0 = time.monotonic()
+    if r := _practice(q, request):
+        return {"reply": [*_parts(r)][-1]["text"], "mode": "full"}
     if (reply := _fast(q, request)) is not None:
         traces.record(DATA, "fast", (time.monotonic() - t0) * 1000)
         return {"reply": reply, "mode": "full" if trusted(request) else "limited"}
@@ -402,6 +430,8 @@ def ask_stream(q: Ask, request: Request, x_token: str = Header(None)):
     auth(x_token)
     limit(request, x_token)
     t0 = time.monotonic()
+    if r := _practice(q, request):
+        return StreamingResponse((f"data: {json.dumps({**ev, 'mode': 'full'}, ensure_ascii=False)}\n\n" for ev in _parts(r)), media_type="text/event-stream", headers=NO_CACHE)
     fast, mode_now = _fast(q, request), "full"
     if fast is None and (fast := _asked_local(q, request)) is not None:
         mode_now = "local"

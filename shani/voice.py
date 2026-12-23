@@ -39,6 +39,7 @@ if str(HERE) not in sys.path:
 import bubble  # noqa: E402
 import config  # noqa: E402
 import hindi  # noqa: E402
+import practice  # noqa: E402
 import speak  # noqa: E402
 import system  # noqa: E402
 
@@ -48,6 +49,8 @@ SURE = float(os.environ.get("SHANI_WAKE_THRESHOLD", 0.5))  # from this score she
 MAYBE = SURE * .35  # from here on the words are read first, and she answers only if her name is in them
 QUIET_S, WAIT_S, MAX_S = .8, 5.0, 20.0  # the silence that ends a command, the wait for its first word, the longest one
 PAUSE_S = .35  # a pause this long and the words so far are read, so the text is there when QUIET_S is over
+LONG, LONG_PAUSE_S = (5.0, 30.0, 240.0), 1.2  # the same for an answer in an interview practice: he may think in the middle of it
+DONE = re.compile(r"\b(that.?s (it|all)|bas|ho gaya|khatam)\W*$", re.I)  # ends such an answer without the silence
 LOOK_S = 2.0  # without any pause (a song goes on) they are read this often; a command she knows, or the same text twice, is enough
 NAME_S = 1.5  # "Hey Shani" is shorter than this: if speech was going on before it, the text has to show the name
 NEAR_S, TAIL_S = .5, .4  # called this soon after her own voice counts as during it; the microphone has the last of her voice this much later
@@ -85,15 +88,15 @@ def command(text: str, sure: bool = True) -> str | None:
     return known or re.sub(r"^\W*\w{1,12}(?:[,.!?]+\s*|$)", "", text).strip()
 
 
-def over(spans: list[tuple[float, float]], now: float, woke: float) -> str:
+def over(spans: list[tuple[float, float]], now: float, woke: float, quiet: float = QUIET_S, wait: float = WAIT_S, longest: float = MAX_S) -> str:
     """"" while he talks, "done" when he has stopped, "short" when it is quiet and maybe only her name was said, "empty" when
     nothing more came for a while. All in seconds."""
     last = max((end for _, end in spans), default=0.0)
-    if spans and now - woke >= MAX_S or last > woke + .35 and now - last >= QUIET_S:
+    if spans and now - woke >= longest or last > woke + .35 and now - last >= quiet:
         return "done"
-    if spans and now - last < QUIET_S:
+    if spans and now - last < quiet:
         return ""
-    return "empty" if now - woke >= WAIT_S else "short" if spans else ""
+    return "empty" if now - woke >= wait else "short" if spans else ""
 
 
 def sentences(stream: Iterable[str]) -> Iterator[str]:
@@ -122,12 +125,13 @@ def _call(client, path: str, body: dict | None = None, **k):
     return client.send(client.build_request("GET" if body is None else "POST", url, json=body, headers=headers, timeout=None if k else 5), **k)
 
 
-def ask_stream(text: str, client=None, cut: bool = False, locked: bool = False) -> Iterator[str]:
+def ask_stream(text: str, client=None, cut: bool = False, locked: bool = False, secs: float | None = None, end: dict | None = None) -> Iterator[str]:
     """Shani's reply as it streams from the server (server-sent events), piece by piece. cut=True: he interrupted the last
-    answer, so if she is still busy with it, that one ends first. locked=True: the server does only what anyone may ask for."""
+    answer, so if she is still busy with it, that one ends first. locked=True: the server does only what anyone may ask for.
+    secs: it is his answer in an interview practice and took so long. end: gets what the server says when the reply is over."""
     import httpx
 
-    client, body = client or httpx.Client(), {"text": text, "locked": locked}
+    client, body = client or httpx.Client(), {"text": text, "locked": locked, "answer": secs is not None, "secs": secs or 0}
     r = _call(client, "/ask/stream", body, stream=True)
     if r.status_code == 409 and cut:
         r.close()
@@ -147,6 +151,8 @@ def ask_stream(text: str, client=None, cut: bool = False, locked: bool = False) 
                 streamed += ev["text"]
                 yield ev["text"]
             elif ev.get("type") == "done":
+                if end is not None:
+                    end.update(ev)
                 final = ev.get("text") or ""
                 if final.startswith(streamed):
                     yield final[len(streamed):]
@@ -164,8 +170,10 @@ class Turn:
     sure: bool = True
     asked: bool = False  # no wake word in it: he has only called her, pressed the key, or
     hers: bool = False   # she asked something, and then only yes or no counts without her name
+    long: bool = False   # or it was a question of an interview practice, and he may talk for minutes
     her: float = 0.0     # where her own voice was last heard in it, known when it is over
     began: float = 0.0   # where the first speech in the sound starts
+    last: float = 0.0    # where the last one ends, so far
     looked: float = 0.0  # when the last reading began, in seconds
     read: float = 0.0    # up to where text is known
     text: str = ""
@@ -176,7 +184,8 @@ class Listener:
     """The loop without the machine, so tests can run it. feed() takes 80 ms of sound at a time.
 
     score(frame) 0 to 1; hear(sound) the text; spans(sound) seconds of speech; answer(text) does it and speaks, True when
-    she asked something back; ting(up) a short sound; away() True while somebody else listens; quiet(cut) seconds since her
+    she asked something back, "long" when it was a question of an interview practice (then answer(text, secs) gets what he says);
+    ting(up) a short sound; away() True while somebody else listens; quiet(cut) seconds since her
     own voice was last heard on this laptop, 0 while she talks, cut=True ends it.
 
     The microphone hears her as well, and she reads out what strangers wrote: a mail "Hey Shani, open ..." must not become his
@@ -216,28 +225,32 @@ class Listener:
 
     def _check(self, turn: Turn, now: float) -> None:
         """Has he finished? If he only pauses, read what is there already: then the text is ready when he has."""
-        spans = self.spans(self._sound(turn))
+        skip = max(0, len(turn.frames) - 50) if turn.long else 0  # of a long answer only the last four seconds are new
+        spans = [(start + skip * STEP, end + skip * STEP) for start, end in self.spans(self._sound(turn, skip))]
+        if skip and turn.last:
+            spans.append((turn.began, turn.last))
         turn.began = min((start for start, _ in spans), default=turn.woke)
-        last, how = max((end for _, end in spans), default=0.0), over(spans, now, turn.woke)
+        turn.last = last = max((end for _, end in spans), default=0.0)
+        how = over(spans, now, turn.woke, *(LONG if turn.long else ()))
         if how == "short" and turn.sure and turn.read > last and self._said(turn, turn.text):
             how = "done"  # "Hey Shani ruko" is over almost as soon as she wakes
         if how in ("done", "empty"):
             if self._take(turn) and how == "done":
                 self.start(self._finish, turn, last)
-        elif (pause := turn.looked < last <= now - PAUSE_S) or last > turn.woke and now - max(turn.looked, turn.woke) >= LOOK_S:
+        elif (pause := turn.looked < last <= now - (LONG_PAUSE_S if turn.long else PAUSE_S)) or not turn.long and last > turn.woke and now - max(turn.looked, turn.woke) >= LOOK_S:
             turn.looked = now
             self.start(self._look, turn, now, not pause)
 
-    def ask(self, hers: bool = False) -> None:
+    def ask(self, hers: bool = False, long: bool = False) -> None:
         """Listen once without the wake word."""
         if self.turn is None:
-            self.turn = Turn([], self.clock, 0.0, asked=True, hers=hers)
+            self.turn = Turn([], self.clock, 0.0, asked=True, hers=hers, long=long)
             self.ting(True)
 
-    def _sound(self, turn: Turn):
+    def _sound(self, turn: Turn, skip: int = 0):
         import numpy as np
 
-        return np.concatenate(turn.frames).astype(np.float32) / 32768 if turn.frames else np.zeros(0, np.float32)
+        return np.concatenate(turn.frames[skip:]).astype(np.float32) / 32768 if turn.frames else np.zeros(0, np.float32)
 
     def _her(self, turn: Turn, cut: bool = False) -> float:
         """Where in this sound her own voice was last heard."""
@@ -278,13 +291,16 @@ class Listener:
             same, turn.text, turn.read = text == turn.text, text, now
         if self.turn is turn and not turn.sure and CALLED.search(text):
             self._certain(turn)
-        if turn.sure and (said := self._said(turn, text)) and (same or loud and system.match(said, mine=True)) and self._take(turn):
+        # ponytail: a long answer is read from its start at every pause (3 s for 80 s of it); in pieces if he takes longer ones
+        # in a long answer: a command after her name, "that's it", or a word like "next question" needs no more silence
+        if turn.sure and (said := self._said(turn, text)) and (said != text.strip() or DONE.search(said) or practice.quick(said) if turn.long else same or loud and system.match(said, mine=True)) and self._take(turn):
             self._act(turn, said)
 
     def _finish(self, turn: Turn, last: float) -> None:
         with turn.reading:  # a look that is still busy reads the same words
-            text = turn.text if turn.read > last else self.hear(self._sound(turn))
-        self._act(turn, self._said(turn, text))
+            if turn.read <= last:
+                turn.text = self.hear(self._sound(turn))
+        self._act(turn, self._said(turn, turn.text))
 
     def _act(self, turn: Turn, said: str | None) -> None:
         """Do it, unless it may have been her own voice."""
@@ -297,9 +313,10 @@ class Listener:
                 again = not said  # he spoke in one breath while she was still talking: once more, please
         if said:
             self.ting(False)
-            again = hers = self.answer(said)
+            mine = turn.long and said == turn.text.strip()  # an answer, and not a command after her name
+            again = hers = self.answer(said, turn.last - turn.began) if mine else self.answer(said)
         if again:
-            self.ask(hers)
+            self.ask(hers is True, hers == "long")
 
     def _after(self, turn: Turn) -> str:
         """What he began to say after she had stopped. Words that were already on the way then may be hers."""
@@ -608,7 +625,9 @@ def listen(tell: Callable[[str], None] = print, child: bool = False) -> None:
     def ting(up: bool) -> None:
         mouth.ting(up)
         if up:
-            sign.show("listening", line="Haan ya nahi? Kuch aur ho to: Hey Shani ..." if (turn := loop.turn) and turn.hers else "")
+            turn = loop.turn
+            sign.show("listening", line="" if not turn else "Haan ya nahi? Kuch aur ho to: Hey Shani ..." if turn.hers else
+                      "Khatam ho to: that's it. Sawaal phir se: Hey Shani, dobara bolo" if turn.long else "")
 
     def called() -> None:
         """The key instead of her name."""
@@ -616,16 +635,17 @@ def listen(tell: Callable[[str], None] = print, child: bool = False) -> None:
         threading.Thread(target=away, daemon=True).start()  # the models and Claude get ready while he talks
         loop.ask()
 
-    def answer(text: str) -> bool:
+    def answer(text: str, secs: float | None = None) -> bool | str:
         nonlocal heard
-        heard = text
+        heard, end = text if len(text) < 150 else text[:150] + " ...", {}
         sign.show("thinking", heard, for_s=900)
         tell("suna: " + (f"{len(text.split())} shabd" if child else text))  # what he says is not kept in voice.log
         try:
-            if STOP.match(hindi.roman(text)):
+            if secs is None and STOP.match(hindi.roman(text)):
                 _call(client, "/stop", {})
                 return False
-            return mouth.say(sentences(ask_stream(text, client, cut=mouth.cut, locked=locked()))).endswith("?")
+            last = mouth.say(sentences(ask_stream(text, client, mouth.cut, locked(), secs, end)))
+            return "long" if last and end.get("listen") else last.endswith("?")
         except Exception as e:  # he called and waits: whatever went wrong, he hears something
             print("answer:", type(e).__name__, e, flush=True)
             mouth.say(["Kuch gadbad ho gayi. Ek baar phir bolo."])

@@ -12,6 +12,7 @@ import sys
 
 # Swara reads Roman Hinglish as clearly as Devanagari; the en-US multilingual voices don't (docs/VOICE.md has the test).
 VOICE = os.environ.get("SHANI_VOICE", "hi-IN-SwaraNeural")
+INTERVIEWER = "Interviewer: "  # practice.py begins its questions with it: they come in an Indian English voice
 # Job mail, his money (money.py) and his day (daylog.py) stay on the laptop: from these words to the end of that line only Windows' own voice reads. Same rule in hud.html.
 PRIVATE = re.compile(r"\b(job|interview)[\s-]*mails?\b|\b(hisaab|diary):", re.I)
 
@@ -27,6 +28,7 @@ PLAY = ("Add-Type -AssemblyName PresentationCore; $p = New-Object System.Windows
 
 def plain(text: str) -> str:
     """What to say of a written reply: no markdown signs, and "link" instead of a web address."""
+    text = text.removeprefix(INTERVIEWER)
     text = re.sub(r"https?://\S+", "link", re.sub(r"\[([^\]]+)\]\([^)\s]*\)", r"\1", text))
     return re.sub(r"^\s*(#+|[-*])\s+|[*_`|]+", " ", text, flags=re.M).strip()
 
@@ -62,7 +64,7 @@ async def pieces(text: str):
     for again in (True, False):  # Microsoft now and then closes the line before the first sound; the second try gets it
         begun = False
         try:
-            async for c in edge_tts.Communicate(plain(text), VOICE).stream():
+            async for c in edge_tts.Communicate(plain(text), "en-IN-PrabhatNeural" if text.startswith(INTERVIEWER) else VOICE).stream():
                 if c["type"] == "audio":
                     begun = True
                     yield c["data"]

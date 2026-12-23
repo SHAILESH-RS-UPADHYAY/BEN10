@@ -413,7 +413,7 @@ function browserSay(text, then, onLaptop){   // onLaptop: only a voice that does
 const talks = on => call("/voice?talk=" + on, { keepalive: true }).catch(() => {});   // "Hey Shani" on the laptop must not obey what this page reads out
 function nextLine(){
   const t = talk.shift();
-  if (t === undefined){ talking = false; talks(0); if (state === "speaking") setState(rest()); return; }
+  if (t === undefined){ talking = false; talks(0); if (state === "speaking") setState(rest()); return answerNow(); }
   talking = true; talks(1); setState("speaking"); speakOne(t, nextLine);
 }
 function say(text){   // adds to what is being said
@@ -425,20 +425,21 @@ function say(text){   // adds to what is being said
   if (!talking && talk.length) nextLine();
 }
 function speak(text){ hush(); say(text) }                                                   // replaces it
-function hush(){ if (talking) talks(0); talk = []; talking = false; priv = false; turn++; audio.pause(); native ? TTS.stop().catch(() => {}) : speechSynthesis.cancel() }
+function hush(){ if (talking) talks(0); expects = false; talk = []; talking = false; priv = false; turn++; audio.pause(); native ? TTS.stop().catch(() => {}) : speechSynthesis.cancel() }
 
 // The reply streams from /ask/stream: the log fills in as it comes and each finished sentence is spoken at once.
 // If streaming isn't there (an older server), the old one-shot /ask is used.
 const sentenceEnd = t => { let k = -1; for (const m of t.matchAll(/[.!?।]+["')\]]?\s+/g)) k = m.index + m[0].length; return k };
-async function ask(text){
+async function ask(text, how = {}){   // how: { answer, secs }, when it was spoken
+  if (long) answerEnd();
   log("you", text); setState("thinking"); hush();
-  const body = JSON.stringify({ text, new: /naya (kaam|session)|new chat/i.test(text) });
+  const body = JSON.stringify({ text, new: /naya (kaam|session)|new chat/i.test(text), ...how });
   try{
     const r = await call("/ask/stream", { method: "POST", body });
     if (r.status === 409){ log("sys", "Ek kaam pehle se chal raha hai. Ruko ya STOP dabao."); return setState(rest()); }
     if (!r.ok || !r.body) throw Error("nostream");
     const reader = r.body.getReader(), dec = new TextDecoder();
-    let buf = "", all = "", spoken = 0, final = null, mode;
+    let buf = "", all = "", spoken = 0, final = null, mode, listen;
     for (;;){
       const { value, done } = await reader.read();
       if (done) break;
@@ -452,14 +453,15 @@ async function ask(text){
           all += ev.text; $("#live").textContent = all;
           const cut = sentenceEnd(all);
           if (cut > spoken){ say(all.slice(spoken, cut)); spoken = cut }
-        } else if (ev.type === "done") final = ev.text;
+        } else if (ev.type === "done"){ final = ev.text; listen = ev.listen }
       }
     }
     const reply = final ?? all;
     showMode(mode); log("shani", reply, true);
     if (reply.startsWith(all) && spoken > 0) say(reply.slice(spoken));   // the rest of what streamed
     else speak(reply);                                                 // nothing streamed, or the final text differs
-    if (!talking) setState(rest());
+    expects = !!listen;
+    if (!talking){ setState(rest()); answerNow() }
   }catch(e){
     if (e.message === "token") return setState(rest());
     if (e.message === "nostream") return askOnce(body);
@@ -477,7 +479,7 @@ async function askOnce(body){
     setState(rest());
   }
 }
-function stop(){ hush(); call("/stop", { method: "POST" }).catch(() => {}); log("sys", "STOP — sab rok diya."); setState(rest()) }
+function stop(){ if (long) answerEnd(); hush(); call("/stop", { method: "POST" }).catch(() => {}); log("sys", "STOP — sab rok diya."); setState(rest()) }
 // "stop" alone stops everything; otherwise a line with the wake word (or anything said after a tap) is a command.
 async function heard(said, direct){
   if (STOP.test(said)) return stop();
@@ -485,7 +487,30 @@ async function heard(said, direct){
   if (!direct && !WAKE.test(said)) return;
   if (!direct && await call("/voice").then(r => r.json()).then(v => Math.min(v.spoke, v.page) < 2, () => false)) return;   // nor what it has just read out: Chrome's text comes a second late
   const cmd = said.replace(direct ? CALLED : WAKE, "").replace(/^[\s,]+/, "");
-  cmd ? ask(cmd) : speak("Haan boliye");
+  cmd ? ask(cmd, direct ? {} : { answer: false }) : speak("Haan boliye");
+}
+
+// Interview practice: after her question he talks as long as he likes, in English. Over after five quiet seconds, on "that's it" or a word like "aage".
+let expects = false, long = null;
+const HEYSHANI = new RegExp(HEY.slice(0, -1) + "(?:shani|shanni|shaani|shanny|sunny|शनि|शनी|शानी|सनी)", "iu");   // "my project Shani" is part of an answer, "Hey Shani" is not
+function answerNow(){
+  if (!expects || !wake || !rec) return;
+  expects = false; long = { text: "", rest: "" }; setState("listening");
+  rec.lang = "en-IN"; rec.interimResults = true; rec.abort();   // abort: what she has just said is not his answer. onend starts it again
+}
+function answerHeard(e){
+  const l = long;
+  l.from ??= Date.now(); l.to = Date.now(); clearTimeout(l.timer);
+  l.rest = "";   // not final yet; the button may end the answer before it is
+  for (let i = e.resultIndex; i < e.results.length; i++) l[e.results[i].isFinal ? "text" : "rest"] += e.results[i][0].transcript + " ";
+  l.timer = setTimeout(answerOver, /\b(that.?s (it|all)|bas|ho gaya|khatam)\W*$|^\W*(aage( badho)?|next( question)?|skip|dobara( bolo)?|repeat( the)?( question)?)\W*$/i.test(l.text) ? 0 : 5000);
+}
+function answerEnd(){ clearTimeout(long.timer); long = null; rec.lang = "hi-IN"; rec.interimResults = false; rec.abort() }
+function answerOver(){
+  const { from, to } = long, text = long.text + long.rest, at = text.search(HEYSHANI), named = at >= 0;
+  const said = (named ? text.slice(at).replace(HEYSHANI, "") : text).replace(/^[\s,]+|\s+$/g, "");
+  answerEnd();
+  said ? ask(said, { answer: !named, secs: (to - from) / 1000 }) : setState(rest());
 }
 
 // Browser: recognition runs all the time once armed and acts on lines with the wake word.
@@ -493,7 +518,7 @@ const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 let rec;
 if (!native && SR){
   rec = new SR(); rec.lang = "hi-IN"; rec.continuous = true; rec.interimResults = false;
-  rec.onresult = e => heard(e.results[e.results.length - 1][0].transcript.trim());
+  rec.onresult = e => long ? answerHeard(e) : heard(e.results[e.results.length - 1][0].transcript.trim());
   rec.onend = () => { if (wake) try { rec.start() } catch {} };
   const WHY = { "not-allowed": "Mic ki ijazat nahi hai: address bar ke mic icon se Allow karo.", "service-not-allowed": "Is browser ne sunna roka hua hai. Chrome use karo.",
     "audio-capture": "Mic nahi mila.", network: "Sunne ke liye internet chahiye (Chrome me chalta hai)." };
@@ -503,15 +528,17 @@ if (!native && SR){
 async function listenOnce(){
   if (state === "thinking") return;
   try{
+    const answer = expects, from = Date.now();
     await SPEECH.requestPermissions(); hush(); setState("listening");
-    const said = (await SPEECH.start({ language: "hi-IN", maxResults: 1, popup: false, partialResults: false })).matches?.[0];
+    const said = (await SPEECH.start({ language: answer ? "en-IN" : "hi-IN", maxResults: 1, popup: false, partialResults: false })).matches?.[0];
     setState(rest());
-    if (said) heard(said, true);
+    if (said) answer ? ask(said, { answer, secs: (Date.now() - from) / 1000 }) : heard(said, true);
   }catch(e){ setState(rest()); log("sys", "Suna nahi: " + (e.message || e)) }
 }
 $("#reactor").onclick = () => {
   if (native) return listenOnce();
   if (!rec) return log("sys", "Is browser me voice nahi hai — Chrome use karo.");
+  if (long) return answerOver();   // the button also ends his answer
   wake = !wake;
   try { wake ? rec.start() : rec.stop() } catch {}
   wake ? poll() : micOff();

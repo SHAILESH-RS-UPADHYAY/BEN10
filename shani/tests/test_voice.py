@@ -46,9 +46,9 @@ class Room:
 
     def __init__(self, text="", spans=(), replies=()):
         self.text, self.speech, self.replies = text, list(spans), list(replies)
-        self.log, self.now, self.level, self.hud = [], 0, 0.0, False
+        self.log, self.secs, self.level, self.hud = [], [], 0.0, False
         self.talks, self.stopped, self.deaf = False, -99.0, False  # is she talking, when did she stop, can't be cut (an open HUD)
-        self.ears = voice.Listener(lambda f: self.level, lambda sound: self.text, lambda sound: self.speech, self.answer,
+        self.ears = voice.Listener(lambda f: self.level, lambda sound: self.text, self.spans, self.answer,
                                    lambda up: self.log.append("ting" if up else "tung"), self.quiet,
                                    lambda: self.hud, start=lambda job, *a: job(*a))
 
@@ -60,8 +60,14 @@ class Room:
                 self.talks, self.stopped = False, self.ears.clock
         return ago
 
-    def answer(self, text):
+    def spans(self, sound):
+        """Of a long answer she looks only at the end."""
+        at = len(self.ears.turn.frames) * voice.STEP - len(sound) / voice.RATE if self.ears.turn else 0
+        return [(max(0, a - at), b - at) for a, b in self.speech if b > at] if at > .01 else self.speech
+
+    def answer(self, text, secs=None):
         self.log.append(text)
+        self.secs.append(secs and round(secs))
         return self.replies.pop(0) if self.replies else False
 
     def hear(self, seconds, level=0.0):
@@ -185,6 +191,50 @@ def test_she_asks_back_and_listens_without_the_wake_word():
     r.ears.ask()
     r.hear(8)
     assert r.log == ["ting"] and r.ears.turn is None
+
+
+def test_a_long_answer_with_pauses_to_think():
+    def asked(*replies):
+        r = Room("Hey Shani, interview practice.", [(1.2, 3.0)], replies=["long", *replies])
+        r.hear(3)
+        r.hear(.08, .9)
+        r.hear(2)
+        assert r.log[2:] == ["tung", "interview practice.", "ting"] and r.secs == [None]
+        r.log.clear()
+        return r
+    r, reads = asked("long"), []
+    r.ears.hear = lambda sound: reads.append(round(len(sound) / voice.RATE)) or r.text
+    r.text, r.speech = "First we cut the text. Then", [(12.0, 40.0)]  # he thinks before he starts
+    r.hear(44)
+    assert r.log == [] and r.ears.turn  # and in the middle
+    r.text, r.speech = "First we cut the text. Then we embed it.", [(12.0, 40.0), (44.2, 70.0)]
+    r.hear(30)
+    assert r.log == []
+    r.hear(1.2)
+    assert r.log == ["tung", "First we cut the text. Then we embed it.", "ting"] and r.secs[-1] == 58 and reads == [41, 71]
+    r.text, r.speech = "We embed it. That's it.", [(1.0, 9.0)]  # no need to wait
+    r.hear(10.4)
+    assert r.log[3:] == ["tung", "We embed it. That's it."] and r.secs[-1] == 8 and r.ears.turn is None
+    r = asked()
+    r.text, r.speech = "Dobara bolo.", [(1.0, 2.0)]
+    r.hear(3.4)
+    assert r.log == ["tung", "Dobara bolo."]
+    r = asked()
+    r.text, r.speech = "So the first thing. Hey Shani, practice band karo.", [(1.0, 5.0)]  # her name: a command, not an answer
+    r.hear(6.4)  # and it doesn't wait as long as an answer
+    assert r.log == ["tung", "practice band karo."] and r.secs[-1] is None
+    r = asked()
+    r.text, r.speech = "Hey Shani, dubaara bolo.", [(1.0, 2.5)]
+    r.hear(3.9)
+    assert r.log == ["tung", "dubaara bolo."] and r.secs[-1] is None
+    r = asked()
+    r.speech = []
+    r.hear(31)
+    assert r.log == [] and r.ears.turn is None  # he has walked away
+    r = asked()
+    r.speech = [(1.0, 300.0)]
+    r.hear(241)
+    assert len(r.log) == 2 and r.ears.turn is None
 
 
 def test_her_own_voice_is_never_a_command():
@@ -490,12 +540,13 @@ def test_hud_hears_her_name_in_both_scripts():
     node = shutil.which("node") or pytest.skip("node is not installed")
     hud = (pathlib.Path(__file__).resolve().parents[1] / "web" / "hud.html").read_text(encoding="utf-8")
     rules = [x for x in hud.splitlines() if x.startswith(("const HEY", "const NAME", "const CALLED", "const WAKE", "const STOP"))]
-    assert len(rules) == 5
+    assert len(rules) == 6
     said = {"Shani, Chrome kholo": "Chrome kholo", "हे शनि क्रोम खोलो": "क्रोम खोलो", "hey sunny volume 40%": "volume 40%", "शनि": "",
             "शनिवार को छुट्टी है": None, "कहानी सुनाओ": None, "Mumbai sunny rahega kya": None, "आज मौसम सनी है": None}
     js = "\n".join(rules) + """
 const [said, stops] = JSON.parse(require("fs").readFileSync(0, "utf8"));
-console.log(JSON.stringify([said.map(s => WAKE.test(s) ? s.replace(WAKE, "").replace(/^[\\s,]+/, "") : null), stops.map(s => STOP.test(s))]))"""
+console.log(JSON.stringify([said.map(s => WAKE.test(s) ? s.replace(WAKE, "").replace(/^[\\s,]+/, "") : null), stops.map(s => STOP.test(s)),
+  ["my project Shani uses RAG", "it was sunny", "and then hey Shani next", "हे शनि आगे"].map(s => HEYSHANI.test(s))]))"""
     stops = ["ruko", "शनि रुक जाओ", "बस", "बस स्टैंड कहाँ है"]
     out = subprocess.run([node, "-e", js], input=json.dumps([list(said), stops]), capture_output=True, text=True, encoding="utf-8", check=True)
-    assert json.loads(out.stdout) == [list(said.values()), [True, True, True, False]]
+    assert json.loads(out.stdout) == [list(said.values()), [True, True, True, False], [False, False, True, True]]  # in an answer to a question his project's name is no call

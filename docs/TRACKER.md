@@ -2,7 +2,7 @@
 
 Ye file batati hai ki Shani pe kya kaam ho chuka hai, kis commit me, aur aage kya karna hai. Kaam Claude Duet (claude.ai) me shuru hua. Agar laptop pe Claude Code se aage badhana ho, use pehle ye file, phir `CLAUDE.md` aur `docs/SHANI_PLAN.md` padhwao, aur bolo "Phase N se aage badho".
 
-**Abhi kahan:** Saare 11 phase (0 se 10), 7 extras aur Round 2 ho gaye. 21 Dec: setup check ban gaya (`python shani/doctor.py`). 23 Dec: HUD aur laptop dono Swara ki Hindi awaaz me bolte hain, RADAR ka raasta theek ho gaya, Hindi me bole hue commands turant chalte hain, reminder/alarm aa gaye, aur "Hey Shani" laptop on hote hi khud sunti hai. Shani ka ab apna icon hai: `python shani/start.py --setup` ek baar, phir login apne aap, aur bina bulaye wo kuch nahi bolti. Har ghante freelance kaam dhoondhti hai aur hafte me ek baar aas paas ke business jinki website kharab hai. Kharcha, udhaar aur EMI laptop pe hi yaad rakhti hai, aur din ki diary likhti hai. Laptop pe jo baaki hai wo `python shani/doctor.py` batata hai, Shailesh ke saath ek ek command se ho raha hai. LinkedIn ke founders aur hiring walon ke liye mail ke draft banati hai. Ab interview ki practice, phir baaki Life OS. Look baad me.
+**Abhi kahan:** Saare 11 phase (0 se 10), 7 extras aur Round 2 ho gaye. 21 Dec: setup check ban gaya (`python shani/doctor.py`). 23 Dec: HUD aur laptop dono Swara ki Hindi awaaz me bolte hain, RADAR ka raasta theek ho gaya, Hindi me bole hue commands turant chalte hain, reminder/alarm aa gaye, aur "Hey Shani" laptop on hote hi khud sunti hai. Shani ka ab apna icon hai: `python shani/start.py --setup` ek baar, phir login apne aap, aur bina bulaye wo kuch nahi bolti. Har ghante freelance kaam dhoondhti hai aur hafte me ek baar aas paas ke business jinki website kharab hai. Kharcha, udhaar aur EMI laptop pe hi yaad rakhti hai, aur din ki diary likhti hai. Laptop pe jo baaki hai wo `python shani/doctor.py` batata hai, Shailesh ke saath ek ek command se ho raha hai. LinkedIn ke founders aur hiring walon ke liye mail ke draft banati hai, aur bolkar interview ki practice karati hai. Ab trading coach (sirf paper), phir baaki Life OS. Look baad me.
 
 ## Shailesh ke niyam (har phase me)
 
@@ -26,7 +26,7 @@ Ye file batati hai ki Shani pe kya kaam ho chuka hai, kis commit me, aur aage ky
 | "Shiori ko bhi connect karna" | code taiyaar, uska ek baar ka sign-in baaki |
 | LinkedIn connections me se founders, unpe research, mail ke draft | ban gaya; bolo "founders ko mail likho", teen step khud khulte hain (LinkedIn ki list, Gmail, Hunter) |
 | RADAR me kaam ho to prompt do | Shani ko 0 application dikhti hain; prompt de diya, RADAR wala session dekhega |
-| Interview ki practice awaaz se | agla kaam, aadha bana |
+| Interview ki practice awaaz se | ho gaya; bolo "Hey Shani, interview practice". Uski apni awaaz se jaanchna baaki |
 | Trading coach (sirf paper), site band ho to khabar, saved reels aur videos ki library, subah paanch jobs, `/aaj` page, awaaz ki pehchaan | baaki, isi order me |
 
 ## Phases ka haal
@@ -47,7 +47,7 @@ Ye file batati hai ki Shani pe kya kaam ho chuka hai, kis commit me, aur aage ky
 | Setup | Setup check (doctor) aur laptop ka baaki setup | doctor ho gaya, laptop ke kadam chal rahe hain | neeche log me |
 | Awaaz 2 | "Hey Shani" wake word, false-wake aur Hinglish check | ho gaya, Shailesh ki awaaz se test baaki | 76b60cd, 38c893c |
 | Ek icon | desktop icon, login apne aap, screen pe box, bina bulaye chup | ho gaya, Shailesh ka ek command baaki | 9fb39e2 |
-| Life OS | saved library, jobs, profile, paisa, SHIORI day log, ek dashboard | profile, client dhoondhna, paisa, diary aur LinkedIn walon ko mail ho gaye, baaki chal raha hai | 61b61b2, b974f5f, b3f7344, 08424c8 |
+| Life OS | saved library, jobs, profile, paisa, SHIORI day log, ek dashboard | profile, client dhoondhna, paisa, diary, LinkedIn walon ko mail aur interview practice ho gaye, baaki chal raha hai | 61b61b2, b974f5f, b3f7344, 08424c8, d057b4d |
 
 ## Log
 
@@ -702,3 +702,24 @@ Kharcha: ₹0. Har draft Claude account ki limit me se jaata hai, API ke daam me
 Nahi jaancha: asli Hunter key, asli Gmail me draft aur asli LinkedIn file. Teeno Shailesh ke step ke baad hi ho sakte hain.
 Skills/MCP: ponytail, `/security-review`, humanizer, WebSearch aur web-fetch (Hunter, LinkedIn aur Gmail ke apne docs).
 Laptop pe karna: Shani ka setup command, phir bolo "founders ko mail likho".
+
+### Interview practice, bolkar (23 Dec 2026)
+
+Interview me jawab bolkar dena hota hai, to practice bhi bolkar. "Hey Shani, interview practice" pe ek alag awaaz English me sawaal puchti hai, Shailesh jawab bolta hai, aur Shani batati hai ki kya reh gaya. Poori baat `docs/PRACTICE.md` me.
+
+- `shani/practice.md`: 70 sawaal, har ek ke saath wo baatein jo achhe jawab me honi chahiye. Uske apne projects ke sawaal Vettly ke bank se padhe jaate hain, jo laptop pe hi hai.
+- Number Claude lagata hai, ek chhoti call me jiske paas koi tool nahi. Pehle shabd ginne wala tareeka banaya tha. 24 jawab pe jaancha to galat jawab ko bhi ek tihai number mil gaye, isliye wo ab sirf tab chalta hai jab Claude na mile.
+- Listener 4 minute tak ka jawab sunta hai aur sochne ke liye ruko to kaatta nahi. "That's it", 5 second ki chuppi, ya "next question" jaisa hukm use khatam karta hai. HUD me bhi yahi.
+- "My project Shani ..." jaisa jawab hukm nahi banta, "Hey Shani" bole tabhi.
+- Sawaal 1, 3, 7, 16 aur 35 din baad wapas aata hai, aur subah ka brief batata hai ki aaj kitne hain.
+- Jawab ka text kahin nahi likha jaata, sirf number, tareekh aur kitni der bola.
+
+Test: 519 pass, ruff saaf. HUD ko chhupe Chrome me nakli mic ke saath 17 jagah jaancha. Phir awaaz se poora chakkar: asli listener, asli kaan aur asli Claude, bas mic ki jagah computer ki awaaz. 42 second ka jawab
+poora suna, 5 second ki chuppi ke baad boli, aur 5 second me number aaye. "That's it" ya "next question" pe 2 second. Practice ke hukm do awaazon me: pehle 48 me se 39 samjhe, sudhaar ke baad wahi mushkil wale 22 me se 20.
+Security: `/security-review` wala reviewer beech me Claude account ki limit pe ruk gaya, isliye ye jaanch haath se hui: jawab kabhi hukm nahi banta (`_practice` baaki sab se pehle chalta hai), jawab sirf bina tool wale Claude tak jaata hai aur wo call apni baatcheet save nahi karti,
+log me sirf "[practice]" likha jaata hai, plain Wi-Fi ya lock laptop se practice nahi chalti, aur sawaalon ki file me koi niji baat nahi. Kuch khula nahi mila.
+Skills/MCP: ponytail, `/security-review`, humanizer, Playwright (chhupa Chrome).
+Nahi jaancha: Shailesh ki apni awaaz, aur phone app (Android ka mic pehli chuppi pe ruk jaata hai).
+Kharcha: ₹0. Ek jawab ka number API ke daam me naapo to 0.007 dollar jitna, Claude account ki limit me se.
+Laptop pe karna: naya kuch nahi. Setup ke baad bolo "Hey Shani, interview practice".
+

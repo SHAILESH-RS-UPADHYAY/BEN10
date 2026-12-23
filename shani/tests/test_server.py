@@ -251,3 +251,31 @@ def test_his_money_stops_at_the_laptop(server):
     [kept] = [c for c in chores.all_chores(server.CHORES.db) if c.kind == "say" and "Rahul" in c.target]
     assert kept.target.startswith("Hisaab: ")
     chores.remove(server.CHORES.db, kept.name)
+
+
+def test_an_interview_practice_by_voice(server, monkeypatch):
+    practice = server.practice
+    card = practice.Card("rag", "What is chunking?", "easy", [("cut into pieces", ["pieces"]), ("with overlap", ["overlap"])])
+    monkeypatch.setattr(practice, "bank", lambda *a: {card.id: card})
+    monkeypatch.setattr(practice, "mark", lambda *a: ([True, False], "", "Say it so.", True))
+    monkeypatch.setattr(server.daylog, "_sync_soon", lambda data: None)
+    answer, before = "volume kam karo is what i say and then i cut it into pieces", len(server.BRAINS["full"].asked)
+
+    def stream(text, **k):
+        server.netsafe._buckets.clear()
+        *parts, done = [json.loads(x[6:]) for x in _client(server).post("/ask/stream", json={"text": text, **k}).text.split("\n\n") if x]
+        assert done["type"] == "done" and done["text"] == "".join(p["text"] for p in parts)  # the page speaks what is missing at the end
+        return [p["text"] for p in parts], done["listen"]
+    assert "Practice khatam ho chuki" in _ask(server, answer, answer=True)  # none is running: neither a command nor a question
+    (said,), listen = stream("interview practice", answer=False)
+    assert "Interviewer: What is chunking?" in said and listen
+    assert _ask(server, "volume kam karo", answer=False) == "[volume]"  # her name in between: a command
+    assert "Hisaab:" in _ask(server, "aaj maine chai pe 20 rupaye aur bus pe 40 rupaye kharch kiye")  # typed, and not about the question
+    assert "Practice khatam ho chuki" in _ask(server, answer, host="192.168.1.9", answer=True)
+    assert "sirf khule laptop pe" in _ask(server, "mera interview kamzor kahan hai", host="192.168.1.9") and "sirf khule laptop pe" in _ask(server, "interview practice", answer=False, locked=True)
+    assert "Practice khatam ho chuki" in _ask(server, answer, answer=True, locked=True)
+    (first, second), listen = stream(answer, answer=True, secs=20)
+    assert first.endswith("\n") and "2 me se 1" in second and "Aise bolo: Say it so." in second and listen
+    assert _ask(server, "bas", answer=True).startswith("Practice khatam: 1 sawaal")
+    log = server.LOG.read_text(encoding="utf-8")
+    assert "[practice]" in log and "pieces" not in log and len(server.BRAINS["full"].asked) == before
