@@ -1,5 +1,6 @@
 """Sentences about his own life that Shani handles on the laptop, at once and without the model.
 
+    "aaj 500 kharch kiya khane pe", "kitna karz baaki hai"       his money, see money.py: first, because it may go nowhere else
     "mere profile me jodo ki maine Docker ka course kiya"       kept in the vault
     "koi naya kaam mila?", "kaam 2 kholo", "kaam 2 bhej diya"    paid work, see leads.py
 
@@ -10,6 +11,7 @@ import re
 
 import hindi
 import leads
+import money
 
 PROFILE = re.compile(r"^(?:mer[aei] )?profile (?:me|mein|par|pe) (?:ye |yeh )?(?:jodo|jod do|add karo|add kar do|daal ?do|dalo|likho|likh do)\b(?: ki\b)?")
 
@@ -17,6 +19,8 @@ PROFILE = re.compile(r"^(?:mer[aei] )?profile (?:me|mein|par|pe) (?:ye |yeh )?(?
 def handle(text: str, data: pathlib.Path) -> str | None:
     """The answer when the sentence is one of these, else None."""
     said = hindi.roman(text)
+    if not PROFILE.match(said) and (reply := money.handle(text, data)):
+        return reply
     if m := PROFILE.match(said):
         import vault
 

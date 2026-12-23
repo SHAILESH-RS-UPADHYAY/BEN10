@@ -21,7 +21,7 @@ The last column is what has to be in the text, in the form `shani/hindi.py` make
 | 12 | Hey Shani, mere kitne job apply hue | kitne job/jobs apply |
 | 13 | Hey Shani, interview ke kitne mail aaye | interview kitne mail |
 | 14 | Hey Shani, aaj maine Docker volume seekha, diary me likh do | docker volume diary |
-| 15 | Hey Shani, aaj paanch sau rupaye khaane pe kharch kiye | paanch/500 khaane/khane kharch |
+| 15 | Hey Shani, aaj paanch sau rupaye khaane pe kharch kiye | paanch/500 khana kharch |
 | 16 | Hey Shani, Nifty ka haal batao | nifty haal batao |
 | 17 | Hey Shani, Google pe Python jobs in Mumbai search karo | google python jobs/job mumbai search |
 | 18 | Hey Shani, screenshot lo | screenshot lo |

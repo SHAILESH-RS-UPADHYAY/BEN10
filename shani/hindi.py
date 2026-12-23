@@ -5,7 +5,7 @@ only for matching: the brain always gets his own words. One word in, one word ou
 sentence back exactly as he said it ("youtube pe अरिजीत सिंह के गाने chalao").
 
 The words are what Chrome's hi-IN recognition really wrote for spoken commands (23 Dec 2026), plus common spellings, a few
-of them Roman ("gaane" is the same word as "gaana").
+of them Roman ("gaane" is the same word as "gaana"). "ai" and "rss" stand here so that they aren't read as "aayi" and "rs".
 """
 import re
 import unicodedata
@@ -171,7 +171,7 @@ raha रहा रहे रही
 yaad याद
 dilana दिलाना दिलाओ दिलाइए dilaana dilao
 dila दिला
-dena देना
+dena देना देनी deni
 minute मिनट मिनिट मिनटों
 second सेकंड सेकेंड
 ghante घंटे घंटा घण्टे घंटों
@@ -244,7 +244,7 @@ skill स्किल स्किल्स skills
 scroll स्क्रोल स्क्रॉल
 reply रिप्लाई रिप्लाय
 comment कमेंट कॉमेंट
-likho लिखो लिख लिखना लिखिए
+likho लिखो लिख लिखना लिखिए likh
 banao बनाओ बना बनाना बनाइए
 seekhna सीखना सीखूं सीखूँ सीखें seekhu seekhun
 kaisa कैसा कैसी कैसे
@@ -265,10 +265,12 @@ koi कोई
 kuch कुछ
 naya नया नए नये नयी नई nayi naye
 mila मिला मिले मिली mile mili
-gaya गया गए गये गयी गई
+gaya गया गए गये गयी गई gaye gayi
 liye लिए लिये
-bhej भेज भेजो भेजना
-diya दिया दिये दिए दी
+bhej भेज भेजो
+bhejna भेजना भेजने bhejne
+bheja भेजा भेजे भेजी bheje bheji
+diya दिया दिये दिए दी diye di
 jawab जवाब
 bid बिड
 nahi नहीं नही
@@ -282,6 +284,88 @@ doosra दूसरा दूसरे दूसरी dusra dusre doosre
 teesra तीसरा तीसरे तीसरी tisra teesre
 chautha चौथा चौथे चौथी
 paanchva पांचवा पाँचवा पांचवां
+kharch खर्च खर्चा खर्चे खर्चें खरच kharcha kharche kharach
+kahan कहाँ कहां kaha
+kyun क्यों क्यूँ क्यूं kyu kyon
+kab कब
+karz कर्ज़ कर्ज कर्ज़ा कर्जा कर्जे karza karj karja qarz
+udhaar उधार उधारी udhar udhari
+loan लोन
+emi ईएमआई इएमआई
+kisht किस्त किश्त किस्तें किश्तें kist kisth
+byaaj ब्याज byaz
+rupaye रुपये रुपए रुपया रूपये रूपए रुपयों रुपयो rupay rupaya rupiya rupee rupees rs
+hazaar हज़ार हजार hazar hajar hajaar thousand
+lakh लाख lac
+crore करोड़ karod
+salary सैलरी तनख्वाह तनखा tankhwah
+kiya किया किये किए kiye
+liya लिया
+chukaya चुकाया चुकाई चुकाए चुकाये चुका chukaye chukai chuka
+lautane लौटाने लौटाना लौटानी lautana lautani
+chukane चुकाने चुकाना चुकानी chukana chukani
+lautaya लौटाया लौटाए लौटाये लौटा लौटाई lautaye lauta lota
+khana खाना खाने khane
+khaya खाया खायी खाई khayi khaye
+piya पिया पिए पिये पी piye
+kharida खरीदा खरीदे खरीदी kharide kharidi khareeda
+bhara भरा भरे भरी bhare bhari
+kamaya कमाया कमाए कमाये kamaye
+laga लगे लगी lage lagi
+kata कटा कटे कटी kate kati
+dalwaya डलवाया डलाया dalaya dalwaye
+karwaya करवाया कराया karaya
+hisaab हिसाब hisab hisaab
+baaki बाकी बाक़ी baki
+bacha बचा बचे बची bache bachi
+mahine महीने महीना mahina
+hafte हफ्ते हफ़्ते हफ्ता हफ़्ता hafta
+aakhri आखिरी आख़िरी आखरी aakhiri akhri
+galat गलत ग़लत
+maine मैंने मैने
+ne ने
+petrol पेट्रोल
+kiraya किराया किराये kiraye
+bijli बिजली
+recharge रिचार्ज
+dawai दवाई दवा दवाइयां dava dawa
+kapde कपड़े kapda
+sabzi सब्ज़ी सब्जी sabji
+doodh दूध dudh
+nashta नाश्ता
+auto ऑटो
+de दे
+bhar भर
+bharna भरना भरने भरनी bharne bharni
+karne करने करनी karni
+dala डाला डाले डाली dale dali
+kat कट
+transfer ट्रांसफर ट्रान्सफर
+mangna मांगना माँगना मांगने माँगने mangne maangna maangne
+bachaya बचाया bachaye
+bachat बचत
+bill बिल
+tha था थे थी
+account अकाउंट
+bank बैंक
+ai एआई
+rss आरएसएस
+dene देने
+lene लेने
+lena लेना लेनी leni
+tak तक
+january जनवरी
+february फरवरी फ़रवरी
+march मार्च
+april अप्रैल
+may मई
+june जून
+july जुलाई
+august अगस्त
+september सितंबर सितम्बर
+october अक्टूबर अक्तूबर
+november नवंबर नवम्बर
+december दिसंबर दिसम्बर
 """
 
 NUMBERS = {"aadhe": .5, "ek": 1, "do": 2, "teen": 3, "char": 4, "chaar": 4, "paanch": 5, "panch": 5, "chhe": 6, "saat": 7, "aath": 8,

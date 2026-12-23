@@ -92,7 +92,7 @@ def test_validation(tmp_path):
             raise AssertionError(args)
         except ValueError:
             pass
-    assert chores.seed(db, now=FRI_8AM) == ["brief", "disk", "battery", "git", "downloads", "mail", "usage", "market", "proposals", "about", "leads"]
+    assert chores.seed(db, now=FRI_8AM) == ["brief", "disk", "battery", "git", "downloads", "mail", "usage", "market", "proposals", "about", "leads", "dues"]
     assert chores.seed(db, now=FRI_8AM) == []  # seeding twice adds nothing
 
 

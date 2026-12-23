@@ -111,11 +111,11 @@ def test_a_reminder_from_yesterday_is_still_said_and_an_old_alarm_is_not(tmp_pat
     monkeypatch.setattr(chores, "aloud", lambda text, sound="", times=1: spoken.append(text))
     clock = [NOW.replace(hour=21, minute=0, second=0)]
     r = chores.Runner(tmp_path, tmp_path, send=lambda t: True, clock=lambda: clock[0])
-    chores.remind(r.db, NOW.replace(hour=22, minute=0, second=0), "fees bharni hai", clock[0])
+    chores.remind(r.db, NOW.replace(hour=22, minute=0, second=0), "form bharna hai", clock[0])
     chores.remind(r.db, NOW.replace(hour=22, minute=0, second=0), "Alarm.", clock[0])
     clock[0] += datetime.timedelta(hours=16)
     r.tick()
-    assert spoken == ["Laptop band tha, ye 23 Dec 22:00 pe yaad dilana tha: fees bharni hai"]
+    assert spoken == ["Laptop band tha, ye 23 Dec 22:00 pe yaad dilana tha: form bharna hai"]
 
 
 def test_two_at_once_are_spoken_one_after_the_other(monkeypatch):

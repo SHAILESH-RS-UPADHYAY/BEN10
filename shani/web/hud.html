@@ -380,7 +380,7 @@ if (!native) speechSynthesis.onvoiceschanged = loadVoices;
 loadVoices();
 // Spoken lines wait in a queue, so a streamed reply can start talking after its first sentence.
 let talk = [], talking = false, turn = 0;   // turn changes on hush(), so a late sound file is dropped
-const PRIVATE = /\b(job|interview)[\s-]*mails?\b/i;   // same rule as speak.py: job mail is read only by a voice that lives on the laptop
+const PRIVATE = /\b(job|interview)[\s-]*mails?\b|\bhisaab:/i;   // same rule as speak.py: job mail and money are read only by a voice that lives on the laptop
 let priv = false;
 const audio = new Audio();
 const fetchLine = text => native || !token || store.get("shaniVoice") ? null   // made ahead, so there is no gap between sentences
@@ -399,11 +399,11 @@ async function speakOne({ text, sound }, next){
 }
 function browserSay(text, then, onLaptop){   // onLaptop: only a voice that doesn't send the text anywhere
   const mine = turn, next = () => { if (mine === turn) then() };   // a line that was replaced must not start the next one
-  if (native){ const p = pickVoice(); TTS.speak(p ? { text, lang: p.v.lang, voice: p.i } : { text, lang: "hi-IN" }).catch(e => { voiceFail(e?.message || "error"); return TTS.speak({ text }) }).finally(next); return; }
+  const p = onLaptop ? voices.find(x => x.v.localService && /^(hi|en-IN)/i.test(x.v.lang)) : pickVoice();
+  if (onLaptop && !p) return next();   // it is on the screen anyway
+  if (native){ TTS.speak(p ? { text, lang: p.v.lang, voice: p.i } : { text, lang: "hi-IN" }).catch(e => { voiceFail(e?.message || "error"); return onLaptop ? null : TTS.speak({ text }) }).finally(next); return; }
   const u = new SpeechSynthesisUtterance(text);
   u.lang = "hi-IN";
-  const p = onLaptop ? { v: speechSynthesis.getVoices().find(v => v.localService && /^(hi|en-IN)/i.test(v.lang)) } : pickVoice();
-  if (onLaptop && !p.v) return next();   // it is on the screen anyway
   if (p){ u.voice = p.v; u.lang = p.v.lang }
   u.onboundary = () => { kick = 1 };   // every spoken word kicks the waveform
   u.onend = next;

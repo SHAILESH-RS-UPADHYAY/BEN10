@@ -45,6 +45,7 @@ if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
 
 import notify  # noqa: E402
+from redact import redact  # noqa: E402
 
 DATA = HERE / "data"
 KINDS = ("fast", "builtin", "ask", "say")
@@ -65,6 +66,7 @@ DEFAULTS = [  # name, schedule, kind, target, notify
     ("proposals", "daily 22:30", "builtin", "proposals", "never"),
     ("about", "weekly sun 10:00", "builtin", "about", "never"),
     ("leads", "every 1h", "builtin", "leads", "alert"),
+    ("dues", "daily 10:00", "builtin", "dues", "alert"),
 ]
 
 
@@ -168,6 +170,10 @@ def add(db: pathlib.Path, name: str, schedule: str, kind: str, target: str, noti
         raise ValueError(f"builtin must be one of {sorted(BUILTINS)}")
     if not target.strip() or len(target) > 2000:
         raise ValueError("target is empty or too long")
+    if kind == "say" and not target.startswith("Hisaab: "):
+        import money
+
+        target = ("Hisaab: " if money.about(target) else "") + target  # then only the laptop's own voice says it, and the phone gets no words
     nxt = next_after(schedule, now or datetime.datetime.now())
     if nxt is None:
         raise ValueError("that time has already passed")
@@ -505,10 +511,20 @@ def check_leads(ctx: Ctx) -> tuple[str, bool]:
     return text or "Koi naya achha kaam nahi" + (f"; nahi khula: {', '.join(bad)}" if bad else ""), bool(text)
 
 
+def check_dues(ctx: Ctx, speak=None) -> tuple[str, bool]:
+    """Money to pay or to get back by tomorrow (money.py). Who and how much is only said here, by the laptop's own voice."""
+    import money
+
+    text = money.due(ctx.data, ctx.now)
+    if text and not quiet(ctx.now):
+        (speak or aloud)(text)
+    return ("Paise dene ya lene ki ek tareekh aa gayi hai. Laptop pe poochho: kitna karz baaki hai.", True) if text else ("Aaj kal me koi tareekh nahi", False)
+
+
 BUILTINS: dict[str, Callable[[Ctx], tuple[str, bool]]] = {
     "disk": check_disk, "battery": check_battery, "temp": check_temp, "downloads": check_downloads,
     "git": check_git, "brief": check_brief, "mail": check_mail, "usage": check_usage, "market": check_market, "proposals": check_proposals,
-    "about": check_about, "leads": check_leads,
+    "about": check_about, "leads": check_leads, "dues": check_dues,
 }
 
 
@@ -647,7 +663,7 @@ class Runner:
 
 def _show(ch: Chore) -> str:
     nxt = ch.next_run[:16].replace("T", " ") if ch.next_run else "-"
-    return f"{ch.name:<12} {ch.status:<7} {ch.schedule:<18} {ch.kind}:{ch.target[:40]:<42} next {nxt}  notify {ch.notify}"
+    return f"{ch.name:<12} {ch.status:<7} {ch.schedule:<18} {ch.kind}:{redact(ch.target)[:40]:<42} next {nxt}  notify {ch.notify}"
 
 
 def _cli(argv: list[str]) -> int:
@@ -674,7 +690,7 @@ def _cli(argv: list[str]) -> int:
         print(Runner(DATA, workdir).run_one(ch, scheduled=False))
     elif cmd == "history":
         for r in recent_runs(db):
-            print(r["at"], r["chore"], "ok" if r["ok"] else "FAIL", r["result"][:100])
+            print(r["at"], r["chore"], "ok" if r["ok"] else "FAIL", redact(r["result"])[:100])
     else:
         print(__doc__)
         return 1
@@ -690,8 +706,8 @@ def _mcp() -> None:
     @mcp.tool()
     def list_chores() -> list[dict]:
         """Every chore with its schedule, next run and last result."""
-        return [{"name": c.name, "schedule": c.schedule, "kind": c.kind, "target": c.target, "status": c.status,
-                 "next_run": c.next_run, "last_result": c.last_result[:300]} for c in all_chores(db)]
+        return [{"name": c.name, "schedule": c.schedule, "kind": c.kind, "target": redact(c.target), "status": c.status,
+                 "next_run": c.next_run, "last_result": redact(c.last_result[:300])} for c in all_chores(db)]
 
     @mcp.tool()
     def brief_today() -> str:

@@ -26,7 +26,7 @@ import chores, brief  # background chores and the morning brief
 import local, savings  # the laptop's own model when Claude can't answer; what that saved
 import agents  # ready-made jobs: "agent research: ..."
 import proposals  # last night's suggestions: "sujhaav 2 karo"
-import life  # sentences about his own life, kept on the laptop
+import life, money  # sentences about his own life, kept on the laptop; his money, which nobody else sees
 import speak, voice  # the natural Hindi voice, for the HUD; the listener that hears "Hey Shani"
 import netsafe, traces  # rate limit per client; how each request went
 
@@ -164,6 +164,8 @@ def _brain(q: "Ask", request: Request) -> tuple[str, Brain]:
 
 
 def _log(mode: str, host: str, text: str, reply: str) -> None:
+    if reply.startswith("Hisaab:"):  # his money is not written down twice
+        text = reply = "[hisaab]"
     with LOG.open("a", encoding="utf-8") as f:
         f.write(f"{datetime.datetime.now():%F %T} | {mode} {host} | {redact(text)!r} -> {redact(reply[:300])!r}\n")
 
@@ -180,8 +182,9 @@ HARMLESS = ("volume", "media", "brightness", "tell")  # with an alarm, a reminde
 def _fast(q: "Ask", request: Request) -> str | None:
     """Volume, apps, folders, settings, media, lock, "brief sunao": done at once without the model, only from laptop/Tailscale.
     Never None for q.locked, so nothing said to a locked laptop gets any further."""
-    if not trusted(request):
-        return None
+    if not trusted(request):  # what is about his money must not go on to Claude from there either
+        return "Hisaab: paise ki baat sirf laptop ya Tailscale se. Is Wi-Fi se nahi." if money.handle(q.text, None) else None
+    q.locked = q.locked or here(request) and voice.locked()  # the HUD may still be listening behind the lock screen
     if not q.locked and BRIEF_ASK.search(hindi.roman(q.text)):
         reply = brief.today(DATA, pathlib.Path(WORKDIR))
         savings.record(DATA, "fast")
@@ -194,9 +197,9 @@ def _fast(q: "Ask", request: Request) -> str | None:
         return "Theek hai, ab nahi sunungi. Wapas chalu karna ho to HUD me likho: sunna chalu karo." if m["off"] else "Theek hai, ab Hey Shani bolo."
     now = datetime.datetime.now()
     if hit := remind.parse(q.text, now):
-        chores.remind(CHORES.db, *hit)
+        private = "Hisaab: " if chores.remind(CHORES.db, *hit).target.startswith("Hisaab: ") else ""
         savings.record(DATA, "fast")
-        reply = f"Theek hai, {remind.when_said(hit[0], now)} " + (f"yaad dila dungi: {hit[1]}" if not hit[1].endswith(".") else "bata dungi.")
+        reply = f"{private}Theek hai, {remind.when_said(hit[0], now)} " + (f"yaad dila dungi: {hit[1]}" if not hit[1].endswith(".") else "bata dungi.")
         _log("full", request.client.host, q.text, reply)
         return reply
     if not q.locked and (reply := life.handle(q.text, DATA)):
@@ -255,7 +258,7 @@ def ask(q: Ask, request: Request, x_token: str = Header(None)):
     t0 = time.monotonic()
     if (reply := _fast(q, request)) is not None:
         traces.record(DATA, "fast", (time.monotonic() - t0) * 1000)
-        return {"reply": reply, "mode": "full"}
+        return {"reply": reply, "mode": "full" if trusted(request) else "limited"}
     if (reply := _asked_local(q, request)) is not None:
         return {"reply": reply, "mode": "local"}
     mode, b = _brain(q, request)
@@ -286,7 +289,7 @@ def ask_stream(q: Ask, request: Request, x_token: str = Header(None)):
         mode_now = "local"
     if fast is not None:
         traces.record(DATA, "fast" if mode_now == "full" else "local", (time.monotonic() - t0) * 1000)
-        one = json.dumps({"type": "done", "text": fast, "cost": 0, "error": None, "mode": mode_now}, ensure_ascii=False)
+        one = json.dumps({"type": "done", "text": fast, "cost": 0, "error": None, "mode": mode_now if trusted(request) else "limited"}, ensure_ascii=False)
         return StreamingResponse(iter([f"data: {one}\n\n"]), media_type="text/event-stream")
     mode, b = _brain(q, request)
     if b.busy:
@@ -366,8 +369,8 @@ class NewChore(BaseModel):
 
 
 @app.get("/chores")
-def chores_list(x_token: str = Header(None)):
-    auth(x_token)
+def chores_list(request: Request, x_token: str = Header(None)):
+    owner(request, x_token)  # reminders are his own words
     return {"chores": [c.__dict__ for c in chores.all_chores(CHORES.db)], "runs": chores.recent_runs(CHORES.db, 30)}
 
 

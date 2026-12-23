@@ -49,6 +49,7 @@ def server(tmp_path_factory):
         m.setattr(system, "run", lambda a, workdir="": f"[{a.kind}]")
         m.setattr(server.brief, "today", lambda *a: "[brief]")
         m.setattr(server.links, "chart", lambda *a: [{"regularMarketPrice": 1.0}])  # no network
+        m.setattr(server.voice, "locked", lambda: False)  # the laptop that runs the tests may be locked
         yield server
     sys.modules.pop("server", None)
 
@@ -109,3 +110,23 @@ def test_ears_and_voices(server, monkeypatch):
         assert c.get("/voice?hush=1").json()["spoke"] == 0 and chores._hush.is_set()
     finally:
         chores._ringing.clear()
+
+
+def test_the_page_behind_a_lock_screen_tells_nothing(server, monkeypatch):
+    monkeypatch.setattr(server.voice, "locked", lambda: True)
+    assert "lock" in _ask(server, "kitna karz baaki hai") and "lock" not in _ask(server, "kitna karz baaki hai", host="100.100.1.1")  # his phone still may
+
+
+def test_his_money_stops_at_the_laptop(server):
+    asked = [len(b.asked) for b in server.BRAINS.values()]
+    assert "Rahul ko 5,000 rupaye dene hain" in _ask(server, "Rahul se 5000 udhaar liya")
+    assert _ask(server, "20 minute baad yaad dilana ki Rahul ko 500 dene hain").startswith("Hisaab: Theek hai")
+    assert "sirf laptop" in _ask(server, "aaj 500 kharch kiya", host="192.168.1.9") and "sirf laptop" in _ask(server, "Amit ne 500 diye", host="192.168.1.9")
+    assert _client(server, "192.168.1.9").get("/chores").status_code == 403 and _client(server).get("/chores").status_code == 200
+    assert "lock" in _ask(server, "kitna karz baaki hai", locked=True)
+    log = (server.DATA / "audit.log").read_text(encoding="utf-8")
+    assert "Rahul" not in log and "5000" not in log and "[hisaab]" in log
+    assert [len(b.asked) for b in server.BRAINS.values()] == asked  # Claude heard none of it
+    [kept] = [c for c in chores.all_chores(server.CHORES.db) if c.kind == "say" and "Rahul" in c.target]
+    assert kept.target.startswith("Hisaab: ")
+    chores.remove(server.CHORES.db, kept.name)

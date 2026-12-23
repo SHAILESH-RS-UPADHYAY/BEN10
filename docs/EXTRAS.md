@@ -107,3 +107,31 @@ din bhar purana context har sawaal pe tokens khata hai. Yaad rakhne wali cheezei
 - Calendar ka iCal link aur news feeds tabhi khulte hain jab wo public internet pe hon; laptop, ghar ke network ya Tailscale ke
   andar ka address mana (SSRF), aur iCal pe redirect follow nahi.
 - `GET /traces`: aaj kitne sawaal fast, brain (full/limited) ya offline se, median aur p90 time, kharcha aur fail.
+
+## Paisa aur karz (`shani/money.py`)
+
+Bolo ya likho, Shani laptop pe hi jod leti hai, Claude ke bina:
+
+| Kya | Aise bolo |
+|---|---|
+| Kharcha | "aaj 500 kharch kiya khane pe", "petrol me 800 lage", "chai 20", "kiraya 12000 diya", "Rahul ko 500 bhej diye", "petrol 500, chai 20 aur 100 auto me" |
+| Aaya | "salary aayi 45000", "client se 10000 mile" |
+| Udhaar liya, wapas kiya | "Rahul se 5000 udhaar liya", "Rahul ko 2000 wapas kiya", "Rahul ka udhaar chuka diya" |
+| Udhaar diya, wapas mila | "Amit ko 1000 udhaar diya", "Amit ne 500 wapas kiye" |
+| Loan aur EMI | "HDFC ka 80000 ka loan hai 14 percent pe, EMI 4500 har mahine 5 tarikh ko", phir har mahine "HDFC ki EMI bhar di" |
+| Tareekh | "kal Rahul ko 500 dene hain", "Amit ka paisa 30 december tak lena hai", "kal subah 10 baje yaad dilana ki kiraya dena hai" |
+| Poochho | "aaj kitna kharch hua", "is mahine ka hisaab", "is mahine khane pe kitna kharch hua", "november me kitna kharch hua", "kitna karz baaki hai", "Rahul ka kitna baaki hai" |
+| Karz ka plan | "karz kaise chukau, mahine ke 8000 de sakta hu" |
+| Galti | "hisaab me se aakhri hatao" (aakhri vaakya me jo likha tha wo sab hatega) |
+
+- Is mahine ka hisaab pichhle mahine ki isi tareekh tak se milata hai, isliye mahine ke beech me bhi kaam ka hai.
+- Karz ka plan do raaste saath dikhata hai: zyada byaaj wala pehle, aur chhota karz pehle. Kitne mahine, kitna byaaj, kis order me khatam. Pehle wale me byaaj kam
+  lagta hai, doosre me jaldi jaldi karz khatam hote dikhte hain. Kaun sa lena hai wo tum chuno.
+- Subah 10 baje dekhti hai ki aaj ya kal kisi ko dena ya kisi se lena hai kya. Naam aur rakam sirf laptop bolta hai, phone pe bas itna aata hai ki tareekh aa gayi.
+- Tumhara din subah 4 baje badalta hai, Shiori jaisa. Raat 2 baje ka kharcha pichhle din me jaata hai.
+- Samajh na aaye to likhti nahi, poochhti hai. Har entry ke baad bolti hai kya likha. "Meri salary 45000 hai" jaisi baat bhi yahin ruk jaati hai, Claude tak nahi jaati.
+- Paise wali yaad phone pe bina naam aur rakam ke aati hai, poori baat laptop bolta hai.
+
+Kahan rehta hai: `shani/data/hisaab.db`, sirf is laptop pe. Claude ke paas iska koi tool nahi, guard is file ko kholne nahi deta, request log aur Telegram me ye line kat jaati
+hai, aur padhti sirf Windows ki apni awaaz hai. HUD ka mic Chrome ka hai, uski awaaz Google ko jaati hai, isliye paise ki baat likho ya "Hey Shani" ke baad bolo. Laptop kharab hua
+to ye file bhi gayi, backup abhi nahi hai. Claude se paise pe salah leni ho to aage laga do "claude se poocho", tab wo vaakya Claude ko jayega.

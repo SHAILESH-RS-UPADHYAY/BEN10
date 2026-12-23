@@ -8,6 +8,7 @@ never   refused, nobody can approve it (payments, trade orders, switching off se
 A session that has read outside text (tainted) gets yellow raised to red. Rules match on the tool name and on the
 command, path or URL inside the call. Claude Code's own permission checks still run after this.
 """
+import json
 import os
 import re
 from dataclasses import dataclass
@@ -37,6 +38,11 @@ NEVER_CMD = _rx(
     r"keyring\.get_password", r"config\.py\W+token\b", r"-m\s+(shani\.)?config\W+token\b", r"\bshani_token\b", r"credential\s*manager.*(dump|export)", r"mimikatz", r"lsass",
     r"upi://", r"api\.kite\.trade/orders", r"/orders/(regular|amo|co|iceberg)",
 )
+# money.py: read by his own voice and hands only, never by a model. Its file and the reminders by name, by a wildcard or with their whole folder, and
+# the code that opens them. A shell can spell a name in many ways: this stops the plain ones (README > Security says so).
+HIS_FILE = re.compile(r"\b(hisaab|chores)(\.db|\*|\?\w)|\bshani[\\/]+data\b(?![\\/]+[\w.-])|[*?]\.db\b", re.I)
+HIS_CODE = re.compile(r"\b(import|from)\b[^\n;|&]*\b(money|life)\b|-m\s+(shani\.)?(money|life)\b", re.I)
+WRITTEN = ("content", "old_string", "new_string", "edits", "new_source")  # what goes into a file: it may speak of the folder, but no script may name the file
 NEVER_TOOL = _rx(r"(place|modify|cancel)_(order|gtt)", r"delete_gtt", r"(^|_)pay(ment)?($|_)", r"checkout",
                  r"__(send_money|transfer|upi)")
 PAY_URL = _rx(r"upi://", r"\bcheckout\b", r"razorpay\.com", r"paytm\.com/(pay|payment)", r"phonepe\.com", r"/payment(s)?\b",
@@ -119,6 +125,9 @@ def _classify(tool: str, ti: dict, workdir: str) -> Verdict:
     short = tool.split("__")[-1] if tool.startswith("mcp__") else tool
     if NEVER_TOOL.search(short):
         return Verdict(NEVER, "payments and trade orders are never allowed")
+    given, written = [json.dumps({k: v for k, v in ti.items() if (k in WRITTEN) == w}, ensure_ascii=False, default=str) for w in (False, True)]
+    if HIS_FILE.search(given) or "hisaab.db" in written.lower() or HIS_CODE.search(str(ti.get("command") or ti.get("cmd") or ti.get("script") or ti.get("code") or "")):
+        return Verdict(NEVER, "his money stays on the laptop")
 
     url = str(ti.get("url") or ti.get("href") or "")
     if url and PAY_URL.search(url):

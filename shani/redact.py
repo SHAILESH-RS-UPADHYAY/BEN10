@@ -1,4 +1,4 @@
-"""Hide keys, tokens and card-like numbers before text is logged or shown.
+"""Hide keys, tokens, card-like numbers and his money before text is logged, sent to the phone or shown to Claude.
 
 Adapted from OpenJarvis (security/credential_stripper.py and the secret patterns in security/taint.py),
 Copyright the OpenJarvis authors, Apache-2.0. Changed for Shani: more key formats (Anthropic, Google,
@@ -22,6 +22,7 @@ _PATTERNS = [
     ("bearer", r"(?i)bearer\s+[A-Za-z0-9_\-.=]{20,}"),
     ("secret", r"(?i)\b(?:password|passwd|secret|token|api[_-]?key)\s*[=:]\s*['\"]?[^\s'\"]{8,}"),
     ("card", r"\b(?:\d[ -]?){13,19}\b"),
+    ("money", r"(?i)\bhisaab: .*"),  # money.py starts every line with it, so his money is in no log, no phone message and no tool of Claude's
 ]
 _COMPILED = [(label, re.compile(rx)) for label, rx in _PATTERNS]
 

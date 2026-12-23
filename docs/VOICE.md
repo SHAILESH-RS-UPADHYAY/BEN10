@@ -140,7 +140,7 @@ Baaki raaste jo dekhe (23 Dec 2026, unke apne page se):
 | IndicF5 (laptop pe) | free, par jisne aazmaya usne 6 GB GPU bataya; yahan 4 GB hai |
 | Kokoro (laptop pe) | free aur chhota, par apni Hindi voices ko khud C grade deta hai |
 
-Job mail ki baat Microsoft ko nahi jati: wo line Windows ki apni voice padhti hai.
+Job mail aur paise ki baat Microsoft ko nahi jati: wo line Windows ki apni voice padhti hai.
 
 Kisi asli insaan ki awaaz ki copy tabhi banegi jab usne khud haan kaha ho aur clip isi kaam ke liye record kiya ho.
 

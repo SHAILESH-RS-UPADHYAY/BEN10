@@ -2,7 +2,7 @@
 
 Ye file batati hai ki Shani pe kya kaam ho chuka hai, kis commit me, aur aage kya karna hai. Kaam Claude Duet (claude.ai) me shuru hua. Agar laptop pe Claude Code se aage badhana ho, use pehle ye file, phir `CLAUDE.md` aur `docs/SHANI_PLAN.md` padhwao, aur bolo "Phase N se aage badho".
 
-**Abhi kahan:** Saare 11 phase (0 se 10), 7 extras aur Round 2 ho gaye. 21 Dec: setup check ban gaya (`python shani/doctor.py`). 23 Dec: HUD aur laptop dono Swara ki Hindi awaaz me bolte hain, RADAR ka raasta theek ho gaya, Hindi me bole hue commands turant chalte hain, reminder/alarm aa gaye, aur "Hey Shani" laptop on hote hi khud sunti hai (server ek baar restart karne ke baad). Har ghante freelance kaam dhoondhti hai aur hafte me ek baar aas paas ke business jinki website kharab hai. Laptop pe 12 cheezein baaki hain, Shailesh ke saath ek ek command se ho rahi hain (neeche "Setup check"). Ab Life OS. Look baad me.
+**Abhi kahan:** Saare 11 phase (0 se 10), 7 extras aur Round 2 ho gaye. 21 Dec: setup check ban gaya (`python shani/doctor.py`). 23 Dec: HUD aur laptop dono Swara ki Hindi awaaz me bolte hain, RADAR ka raasta theek ho gaya, Hindi me bole hue commands turant chalte hain, reminder/alarm aa gaye, aur "Hey Shani" laptop on hote hi khud sunti hai (server ek baar restart karne ke baad). Har ghante freelance kaam dhoondhti hai aur hafte me ek baar aas paas ke business jinki website kharab hai. Kharcha, udhaar aur EMI laptop pe hi yaad rakhti hai. Laptop pe 12 cheezein baaki hain, Shailesh ke saath ek ek command se ho rahi hain (neeche "Setup check"). Ab Life OS. Look baad me.
 
 ## Shailesh ke niyam (har phase me)
 
@@ -32,7 +32,7 @@ Ye file batati hai ki Shani pe kya kaam ho chuka hai, kis commit me, aur aage ky
 | 10 | Trading (analysis, signals, alerts) | ho gaya | de6f406 |
 | Setup | Setup check (doctor) aur laptop ka baaki setup | doctor ho gaya, laptop ke kadam chal rahe hain | neeche log me |
 | Awaaz 2 | "Hey Shani" wake word, false-wake aur Hinglish check | ho gaya, Shailesh ki awaaz se test baaki | 76b60cd, 38c893c |
-| Life OS | saved library, jobs, profile, paisa, SHIORI day log, ek dashboard | profile aur client dhoondhna ho gaya, baaki chal raha hai | 61b61b2 |
+| Life OS | saved library, jobs, profile, paisa, SHIORI day log, ek dashboard | profile, client dhoondhna aur paisa ho gaya, baaki chal raha hai | 61b61b2, b974f5f |
 
 ## Log
 
@@ -562,4 +562,38 @@ Jaancha:
 
 Skills/MCP: WebSearch, ponytail, humanizer. Naya kuch install nahi kiya.
 Nahi jaancha: asli client kya jawab deta hai.
+Kharcha: ₹0. Laptop pe karna: server restart, bas.
+
+### Paisa aur karz (23 Dec 2026)
+
+Life OS ka hissa D. "Aaj 500 kharch kiya khane pe", "Rahul se 5000 udhaar liya", "HDFC ki EMI bhar di" bolo, Shani jod leti hai. "Is mahine ka hisaab",
+"kitna karz baaki hai" aur "karz kaise chukau, mahine ke 8000 de sakta hu" ka jawab turant. Poori list `docs/EXTRAS.md` me.
+
+- Sab kuch `shani/data/hisaab.db` me, sirf laptop pe. Claude ke paas koi tool nahi, guard file kholne nahi deta (NEVER), request log aur Telegram me ye line kat jaati
+  hai, padhti sirf Windows ki apni awaaz hai. Plain Wi-Fi se poocho to mana kar deti hai aur Claude tak bhi nahi bhejti.
+- Karz ke dono raaste saath: zyada byaaj pehle, aur chhota karz pehle. Mahine, byaaj aur order ke saath.
+- Roz subah 10 baje: aaj ya kal kisi ko dena hai to laptop bolta hai. Phone pe naam aur rakam nahi jaati.
+- "Rahul" aur "राहुल" ek hi insaan, "Amit" aur "Sumit" do. Do Rahul hon to poochhti hai kaun sa.
+- "server se 500 aaya", "timeout me 500 laga diya", "10 roti khayi" jaisi baatein paisa nahi maani jaati. Tests, docs aur agents ke 4,258 vaakyon pe chala ke dekha to
+  paanch galat pakde: "petrol 105 ka ho gaya", "server se 500 aaya", thagi wali mail ki do line ("pay registration fee Rs 999") aur ek project ka rate. Paanchon theek kiye.
+- SHIORI ka parser (TypeScript) padha aur uski categories li. Wo khud "aaj 500 kharch kiya" ko note bana deta hai, isliye Shani apna karti hai.
+
+"Hey Shani" ka ek ghante wala naap bhi ho gaya: asli mic pe raat 4:51 se 5:51, 0 baar galat jaagi, 0 baar shak. Kamra shaant tha, isliye din me TV aur baatcheet ke beech
+ek baar aur chalana hai.
+
+Raaste me ek purani galti mili: "AI" ko Shani "aayi" samajhti thi aur "RSS" ko "rupaye". Dono theek.
+
+`/security-review` ne chhe chhed nikale, sab band kiye:
+- "Yaad dilana Rahul ko 5000 bhejna hai" Telegram, log aur Microsoft ki awaaz tak saaf jaata tha. Ab paise wali har yaad pe nishaan jahan save hoti hai wahin lagta hai.
+- Paise ki 68 roz ki baatein ("kiraya 12000 diya", "Rahul ko 5000 bhej diye", "meri salary 45000 hai") samajh na aane pe Claude ko chali jaati thi. Ab likhi jaati
+  hain ya laptop pe hi ruk jaati hain. Bache 5 sawaal "Rahul ka hisaab" jaise hain, jab Rahul ka kuch likha hi na ho.
+- `/chores` ki list plain Wi-Fi se khul jaati thi. Ab sirf laptop ya Tailscale se.
+- "Hey Shani" ke baad ki baat `voice.log` me likhi jaati thi. Ab sirf kitne shabd the.
+- Guard `*.db`, poore folder ki copy aur `paths` wali call ko nahi pakadta tha. Ab pakadta hai. Naam chhupa ke likhi script phir bhi nikal sakti hai, README me likha hai.
+- Phone app private line ko Google ki online awaaz se padh sakta tha. Ab phone ki apni awaaz se, nahi to chup.
+- Saath me: laptop lock ho aur HUD khula reh gaya ho to ab wo bhi kuch nahi batata.
+
+Test: `test_money.py` naya, aur server, redteam, chores me bhi. Kul 423 pass, ruff saaf.
+Skills/MCP: ponytail, humanizer, `/security-review` (poore diff pe).
+Nahi jaancha: uski asli awaaz me rakam bolna, aur 10 baje wali yaad asli speaker pe. Hisaab ka backup abhi nahi hai.
 Kharcha: ₹0. Laptop pe karna: server restart, bas.

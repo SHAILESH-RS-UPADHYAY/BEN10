@@ -562,6 +562,8 @@ def locked() -> bool:
     """Is the Windows session locked? (WTSSessionInfoEx: SessionFlags 0 means locked.)"""
     import ctypes
 
+    if not hasattr(ctypes, "windll"):
+        return False
     buf, n = ctypes.c_void_p(), ctypes.c_ulong()
     wts = ctypes.windll.wtsapi32
     if not wts.WTSQuerySessionInformationW(None, -1, 25, ctypes.byref(buf), ctypes.byref(n)):
@@ -593,7 +595,7 @@ def listen(tell: Callable[[str], None] = print, child: bool = False) -> None:
     mouth = Mouth(sd, hold=lambda: loop.turn is not None)
 
     def answer(text: str) -> bool:
-        tell(f"suna: {text}")
+        tell("suna: " + (f"{len(text.split())} shabd" if child else text))  # what he says is not kept in voice.log
         if STOP.match(hindi.roman(text)):
             _call(client, "/stop", {})
             return False
