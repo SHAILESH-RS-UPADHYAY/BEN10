@@ -46,6 +46,7 @@ Four things, in this order:
 | Personal vault | "yaad rakhna ..." keeps your own facts in a searchable vault on the laptop (FTS5; encrypted with SQLCipher when installed). |
 | Your work | She has read your resume, your portfolio and your public GitHub, one fact at a time with its source, and reads them again every Sunday. Phone, mail and city are left out. "Mere profile me jodo ki ..." adds a line at once (`shani/about.py`). |
 | Your money | "Aaj 500 kharch kiya khane pe", "Rahul se 5000 udhaar liya", "HDFC ki EMI bhar di", then "is mahine ka hisaab", "kitna karz baaki hai" or "karz kaise chukau, mahine ke 8000 de sakta hu", which puts the dearest debt first and the smallest debt first side by side, with months and interest. It is worked out on the laptop without the model and stays there. Type it or say it after "Hey Shani": the browser's microphone goes through Google (`shani/money.py`). |
+| Your day | "Gym gaya", "do ghante coding ki", "Razorpay aur Zoho me apply kiya", "aaj seekha ki RAG kya hota hai", "Rahul se mila" or "diary me likho ..." is written down at once, without the model. "Aaj maine kya kiya", "is hafte kya seekha", "is mahine kitni baar gym gaya" and "Razorpay me kab apply kiya tha" read it back, with your commits of the day, and at 21:45 she says the day in one paragraph. It lives on the laptop and goes to your own Shiori, on the right page, once you are signed in there (`shani/daylog.py`). |
 | Paid work | Once an hour she reads fresh freelance and contract posts from five public sources, scores them against your own work and pings you when one is good, because the first few answers have the best chance. "Koi naya kaam mila?", then "kaam 2 kholo", "kaam 2 ka proposal likho", "kaam 2 bhej diya". "Clients kya maang rahe hain?" counts the tools they name and says which ones your resume doesn't show. She never bids and never writes to a client (`shani/leads.py`). |
 | Clients nearby | Once a week she opens the home page of private businesses around you (names from OpenStreetMap) and keeps the ones with a problem a visitor would notice: the domain is gone, an error, a "not secure" warning, not made for phones, gambling links on a hacked page. "Aas paas ke client dhoondho", then "kaam 1 ka proposal likho" or "kaam 1 ka demo banao" for a sample page to show them (`shani/nearby.py`). |
 | Claude usage | Each account (several Pro, one company) in its own config folder: 5-hour and weekly limit used, reset times and tokens per day, from Claude Code's status line and local transcripts. A ping when one personal account is nearly full, naming one with room; it never switches accounts. See [docs/USAGE.md](docs/USAGE.md). |
@@ -175,7 +176,7 @@ python shani/guard/approvals.py set-pin
   the time and reminders by voice and nothing else. She can't tell yet whose voice it is.
 - What you spend, earn and owe is in one file, `shani/data/hisaab.db`. The guard refuses calls that name it, no tool reads
   it, and such lines are cut out of logs and Telegram messages. Only the laptop's own voice reads them out. A reminder
-  about money is treated the same way. The guard goes by the name of the file, and a shell can hide a name, so it stops
+  about money and what you did today (`shani/data/day.db`) are treated the same way; the diary also goes to your own Shiori. The guard goes by the name of the file, and a shell can hide a name, so it stops
   mistakes and simple tricks but not a program written to get around it.
 - Never expose the server with `tailscale funnel` or any public tunnel.
 - Secrets live in Windows Credential Manager (`shani/config.py`) or in each project's own `.env.local`, never in this
@@ -204,6 +205,7 @@ BEN10/
 │   ├── about.py         resume, portfolio and GitHub read into the vault
 │   ├── life.py          sentences about your own life, handled on the laptop without the model
 │   ├── money.py         what you spend, earn and owe; laptop only
+│   ├── daylog.py        what you did today, on the laptop and in Shiori
 │   ├── leads.py         freelance and contract posts, scored against your work
 │   ├── nearby.py        businesses around you whose website is broken
 │   ├── usage.py         Claude limits and tokens per account; also the status line command

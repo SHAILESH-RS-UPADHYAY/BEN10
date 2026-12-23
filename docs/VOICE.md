@@ -101,6 +101,7 @@ Ye Claude tak jaate hi nahi, isliye turant hote hain aur token nahi lagta. Hindi
 | "स्क्रीनशॉट लो", "desktop dikhao", "लैपटॉप लॉक करो" | wahi |
 | "कितने बजे हैं", "aaj kya date hai", "battery kitni hai" | turant jawab |
 | "10 मिनट बाद याद दिलाना कि चाय देखनी है", "kal subah 9 baje yaad dilana ...", "20 minute ka timer" | time pe bol ke batati hai, Telegram pe bhi. Raat me bhi, kyunki waqt tumne chuna hai |
+| "आज जिम गया", "Razorpay me apply kiya", "aaj maine kya kiya" | din ki diary me likhti ya padh ke sunati hai, baaki tareeke `docs/EXTRAS.md` me |
 | "सुबह 7 बजे का अलार्म लगाओ" | ghanti ke saath 45 second tak bolti hai. "stop" ya "alarm band karo" se chup |
 
 Vaakya me kuch aur bhi ho ("GitHub ke issues dikhao", "mere tasks dikhao") to wo dimaag ko jaata hai. "Roz 8 baje", "somvaar ko" aur

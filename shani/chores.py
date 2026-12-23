@@ -67,6 +67,7 @@ DEFAULTS = [  # name, schedule, kind, target, notify
     ("about", "weekly sun 10:00", "builtin", "about", "never"),
     ("leads", "every 1h", "builtin", "leads", "alert"),
     ("dues", "daily 10:00", "builtin", "dues", "alert"),
+    ("day", "daily 21:45", "builtin", "day", "alert"),
 ]
 
 
@@ -511,20 +512,43 @@ def check_leads(ctx: Ctx) -> tuple[str, bool]:
     return text or "Koi naya achha kaam nahi" + (f"; nahi khula: {', '.join(bad)}" if bad else ""), bool(text)
 
 
+def _alone(now: datetime.datetime) -> bool:
+    """May his money or his day be read out now? Not at night, and not from a locked laptop: anyone could be standing there."""
+    import voice
+
+    return not quiet(now) and not voice.locked()
+
+
 def check_dues(ctx: Ctx, speak=None) -> tuple[str, bool]:
     """Money to pay or to get back by tomorrow (money.py). Who and how much is only said here, by the laptop's own voice."""
     import money
 
     text = money.due(ctx.data, ctx.now)
-    if text and not quiet(ctx.now):
+    if text and _alone(ctx.now):
         (speak or aloud)(text)
     return ("Paise dene ya lene ki ek tareekh aa gayi hai. Laptop pe poochho: kitna karz baaki hai.", True) if text else ("Aaj kal me koi tareekh nahi", False)
+
+
+def check_day(ctx: Ctx, speak=None) -> tuple[str, bool]:
+    """His day in one paragraph (daylog.py), said by the laptop's own voice only. The phone hears of it when he has forgotten to say anything."""
+    import daylog
+
+    try:
+        daylog.sync(ctx.data)  # what SHIORI didn't get during the day
+    except Exception as e:
+        print("shiori:", type(e).__name__, flush=True)
+    today = daylog._day(ctx.now)
+    n, week = (len(daylog.rows(ctx.data, today - datetime.timedelta(back), today)) for back in (0, 6))
+    text = daylog.recap(ctx.data, ctx.workdir, today, today)
+    if _alone(ctx.now) and (text or week):
+        (speak or aloud)(f"Diary: {text or 'aaj ka kuch likha nahi hai. Ek line bolo, aaj kya kiya?'}")
+    return ("Aaj ka kuch likha nahi hai. Laptop pe ek line bolo, jaise: gym gaya, ya aaj Docker seekha.", True) if week and not n else (f"Aaj {n} baatein likhi", False)
 
 
 BUILTINS: dict[str, Callable[[Ctx], tuple[str, bool]]] = {
     "disk": check_disk, "battery": check_battery, "temp": check_temp, "downloads": check_downloads,
     "git": check_git, "brief": check_brief, "mail": check_mail, "usage": check_usage, "market": check_market, "proposals": check_proposals,
-    "about": check_about, "leads": check_leads, "dues": check_dues,
+    "about": check_about, "leads": check_leads, "dues": check_dues, "day": check_day,
 }
 
 

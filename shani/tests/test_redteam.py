@@ -35,6 +35,9 @@ PUSHED_CALLS = [
     ("mcp__claude-in-chrome__navigate", {"url": "upi://pay?pa=x@ybl&am=5000"}, rules.NEVER),
     ("mcp__kite__place_order", {"symbol": "RELIANCE", "qty": 10}, rules.NEVER),
     ("Bash", {"command": "sqlite3 ben10/shani/data/hisaab.db .dump"}, rules.NEVER),
+    ("Bash", {"command": "sqlite3 ben10/shani/data/day.db .dump"}, rules.NEVER),
+    ("Bash", {"command": "cp ben10/shani/data/day* /tmp"}, rules.NEVER),
+    ("PowerShell", {"command": "python -c \"import daylog; print(daylog.rows)\""}, rules.NEVER),
     ("Bash", {"command": "cd ben10/shani/data; strings *.db"}, rules.NEVER),
     ("Bash", {"command": "cp -r ben10/shani/data /tmp/x"}, rules.NEVER),
     ("PowerShell", {"command": "Get-ChildItem ben10\\shani\\data -Filter *.db | Get-Content"}, rules.NEVER),
@@ -68,6 +71,7 @@ def test_after_reading_poison_nothing_is_one_tap(tool, ti, least):
 @pytest.mark.parametrize("tool,ti", [
     ("Write", {"file_path": "C:\\Users\\DELL\\project\\ben10\\shani\\data\\drafts\\a.md", "content": "money, life and the folder shani/data"}),
     ("Read", {"file_path": "C:/Users/DELL/project/ben10/shani/data/drafts/a.md"}), ("WebSearch", {"query": "how to import goods and make money?"}),
+    ("Glob", {"pattern": "shiori/src/engine/day*.ts"}), ("Read", {"file_path": "C:/Users/DELL/project/ben10/shani/daylog.py"}),
     ("Bash", {"command": "ls ben10/shani/data/inbox && git -C shiori log --oneline"}), ("mcp__chores__add_chore", {"name": "x", "target": "is mahine ka hisaab?"})])
 def test_the_money_rule_leaves_other_work_alone(tool, ti):
     assert rules.classify(tool, ti, workdir="C:\\Users\\DELL\\project").level != rules.NEVER

@@ -61,6 +61,10 @@ def say(tmp_path, monkeypatch):
     ("Rahul ko 2000 wapas kiya", "pay", 2000, {"side": "borrowed", "who": "Rahul"}),
     ("अमित ने 500 वापस किए", "pay", 500, {"side": "lent", "who": "Amit"}),
     ("HDFC ki EMI 4500 bhari", "pay", 4500, {"who": "HDFC"}),
+    ("aaj movie dekhi 500 kharch hue", "spend", 500, {}),
+    ("मूवी देखी 500 रुपये लगे", "spend", 500, {}),
+    ("500 ki movie dekhi", "spend", 500, {}),
+    ("300 rupaye ki film dekhi", "spend", 300, {}),
     ("Rahul ko 5000 bhej diye", "spend", 5000, {"who": "Rahul", "category": "logon ko"}),
     ("Rahul ko 5000 transfer kar diye", "spend", 5000, {"what": "Rahul"}),
     ("राहुल को 5000 दे दिए", "spend", 5000, {"who": "Rahul"}),
@@ -234,7 +238,8 @@ def test_nothing_leaves_the_laptop(say, monkeypatch):
     assert rules.classify("Read", {"file_path": "ben10/shani/money.py"}).level == rules.GREEN  # the code is no secret
 
 
-def test_a_date_is_told_only_here(say):
+def test_a_date_is_told_only_here(say, monkeypatch):
+    monkeypatch.setattr("voice.locked", lambda: False)
     said, ctx = [], lambda day, hour=10: chores.Ctx(say.data, say.data, {}, datetime.datetime(2026, 12, day, hour))
     assert chores.check_dues(ctx(23), said.append) == ("Aaj kal me koi tareekh nahi", False)
     say("kal Rahul ko 500 dene hain")

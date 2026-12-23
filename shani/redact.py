@@ -22,6 +22,7 @@ _PATTERNS = [
     ("bearer", r"(?i)bearer\s+[A-Za-z0-9_\-.=]{20,}"),
     ("secret", r"(?i)\b(?:password|passwd|secret|token|api[_-]?key)\s*[=:]\s*['\"]?[^\s'\"]{8,}"),
     ("card", r"\b(?:\d[ -]?){13,19}\b"),
+    ("diary", r"(?i)\bdiary: .*"),  # the same for his day (daylog.py)
     ("money", r"(?i)\bhisaab: .*"),  # money.py starts every line with it, so his money is in no log, no phone message and no tool of Claude's
 ]
 _COMPILED = [(label, re.compile(rx)) for label, rx in _PATTERNS]

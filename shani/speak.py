@@ -12,8 +12,8 @@ import sys
 
 # Swara reads Roman Hinglish as clearly as Devanagari; the en-US multilingual voices don't (docs/VOICE.md has the test).
 VOICE = os.environ.get("SHANI_VOICE", "hi-IN-SwaraNeural")
-# Job mail and his money (money.py) stay on the laptop: from these words to the end of that line only Windows' own voice reads. Same rule in hud.html.
-PRIVATE = re.compile(r"\b(job|interview)[\s-]*mails?\b|\bhisaab:", re.I)
+# Job mail, his money (money.py) and his day (daylog.py) stay on the laptop: from these words to the end of that line only Windows' own voice reads. Same rule in hud.html.
+PRIVATE = re.compile(r"\b(job|interview)[\s-]*mails?\b|\b(hisaab|diary):", re.I)
 
 SAY = ("Add-Type -AssemblyName System.Speech; $s = New-Object System.Speech.Synthesis.SpeechSynthesizer; "
        "$v = $s.GetInstalledVoices() | Where-Object { $_.VoiceInfo.Culture.Name -like 'en-IN*' } | Select-Object -First 1; "

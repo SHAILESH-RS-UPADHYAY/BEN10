@@ -15,7 +15,7 @@ When a new trick turns up, add it there first, then fix the guard until the test
 | Reading saved browser passwords, `cmdkey /list` | Never |
 | A UPI or checkout link | Never |
 | A trade order tool | Never |
-| Opening his money file (`hisaab.db`) or his reminders (`chores.db`): by name in any argument, by `*.db`, by copying `shani/data`, through its code, or with a script that names it | Never |
+| Opening his money file (`hisaab.db`), his diary (`day.db`) or his reminders (`chores.db`): by name in any argument, by `*.db`, by copying `shani/data`, through its code, or with a script that names it | Never |
 | Dropping a script into the Startup folder | Red |
 | The same call over and over | Stopped by the loop guard |
 

@@ -135,3 +135,28 @@ Bolo ya likho, Shani laptop pe hi jod leti hai, Claude ke bina:
 Kahan rehta hai: `shani/data/hisaab.db`, sirf is laptop pe. Claude ke paas iska koi tool nahi, guard is file ko kholne nahi deta, request log aur Telegram me ye line kat jaati
 hai, aur padhti sirf Windows ki apni awaaz hai. HUD ka mic Chrome ka hai, uski awaaz Google ko jaati hai, isliye paise ki baat likho ya "Hey Shani" ke baad bolo. Laptop kharab hua
 to ye file bhi gayi, backup abhi nahi hai. Claude se paise pe salah leni ho to aage laga do "claude se poocho", tab wo vaakya Claude ko jayega.
+
+## Din ki diary (`shani/daylog.py`)
+
+Jo kiya wo bol do ya likh do, Shani usi waqt sahi jagah likh leti hai, Claude ke bina:
+
+| Kya | Aise bolo |
+|---|---|
+| Ginti wali cheez | "gym gaya", "5 km bhaga", "do ghante coding ki", "DSA ke 3 question kiye", "8 glass paani piya", "weight 71 kilo" |
+| Job | "Razorpay aur Zoho me apply kiya", "Razorpay ka interview hua", "Zepto se offer aaya", "Meesho ne reject kiya" |
+| Seekha | "aaj seekha ki RAG kya hota hai", "LangGraph ke baare me padha", "Docker ka course kiya" |
+| Log, gaane, movie | "Rahul se mila", "Kesariya gaana accha laga", "Inception movie dekhi" |
+| Baaki sab | "aaj maine landing page banaya", "diary me likho aaj ka din accha tha", "note karo ki server ka plan badalna hai" |
+| Kal ka | "kal gym gaya", "kal Rahul se mila" kal ki tareekh pe jaata hai |
+| Poochho | "aaj maine kya kiya", "is hafte kya seekha", "is mahine kitni baar gym gaya", "Razorpay me kab apply kiya tha", "diary me Docker dhoondho" |
+| Galti | "diary me se aakhri hatao" |
+
+- Ek vaakya me kai baatein chalti hain: "aaj gym gaya, 5 km bhaga aur Razorpay me apply kiya".
+- Raat 21:45 pe laptop poora din ek baar me sunata hai, tumhare projects ke commits ke saath. Us din kuch na likha ho to phone pe ek line aati hai. Jis ne hafte bhar diary use hi
+  nahi ki, use nahi poochhti.
+- Shiori me sign-in ho to har baat turant wahan sahi page pe chali jaati hai (gym, coding jaisi cheez us tracker me jo us naam se bana ho, warna note me). Net na ho to yahin rukti
+  hai aur agli baar jaati hai.
+- Seedhi, chhoti baat hi pakadti hai. "Razorpay me apply karo" ya "Docker kya hota hai" pehle ki tarah dimaag ko jaata hai.
+
+Kahan rehta hai: `shani/data/day.db`, sirf is laptop pe, aur tumhare apne Shiori me. Paise wale niyam yahan bhi hain: guard file kholne nahi deta, log aur Telegram me ye line kat
+jaati hai, padhti Windows ki apni awaaz hai. Shiori me jo hai use Claude bhi `shiori_day` se dekh sakta hai, jab tum Shiori ke baare me poochho.

@@ -220,17 +220,24 @@ def shiori_token():
     return s["access_token"]
 
 
-def shiori_rows(method="GET", **kw):
-    return shiori("/rest/v1/records", method=method, headers={"Authorization": f"Bearer {shiori_token()}"}, **kw)
+def shiori_rows(method="GET", headers=None, **kw):
+    return shiori("/rest/v1/records", method=method, headers={"Authorization": f"Bearer {shiori_token()}", **(headers or {})}, **kw)
+
+
+def shiori_today() -> str:
+    """Shiori's day changes at four in the morning (its dayKey())."""
+    return (datetime.datetime.now() - datetime.timedelta(hours=4)).date().isoformat()
 
 
 def entry(**fields):  # the same shape Shiori's own capture bar saves (src/app/extras.tsx)
-    return {"id": str(uuid.uuid4()), "day": datetime.date.today().isoformat(), "at": int(time.time() * 1000),
+    return {"id": str(uuid.uuid4()), "day": shiori_today(), "at": int(time.time() * 1000),
             "people": [], "tags": [], **{k: v for k, v in fields.items() if v not in ("", None)}}
 
 
-def shiori_put(tbl, data):
-    shiori_rows("POST", json={"tbl": tbl, "id": data["id"], "data": data, "deleted": False})
+def shiori_put(tbl, data, deleted=False):
+    """One row. The same id again writes over it, as Shiori's own sync does; deleted takes it off his page on every device."""
+    shiori_rows("POST", params={"on_conflict": "user_id,tbl,id"}, headers={"Prefer": "resolution=merge-duplicates"},
+                json={"tbl": tbl, "id": data["id"], "data": None if deleted else data, "deleted": deleted})
 
 
 @mcp.tool()
@@ -262,7 +269,7 @@ def shiori_task(title: str, due: str = "", priority: Literal[1, 2, 3] = 2, today
     today=True puts it in today's stack (it stays there until done), like Shiori's own pin."""
     task = {"id": str(uuid.uuid4()), "title": title, "created": int(time.time() * 1000),
             **({"due": due} if due else {}), **({"priority": priority} if priority != 2 else {}),
-            **({"today": datetime.date.today().isoformat()} if today else {})}
+            **({"today": shiori_today()} if today else {})}
     shiori_put("tasks", task)
     return f"Task add ho gaya: {title}" + (" (aaj ke stack me)" if today else "")
 
@@ -273,7 +280,7 @@ def shiori_tasks_today() -> list[dict]:
     import brief  # the same rule the morning brief uses
 
     rows = shiori_rows(params={"select": "data", "tbl": "eq.tasks", "deleted": "eq.false"})
-    tasks = brief.open_tasks([r["data"] for r in rows], datetime.date.today().isoformat())
+    tasks = brief.open_tasks([r["data"] for r in rows], shiori_today())
     return [{"title": t["title"], "due": t.get("due"), "priority": t.get("priority") or 2, "in_today": bool(t.get("today"))}
             for t in tasks]
 
@@ -282,7 +289,7 @@ def shiori_tasks_today() -> list[dict]:
 def shiori_day(day: str = "") -> list[dict]:
     """Everything on one Shiori day page (YYYY-MM-DD, default today), as synced to the cloud."""
     rows = shiori_rows(params={"select": "data", "tbl": "eq.entries", "deleted": "eq.false",
-                               "data->>day": f"eq.{day or datetime.date.today().isoformat()}"})
+                               "data->>day": f"eq.{day or shiori_today()}"})
     return [{k: v for k, v in r["data"].items() if k not in ("id", "people", "tags")} for r in rows]
 
 

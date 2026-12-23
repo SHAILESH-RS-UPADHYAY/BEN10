@@ -2,7 +2,7 @@
 
 Ye file batati hai ki Shani pe kya kaam ho chuka hai, kis commit me, aur aage kya karna hai. Kaam Claude Duet (claude.ai) me shuru hua. Agar laptop pe Claude Code se aage badhana ho, use pehle ye file, phir `CLAUDE.md` aur `docs/SHANI_PLAN.md` padhwao, aur bolo "Phase N se aage badho".
 
-**Abhi kahan:** Saare 11 phase (0 se 10), 7 extras aur Round 2 ho gaye. 21 Dec: setup check ban gaya (`python shani/doctor.py`). 23 Dec: HUD aur laptop dono Swara ki Hindi awaaz me bolte hain, RADAR ka raasta theek ho gaya, Hindi me bole hue commands turant chalte hain, reminder/alarm aa gaye, aur "Hey Shani" laptop on hote hi khud sunti hai (server ek baar restart karne ke baad). Har ghante freelance kaam dhoondhti hai aur hafte me ek baar aas paas ke business jinki website kharab hai. Kharcha, udhaar aur EMI laptop pe hi yaad rakhti hai. Laptop pe 12 cheezein baaki hain, Shailesh ke saath ek ek command se ho rahi hain (neeche "Setup check"). Ab Life OS. Look baad me.
+**Abhi kahan:** Saare 11 phase (0 se 10), 7 extras aur Round 2 ho gaye. 21 Dec: setup check ban gaya (`python shani/doctor.py`). 23 Dec: HUD aur laptop dono Swara ki Hindi awaaz me bolte hain, RADAR ka raasta theek ho gaya, Hindi me bole hue commands turant chalte hain, reminder/alarm aa gaye, aur "Hey Shani" laptop on hote hi khud sunti hai (server ek baar restart karne ke baad). Har ghante freelance kaam dhoondhti hai aur hafte me ek baar aas paas ke business jinki website kharab hai. Kharcha, udhaar aur EMI laptop pe hi yaad rakhti hai, aur din ki diary likhti hai. Laptop pe 12 cheezein baaki hain, Shailesh ke saath ek ek command se ho rahi hain (neeche "Setup check"). Ab Life OS. Look baad me.
 
 ## Shailesh ke niyam (har phase me)
 
@@ -32,7 +32,7 @@ Ye file batati hai ki Shani pe kya kaam ho chuka hai, kis commit me, aur aage ky
 | 10 | Trading (analysis, signals, alerts) | ho gaya | de6f406 |
 | Setup | Setup check (doctor) aur laptop ka baaki setup | doctor ho gaya, laptop ke kadam chal rahe hain | neeche log me |
 | Awaaz 2 | "Hey Shani" wake word, false-wake aur Hinglish check | ho gaya, Shailesh ki awaaz se test baaki | 76b60cd, 38c893c |
-| Life OS | saved library, jobs, profile, paisa, SHIORI day log, ek dashboard | profile, client dhoondhna aur paisa ho gaya, baaki chal raha hai | 61b61b2, b974f5f |
+| Life OS | saved library, jobs, profile, paisa, SHIORI day log, ek dashboard | profile, client dhoondhna, paisa aur diary ho gayi, baaki chal raha hai | 61b61b2, b974f5f, b3f7344 |
 
 ## Log
 
@@ -597,3 +597,27 @@ Test: `test_money.py` naya, aur server, redteam, chores me bhi. Kul 423 pass, ru
 Skills/MCP: ponytail, humanizer, `/security-review` (poore diff pe).
 Nahi jaancha: uski asli awaaz me rakam bolna, aur 10 baje wali yaad asli speaker pe. Hisaab ka backup abhi nahi hai.
 Kharcha: ₹0. Laptop pe karna: server restart, bas.
+
+### Din ki diary (23 Dec 2026)
+
+Life OS ka hissa E. "Gym gaya", "Razorpay aur Zoho me apply kiya", "aaj seekha ki RAG kya hota hai" bolo, Shani usi waqt sahi jagah likh leti hai. "Aaj maine kya kiya" pe poora din
+ek paragraph me, commits ke saath. Poori list `docs/EXTRAS.md` me.
+
+- `shani/data/day.db` me, laptop pe. Shiori me sign-in hote hi wahan bhi, sahi page pe (learned, company, person, song, tracker, note, journal). Jo pehle likha wo bhi chala jaata hai.
+- Raat 21:45 ka chore poora din laptop pe bolta hai. Phone pe naam ya baat nahi jaati.
+- Claude ke paas iska koi tool nahi, guard file nahi kholne deta, log aur Telegram me line kat jaati hai, plain Wi-Fi se mana.
+- `links.py`: Shiori me wahi row dobara bheji to naya nahi banta (upsert, jaise Shiori khud karta hai). Raat 12 se 4 ke beech ki entry ab pichhle din ke page pe jaati hai, Shiori ke apne niyam se.
+
+Naap: pattern likhne ke baad 68 bilkul naye vaakya likhe, aadhe Hindi me. Pehli baar me 62 sahi. Chhe dekh ke sudhaare, ab dono list ke 136 sahi hain, par us sudhaar ke baad ye number
+naapne ke kaam ka nahi raha. 87 sawaal aur kaam ke hukum ("gym ka plan banao", "Razorpay me apply karo") me se 1 galat pakda tha ("gaana suna do"), theek kiya.
+
+`/security-review` ne chaar leak nikale, sab band kiye:
+- "Aaj movie dekhi 500 kharch hue" Claude ko chala jaata tha, kyunki "dekhi" ko sawaal samajh liya. Ab kharche me likha jaata hai.
+- "Razorpay me kab apply kiya tha" plain Wi-Fi se Claude tak pahunchta tha. Ab wahan mana hai.
+- "Diary me likho subah 6 baje alarm se utha" se alarm lag jaata tha, aur wo baat Telegram pe jaati. Ab diary me jaati hai.
+- 21:45 ki recap aur 10 baje wali paise ki yaad lock laptop pe bhi bol deti thi. Ab lock ho to chup.
+
+Test: `test_daylog.py` naya, server, chores aur redteam me bhi. Kul 449 pass, ruff saaf.
+Skills/MCP: ponytail, humanizer, `/security-review`.
+Nahi jaancha: asli Shiori pe likhna (tumhara sign-in baaki hai), aur uski asli awaaz.
+Kharcha: ₹0. Laptop pe karna: server restart, aur Shiori sign-in (bolo "Shiori me login karo").

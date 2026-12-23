@@ -117,6 +117,18 @@ def test_the_page_behind_a_lock_screen_tells_nothing(server, monkeypatch):
     assert "lock" in _ask(server, "kitna karz baaki hai") and "lock" not in _ask(server, "kitna karz baaki hai", host="100.100.1.1")  # his phone still may
 
 
+def test_his_day_stops_at_the_laptop(server, monkeypatch):
+    monkeypatch.setattr(server.life.daylog, "_sync_soon", lambda data: None)
+    asked = [len(b.asked) for b in server.BRAINS.values()]
+    assert _ask(server, "Zepto me apply kiya") == "Diary: Zepto, apply. Likh liya." and "Apply: Zepto" in _ask(server, "aaj maine kya kiya")
+    before = len(chores.all_chores(server.CHORES.db))
+    assert _ask(server, "diary me likho subah 6 baje alarm se utha").startswith("Diary: ") and len(chores.all_chores(server.CHORES.db)) == before
+    assert "sirf laptop" in _ask(server, "Zepto me kab apply kiya tha", host="192.168.1.9")
+    assert "sirf laptop" in _ask(server, "Zepto me apply kiya", host="192.168.1.9") and "lock" in _ask(server, "aaj maine kya kiya", locked=True)
+    log = (server.DATA / "audit.log").read_text(encoding="utf-8")
+    assert "Zepto" not in log and "[diary]" in log and [len(b.asked) for b in server.BRAINS.values()] == asked
+
+
 def test_his_money_stops_at_the_laptop(server):
     asked = [len(b.asked) for b in server.BRAINS.values()]
     assert "Rahul ko 5,000 rupaye dene hain" in _ask(server, "Rahul se 5000 udhaar liya")

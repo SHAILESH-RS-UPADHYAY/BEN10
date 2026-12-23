@@ -3,12 +3,14 @@
     "aaj 500 kharch kiya khane pe", "kitna karz baaki hai"       his money, see money.py: first, because it may go nowhere else
     "mere profile me jodo ki maine Docker ka course kiya"       kept in the vault
     "koi naya kaam mila?", "kaam 2 kholo", "kaam 2 bhej diya"    paid work, see leads.py
+    "gym gaya", "Razorpay me apply kiya", "aaj maine kya kiya"   his day, see daylog.py: last, it takes the widest range of sentences
 
 server.py asks handle() before anything goes to Claude. Only from the laptop or Tailscale, and not while the laptop is locked.
 """
 import pathlib
 import re
 
+import daylog
 import hindi
 import leads
 import money
@@ -16,7 +18,15 @@ import money
 PROFILE = re.compile(r"^(?:mer[aei] )?profile (?:me|mein|par|pe) (?:ye |yeh )?(?:jodo|jod do|add karo|add kar do|daal ?do|dalo|likho|likh do)\b(?: ki\b)?")
 
 
-def handle(text: str, data: pathlib.Path) -> str | None:
+told = daylog.told
+
+
+def private(text: str) -> str | None:
+    """"Hisaab:" or "Diary:" when the sentence is about his money or his day, which may not leave the laptop. Nothing is kept."""
+    return money.handle(text, None) or daylog.handle(text, None)
+
+
+def handle(text: str, data: pathlib.Path, workdir: pathlib.Path | None = None) -> str | None:
     """The answer when the sentence is one of these, else None."""
     said = hindi.roman(text)
     if not PROFILE.match(said) and (reply := money.handle(text, data)):
@@ -29,4 +39,4 @@ def handle(text: str, data: pathlib.Path) -> str | None:
             return "Kya jodun? Bolo: mere profile me jodo ki maine Docker ka course kiya."
         vault.remember(fact, "work", data / "vault.db")
         return f"Profile me jod diya: {fact}"
-    return leads.handle(said, data)
+    return leads.handle(said, data) or daylog.handle(text, data, workdir)

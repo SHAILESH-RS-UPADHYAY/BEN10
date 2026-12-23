@@ -50,7 +50,7 @@ CATEGORIES = [(word, re.compile(rf"\b(?:{rx})\b")) for word, rx in (  # SHIORI's
 SPENT = r"kiya|liya|liye|diya|bheja|kharida|khaya|piya|bhara|laga|lagao|gaya|dalwaya|dala|karwaya|banwaya|udaya|chukaya|lautaya|kata"  # "lagao" is how लगा comes out
 # "de diye", "transfer kar diye", "kat gaya": the first word says what was done
 PAIRS = {"de": "diya", **dict.fromkeys(("bhej", "transfer", "upi", "gpay", "phonepe", "paytm", "pay", "send"), "bheja"), "return": "lautaya", "clear": "chukaya", "bhar": "bhara", "kat": "kata", "borrow": "udhaar"}
-ASKS = re.compile(r"\b(kya|kaise|kaisa|kyun|kahan|kaun|kaunsa|kaunse|kaunsi|kis|kisko|kise|kab|kitne|batao|dikhao|sunao|dhoondho|search|likho|banao|karo(?! diya)|kar do|bhejo?|chahiye|kharidna|sakta|sakte|dekha|socha|milega|agar|best|accha)\b")
+ASKS = re.compile(r"\b(kya|kaise|kaisa|kyun|kahan|kaun|kaunsa|kaunse|kaunsi|kis|kisko|kise|kab|kitne|batao|dikhao|sunao|dhoondho|search|likho|banao|karo(?! diya)|kar do|bhejo?|chahiye|kharidna|sakta|sakte|(?<!movie )(?<!film )(?<!cinema )(?<!match )dekha|socha|milega|agar|best|accha)\b")
 DEBT = r"karz|udhaar|loan"
 CARD = re.compile(r"\b(card|bank|bill)\b")
 # money that has yet to move: "Rahul ko 5000 dene hain", "5000 wapas karne hain"

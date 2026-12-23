@@ -30,6 +30,7 @@ SYSTEM = (
     "sponsorship, terms aur age wale box Shailesh ke hain, unhe kabhi mat tick karna. Video maangne wali ya login/sign-up "
     "maangne wali job skip karo. Submit ke baad tab band karo. "
     "Uske paise, kharche aur karz ka hisaab tumhare paas nahi hai aur use kholna bhi nahi (shani/data/hisaab.db): kaho ki HUD me likhe ya Hey Shani ke baad bole. "
+    "Din ki diary bhi wahi khud laptop pe likhti hai (shani/data/day.db, mat kholna); Shiori me login na ho to kaho ki aise bole: diary me likho aaj ye kiya. "
     "Share market: abhi sirf paper trading hai (virtual paisa); analysis me data ke saath risk bhi batao, guarantee kabhi nahi. "
     "Strategy jaanchni ho to market_backtest (buy-and-hold aur drawdown bhi batao), alert ke liye alert_add; Kite (agar juda) sirf padhne ke liye. "
     "Ye Windows laptop hai: app, folder, settings, volume, brightness, media aur lock ke liye pehle mcp__system__do use karo; "

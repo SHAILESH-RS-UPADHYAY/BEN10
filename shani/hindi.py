@@ -17,6 +17,7 @@ chalao चलाओ चला चलाना चलाइए chala chalana
 start स्टार्ट
 launch लॉन्च
 dikhao दिखाओ दिखा दिखाना
+dikhaya दिखाया दिखाई दिखाए dikhayi dikhaye
 jao जाओ
 bajao बजाओ बजा
 lagao लगाओ लगा लगाना लगवाओ
@@ -165,7 +166,7 @@ kitne कितने कितनी कितना kitni kitna
 kya क्या
 kaun कौन
 kaunsa कौनसा
-hua हुआ हुए हुई हुईं
+hua हुआ हुए हुई हुईं hui hue
 hai है हैं
 raha रहा रहे रही
 yaad याद
@@ -348,6 +349,66 @@ bill बिल
 tha था थे थी
 account अकाउंट
 bank बैंक
+seekha सीखा सीखी सीखे seekhi seekhe sikha
+padha पढ़ा पढ़ी पढ़े padhi padhe
+padhai पढ़ाई
+samjha समझा समझी समझे samjhi samjhe
+dekha देखा देखी देखे dekhi dekhe
+gym जिम
+bhaga भागा भागी दौड़ा दौड़ी daura dauda bhagi
+km किलोमीटर kilometer kilometre
+yoga योग योगा
+meditation मेडिटेशन ध्यान dhyaan dhyan
+exercise एक्सरसाइज एक्सरसाइज़ व्यायाम कसरत kasrat workout वर्कआउट
+running रनिंग
+walk वॉक
+cycling साइकिलिंग साइकिल cycle
+swimming स्विमिंग
+khela खेला खेली खेले kheli khele
+cricket क्रिकेट
+football फुटबॉल
+badminton बैडमिंटन
+soya सोया सोई सोए soyi soye
+paani पानी pani
+glass गिलास ग्लास gilas
+litre लीटर liter
+coding कोडिंग
+practice प्रैक्टिस
+course कोर्स
+complete कंप्लीट कम्पलीट
+khatam खत्म ख़त्म khatm
+reject रिजेक्ट रिजेक्शन rejection rejected
+offer ऑफर ऑफ़र
+company कंपनी
+baat बात बातें
+mulaqat मुलाकात
+movie मूवी फिल्म film
+series सीरीज सीरीज़
+note नोट
+baare बारे
+question क्वेश्चन सवाल sawaal sawal questions
+pushup पुशअप pushups
+push पुश
+pull पुल
+up अप
+leetcode लीटकोड
+page पेज pages
+weight वजन वज़न vajan wajan
+recap रीकैप रिकैप
+jagah जगह
+baar बार
+role रोल
+solve सॉल्व
+video वीडियो
+kilo किलो kg
+banaya बनाया बनाई बनाए बनाये banayi banaye
+likha लिखा लिखी लिखे likhi likhe
+utha उठा उठी uthi
+ghuma घूमा घूमे घूमी ghooma ghume
+bitaya बिताया bitaye
+journal जर्नल
+neend नींद
+poora पूरा पूरी पूरे pura puri
 ai एआई
 rss आरएसएस
 dene देने

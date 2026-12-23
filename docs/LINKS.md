@@ -58,6 +58,9 @@ Iske baad `links.py` khud token wala raasta leta hai; dono secrets na hon to pur
 aaj ke stack me), `shiori_tasks_today` (aaj ka stack, aaj ki ya nikli date, p1 pehle; subah ka brief bhi yahi niyam),
 `shiori_day`. Sign-in ek baar `shiori_login` se (email pe code).
 
+"Gym gaya", "Razorpay me apply kiya" jaisi roz ki baatein Shani laptop pe hi likhti hai aur khud Shiori me daal deti hai (`shani/daylog.py`, `docs/EXTRAS.md`). Sign-in se pehle
+jo likha wo bhi sign-in ke baad chala jaata hai.
+
 ## Vettly
 
 `vettly_prep_for_job` Radar ki job ko Vettly ka target banata hai, phir Vettly se ek technical aur ek behavioral sawaal
