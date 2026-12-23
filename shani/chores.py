@@ -70,6 +70,7 @@ DEFAULTS = [  # name, schedule, kind, target, notify
     ("dues", "daily 10:00", "builtin", "dues", "alert"),
     ("day", "daily 21:45", "builtin", "day", "alert"),
     ("coach", "weekdays 16:00", "builtin", "coach", "alert"),
+    ("sites", "every 15m", "builtin", "sites", "alert"),
 ]
 
 
@@ -577,10 +578,18 @@ def check_day(ctx: Ctx) -> tuple[str, bool]:
     return "Aaj ka kuch likha nahi hai. Laptop pe ek line bolo, jaise: Hey Shani, gym gaya.", bool(week)  # no nagging when he doesn't use it
 
 
+def check_sites(ctx: Ctx) -> tuple[str, bool]:
+    """His own sites (sites.py): one that failed two looks in a row, one that is back, a certificate that runs out soon."""
+    import sites
+
+    return sites.watch(ctx.data, ctx.state, ctx.now)
+
+
 BUILTINS: dict[str, Callable[[Ctx], tuple[str, bool]]] = {
     "disk": check_disk, "battery": check_battery, "temp": check_temp, "downloads": check_downloads,
     "git": check_git, "brief": check_brief, "mail": check_mail, "usage": check_usage, "market": check_market, "proposals": check_proposals,
     "about": check_about, "leads": check_leads, "outreach": check_outreach, "dues": check_dues, "day": check_day, "coach": check_coach,
+    "sites": check_sites,
 }
 
 

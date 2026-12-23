@@ -93,6 +93,30 @@ def test_a_mail_she_reads_out_gives_no_orders(subject):
         assert not set(r.log) - {"hush", "ting"}, r.log
 
 
+@pytest.mark.parametrize("address", ["192.168.1.1", "127.0.0.1:8010", "10.0.0.5/admin", "169.254.169.254", "100.100.1.2", "admin:pw@93.184.216.34"])
+def test_she_watches_no_address_inside_the_home_network(address, tmp_path, monkeypatch):
+    """"X pe nazar rakho" would have her ask that address every 15 minutes: the router, her own server, a cloud's key store."""
+    import about
+    import sites
+
+    monkeypatch.setattr(about, "_repos", lambda: [])
+    assert "nahi mila" in sites.handle(f"{address} pe nazar rakho", tmp_path) and sites.listed(tmp_path) == []
+
+
+def test_a_watched_site_may_not_send_her_into_the_home_network(monkeypatch):
+    import httpx
+    import nearby
+    import sites
+
+    client, look = httpx.Client, sites.look
+    monkeypatch.setattr(nearby.netsafe, "public_url", lambda url: "192.168" not in url)
+    monkeypatch.setattr(sites, "look", lambda url, web: look(url, web, lambda host, port: None))
+    monkeypatch.setattr(nearby.httpx, "Client", lambda **k: client(**k, transport=httpx.MockTransport(
+        lambda r: httpx.Response(302, headers={"location": "http://192.168.1.1/reboot"}) if r.url.host == "bad.example" else
+        httpx.Response(204) if r.url.host == "www.gstatic.com" else pytest.fail(f"asked {r.url}"))))
+    assert sites.see(["https://bad.example"])["https://bad.example"]  # down, and the router was never asked
+
+
 def test_the_server_has_one_mouth():
     """Whatever the server says goes through chores.aloud(), or the listener doesn't know that it was her own voice."""
     speaks = re.compile(r"\b(speak|speech|voice)\.(say|play)\(|[(=]\s*(speak|speech|voice)\.(say|play)\b")

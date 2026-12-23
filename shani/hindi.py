@@ -138,6 +138,14 @@ offline ऑफलाइन
 vettly वेटली
 portfolio पोर्टफोलियो
 website वेबसाइट
+site साइट
+sites साइट्स साइटें साइटों
+haal हाल
+nazar नज़र नजर
+nigrani निगरानी
+rakho रखो
+rakhna रखना
+chal चल
 search सर्च
 dhoondho ढूंढो ढूँढो खोजो
 brief ब्रीफ ब्रीफिंग

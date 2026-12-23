@@ -160,3 +160,22 @@ Jo kiya wo bol do ya likh do, Shani usi waqt sahi jagah likh leti hai, Claude ke
 
 Kahan rehta hai: `shani/data/day.db`, sirf is laptop pe, aur tumhare apne Shiori me. Paise wale niyam yahan bhi hain: guard file kholne nahi deta, log aur Telegram me ye line kat
 jaati hai, padhti Windows ki apni awaaz hai. Shiori me jo hai use Claude bhi `shiori_day` se dekh sakta hai, jab tum Shiori ke baare me poochho.
+
+## Apni sites ki nigrani (`shani/sites.py`)
+
+Shani har 15 minute me tumhari har site ka pehla page kholti hai. List khud banti hai: tumhari public GitHub repos me jo website ka address likha hai, wahi. Fork aur archive ki hui repo nahi li jaati.
+
+| Kya | Aise bolo |
+|---|---|
+| Abhi ka haal | "meri sites ka haal", "meri sites chal rahi hain?", "sites check karo" |
+| Ek aur site jodo | "example.com pe nazar rakho" |
+| Ek site hatao | "example ki nigrani band karo" (naam ka ek hissa kaafi hai, agar wo ek hi site me ho) |
+
+- Site ek baar na khule to wo kuch nahi kehti. Lagataar do baar na khule to screen pe line aati hai, wajah ke saath: "error 402 Payment Required", naam DNS me nahi mila, certificate galat, ya 10 second me jawab nahi aaya. Wapas chalne pe ek line aur aati hai, aur beech me wo dobara nahi tokti.
+- Jis page pe login ya robot wali rok ho (401, 403, 429), use chalta hua maana jaata hai, kyunki browser wala visitor andar ja sakta hai.
+- Laptop ka apna net band ho to saari sites ek saath band dikhti hain. Tab wo Google ka ek khaali page dekhti hai, aur wo bhi na khule to chup rehti hai.
+- Certificate din me ek baar dekha jaata hai, aur 14 din se kam bache hon to line aati hai. Jo certificate chhote bante hain unke liye hadd unki umar ka paanchwa hissa hai ([Let's Encrypt](https://letsencrypt.org/2025/12/02/from-90-to-45.html) 2028 tak 45 din pe aa raha hai).
+- Raat me (23 se 7) sab kuch subah ke brief tak rukta hai, aur awaaz kabhi nahi hoti. Telegram juda ho to wahi line wahan bhi jaati hai.
+- Jo site free plan pe so jaati hai wo 10 second me na jaage to band dikhegi. `sites.py` me `WAIT` badha do.
+
+Kahan rehta hai: `shani/data/sites.json` (list, aur jo tumne joda ya hataya). Wo sirf wahi padhti hai jo koi bhi visitor dekhta hai. Ghar ke network ka address (router, `localhost`, Tailscale) na joda ja sakta hai, na koi site use redirect se wahan bhej sakti hai.
