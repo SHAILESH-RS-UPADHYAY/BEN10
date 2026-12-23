@@ -268,7 +268,7 @@ BRIEF_ASK = re.compile(r"\b(brief|briefing)\b.*\b(sunao|batao|padho|dikhao)\b|\b
 SCREEN = re.compile(r"^(shani |hud |apn[ai] )+(ki |ka |ko )?((screen|page|window|hud|app) )?(kholo|khol do|open karo|dikhao)$")
 # "dobara chalu karo" alone may be about a song, "restart karo" about the laptop
 RESTART = re.compile(r"^(shani |khud ko |apne aap ko )+(restart|dobara chalu|phir se chalu)( ho jao| karo| kar lo| kar do)?$|^(restart|dobara chalu|phir se chalu) ho jao$")
-ACCOUNT = re.compile(r"^(shani |claude )*account (?P<n>[1-9])( pe| par| ko| wala)?( use karo| use kar lo| chalo| chalao| lagao| rakho| karo| kar do)$")
+ACCOUNT = re.compile(r"^(shani |claude )*account (?P<n>[1-9]|ek|do|aath|nau)( pe| par| ko| wala)?( use karo| use kar lo| chalo| chalao| lagao| rakho| karo| kar do)$")
 MAIL, CODE = r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+", r"\b\d{3} ?\d{3}\b"
 SHIORI = re.compile(rf"(mera )?shiori ((me|se|ko|ka) )?((login|connect)\b.*|(jodo|jod do|(e-?)?mail|id)\W*({MAIL}.*)?|(code|otp)( hai)?\W*{CODE}.*)")  # not "shiori ka code dekho"
 SHIORI_ONLY = re.compile(rf"\W*({MAIL}|((code|otp)\W*)?{CODE})\W*")  # what he writes next, when she has asked for it
@@ -328,14 +328,15 @@ def _fast(q: "Ask", request: Request) -> str | None:
     if not q.locked and (reply := _shiori(q.text)):
         return reply
     if not q.locked and (m := ACCOUNT.match(hindi.roman(q.text))):
-        if m["n"] not in PERSONAL:
+        n = str(hindi.NUMBERS.get(m["n"], m["n"]))  # "account do": Chrome writes a spoken number as a word
+        if n not in PERSONAL:
             return "Wo company ka account hai. Tumhari personal baatein wahan nahi jayengi. 1, 2, 8 ya 9 bolo."
-        if not (HOMES / f".claude-acc{m['n']}").is_dir():
-            return f"Account {m['n']} is laptop pe nahi hai."
-        _account(m["n"])
+        if not (HOMES / f".claude-acc{n}").is_dir():
+            return f"Account {n} is laptop pe nahi hai."
+        _account(n)
         for b in BRAINS.values():
             b.close()  # the next question starts it on that account, in the same conversation
-        return f"Theek hai, ab main account {m['n']} pe hoon."
+        return f"Theek hai, ab main account {n} pe hoon."
     if not q.locked and SCREEN.match(hindi.roman(q.text)):
         start.window(_code())
         return "Khol di."

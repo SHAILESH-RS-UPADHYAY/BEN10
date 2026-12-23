@@ -21,7 +21,7 @@ Ye file batati hai ki Shani pe kya kaam ho chuka hai, kis commit me, aur aage ky
 |---|---|
 | "Pro level step, bahut hi easy to use, hamesha chalta rahe" | ho gaya, setup 23 Dec ko chal chuka hai |
 | "Token daily na dena pade" | ho gaya |
-| "Shani ko bola, response hi nahi diya" | wajah mili: speaker mute tha, Claude account 1 limit pe tha, aur wake word kamre ki baat pe jaagta tha. Teeno pe ab wo khud batati hai. Uski awaaz pe wake word jaanchna baaki |
+| "Shani ko bola, response hi nahi diya" | wajah mili: speaker mute tha, Claude account 1 limit pe tha, aur wake word kamre ki baat pe jaagta tha. Teeno pe ab wo khud batati hai. HUD ke mic se Hindi me bole "restart ho jao" aur "kar do" wale vaakya bhi chhoot rahe the, ab pehchane jaate hain. Uski awaaz pe wake word jaanchna baaki |
 | "Sahi se response dene me time leta hai, instant kaam kare" | uska Claude ab halka hai aur Haiku pe: seedhe sawaal ka jawab lagbhag 3 second me bolna shuru hota hai. Nifty, share ka daam, paper ka hisaab, sites ka haal, mausam aur khabar bina Claude ke ek second me. Shani ko ek baar dobara chalu karna baaki |
 | "Features ki research karte jana, jaise raat me" | chal rahi hai |
 | "Kuch abhi tak mai kara na saka" | "setup me kya baaki hai" ya "agla step" bolo: wo ek baar me ek hi kaam batati hai. Abhi 7 baaki, pehla Shiori ka sign-in |
@@ -885,3 +885,20 @@ Test: 547 pass, ruff saaf.
 Skills/MCP: ponytail, humanizer.
 Kharcha: ₹0.
 Commit ("setup me kya baaki hai"): de371dd, GitHub pe Verified.
+
+### Hindi me bole hue hukum (23 Dec 2026)
+
+HUD ka mic Chrome se sunta hai, aur Chrome Hindi lipi me likhta hai. Docs me likhe 134 vaakya dono roop me jaanche: jaise type karte ho, aur jaise Chrome likhta hai. 15 Hindi roop me chhoot rahe the aur Claude ke paas ja rahe the, isliye jawab dheema aata tha ya kaam hota hi nahi tha.
+
+- "रीस्टार्ट हो जाओ": "हो" shabd table me nahi tha, to restart nahi hota tha.
+- "कर दो" aur "ले लो" wale vaakya: "सुनना बंद कर दो", "स्क्रीनशॉट ले लो".
+- "अपनी स्क्रीन खोलो", "अकाउंट दो यूज़ करो", "मेल बनाना बंद करो", "ड्राफ्ट्स ठीक हैं रोज बनाओ", "10 तारीख तक", "इस हफ्ते क्या सीखा", "सब मिनिमाइज करो".
+
+13 theek ho gaye. "mute kar do" aur "aaj kya tareekh hai" (type kiya hua) bhi ab chalte hain.
+
+Baaki: share ka naam Hindi lipi me ("टीसीएस का शेयर प्राइस") abhi Claude ke paas jaata hai. WiFi aur Bluetooth ko band ya chalu karne ka seedha hukum nahi hai, sirf setting khulti hai.
+
+Test: 555 pass, ruff saaf. Apne trial server pe Hindi roop type karke dekhe (restart, account, tareekh, hisaab, mausam). Screen kholna, mute aur screenshot wahan nahi chalaye, kyunki wo uske laptop pe sach me ho jaate.
+Skills/MCP: ponytail, humanizer.
+Kharcha: ₹0.
+Commit (mausam aur khabar): 0647380, GitHub pe Verified.

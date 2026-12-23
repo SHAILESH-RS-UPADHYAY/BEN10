@@ -32,6 +32,15 @@ lagao लगाओ लगा लगाना लगवाओ
 karo करो कर करना कीजिए कीजिये करें
 do दो
 lo लो ले
+ho हो
+apna अपना
+apni अपनी
+apne अपने
+roz रोज रोज़
+is इस
+sab सब
+minimize मिनिमाइज मिनिमाइज़
+dsa डीएसए
 band बंद बन्द
 chalu चालू शुरू
 roko रोको रोक
@@ -198,7 +207,8 @@ daily डेली
 review रिव्यू
 care केयर
 time टाइम समय
-date डेट तारीख
+date डेट
+tarikh तारीख tareekh taarikh
 din दिन
 baje बजे
 baj बज
@@ -505,7 +515,8 @@ def words(text: str) -> list[str]:
 
 def roman(text: str) -> str:
     """Lower-case Roman words for matching, one for each of words(text)."""
-    return " ".join(WORDS.get(_key(w)) or ROMAN.get(_spelt(w), w) for w in words(text.lower()))
+    said = " ".join(WORDS.get(_key(w)) or ROMAN.get(_spelt(w), w) for w in words(text.lower()))
+    return re.sub(r"\bkaro (?=(?:do|lo)\b)", "kar ", re.sub(r"\blo (?=lo\b)", "le ", said))  # "कर दो" and "ले लो", the way he types them
 
 
 def own(text: str, start: int, end: int) -> str:

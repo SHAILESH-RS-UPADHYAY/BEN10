@@ -103,6 +103,18 @@ def test_she_restarts_only_when_somebody_starts_her_again(server, monkeypatch):
     assert len(timers) == 1
 
 
+def test_her_own_commands_as_chrome_writes_them_when_spoken(server, monkeypatch):
+    """The page listens through Chrome's hi-IN recognition, which writes Hindi script: "हो" and "कर दो" are "ho" and "kar do"."""
+    timers, opened, turned = [], [], []
+    monkeypatch.setattr(server.threading, "Timer", lambda *a: timers.append(a) or type("T", (), {"start": lambda self: None})())
+    monkeypatch.setattr(server.start, "window", opened.append)
+    monkeypatch.setattr(server.EARS, "turn", turned.append)
+    monkeypatch.setenv("SHANI_KEPT", "1")
+    assert "wapas aati" in _ask(server, "रीस्टार्ट हो जाओ") and "wapas aati" in _ask(server, "दोबारा चालू हो जाओ") and len(timers) == 2
+    assert _ask(server, "अपनी स्क्रीन खोलो") == "Khol di." and len(opened) == 1
+    assert "nahi sunungi" in _ask(server, "सुनना बंद कर दो") and "Hey Shani bolo" in _ask(server, "सुनना चालू कर दो") and turned == [False, True]
+
+
 def test_shiori_sign_in_stays_on_the_laptop(server, monkeypatch):
     calls = []
 
@@ -139,6 +151,7 @@ def test_she_thinks_with_the_account_he_chose_for_her(server, monkeypatch, tmp_p
         return server._account(), server.os.environ["CLAUDE_CONFIG_DIR"][-1]
     assert now() == ("1", "1")
     assert "account 8 pe" in _ask(server, "अकाउंट 8 यूज़ करो") and now() == ("8", "8")
+    assert "account 1 pe" in _ask(server, "अकाउंट एक यूज़ करो") and "account 8 pe" in _ask(server, "account aath pe chalo") and now() == ("8", "8")  # a spoken number
     assert "company" in _ask(server, "account 5 pe chalo") and "nahi hai" in _ask(server, "account 9 use karo")
     _ask(server, "account 1 use karo", host="192.168.1.9")
     _ask(server, "account 1 use karo", locked=True)

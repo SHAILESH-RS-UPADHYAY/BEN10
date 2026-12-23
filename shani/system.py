@@ -176,6 +176,8 @@ def match(text: str, mine: bool = False, apps: dict | None = None, now: datetime
             return Action("volume", "up:10", "Volume badha diya.")
         if re.search(r"\bkam\b|ghata|down|decrease|dheem|low", t):
             return Action("volume", "down:10", "Volume kam kar diya.")
+    if m := re.fullmatch(r"(un)?mute( karo| kar do)?", t):
+        return Action("volume", "mute", "Awaaz wapas chalu." if m[1] else "Awaaz band kar di.")
     if re.search(r"\bbrightness\b|\bchamak\b", t):
         if num and 0 <= int(num.group(1)) <= 100:
             return Action("brightness", str(int(num.group(1))), f"Brightness {int(num.group(1))}% kar di.")

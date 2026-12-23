@@ -561,8 +561,8 @@ NUM = rf"(?P<n>\d+|{'|'.join(hindi.NUMBERS)})"
 WRITE = re.compile(r"^(?:mere )?(?:linkedin (?:ke|wale|walon|connections?)(?: ke| ko)? )?(?:founders?|connections?|founder logon)(?: ko)?(?: ke liye)? (?:mails?|emails?|message)(?: ke)?(?: drafts?)? (?:likho|likh do|banao|bana do|taiyar karo)$"
                    r"|^(?:aaj ke )?(?:mails?|emails?) (?:ke )?drafts? (?:banao|likho|bana do|taiyar karo)$")
 SHOW = re.compile(r"^(?:mere )?(?:linkedin (?:ke |wale )?)?(?:founders?|connections?)(?: me)? (?:dikhao|batao|sunao|kaun (?:kaun )?(?:hai|hain))$")
-GOOD_SO = re.compile(r"^(?:mails?|emails?|drafts?)(?: ke drafts?)? (?:theek|sahi|ache|achhe|badhiya)(?: hain?)?(?: ab)?(?: (?:roz|daily) (?:banao|banana|bana do))?$|^(?:roz|daily) (?:mails?|drafts?|mail ke draft) banao$")
-STOP = re.compile(r"^(?:(?:roz )?(?:mails?|emails?|drafts?)(?: ke drafts?)? (?:banana|likhna) (?:band karo|band kar do|rok do|roko)|(?:roz )?(?:mails?|drafts?) mat banao)$")
+GOOD_SO = re.compile(r"^(?:mails?|emails?|drafts?)(?: ke drafts?)? (?:theek|ठीक|sahi|सही|ache|achhe|badhiya)(?: hain?)?(?: ab)?(?: (?:roz|daily) (?:banao|banana|bana do))?$|^(?:roz|daily) (?:mails?|drafts?|mail ke draft) banao$")
+STOP = re.compile(r"^(?:(?:roz )?(?:mails?|emails?|drafts?)(?: ke drafts?)? (?:banana|banao|likhna|likho) (?:band karo|band kar do|rok do|roko)|(?:roz )?(?:mails?|drafts?) mat banao)$")
 COUNT = re.compile(r"^(?:maine |tumne )?kitne (?:mails?|emails?|connections?|founders?)(?: ko)?(?: mails?)? (?:bheje|bheja|likhe|dekhe|gaye)(?: hain?)?$|^(?:mails?|founders?)(?: me)? kis kis ka jawab aaye$")
 ONE = re.compile(rf"^connection (?:number )?{NUM}(?: ko| ka| ke| ki)? (?P<do>.+)$")
 DOES = [(re.compile(rf"^(?:{rx})$"), what) for rx, what in (

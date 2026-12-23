@@ -49,6 +49,12 @@ CASES = [
     ("अगला गाना चलाओ", "media", "next"),
     ("लैपटॉप लॉक करो", "lock", ""),
     ("स्क्रीनशॉट लो", "shot", ""),
+    ("स्क्रीनशॉट ले लो", "shot", ""),
+    ("वॉल्यूम कम कर दो", "volume", "down:10"),
+    ("म्यूट कर दो", "volume", "mute"),
+    ("mute kar do", "volume", "mute"),
+    ("unmute karo", "volume", "mute"),
+    ("सब मिनिमाइज करो", "desktop", ""),
     ("desktop dikhao", "desktop", ""),
     ("desktop kholo", "desktop", ""),
     ("volume full karo", "volume", "set:100"),
@@ -112,6 +118,16 @@ def test_time_and_date():
     assert system.match("कितने बजे हैं", now=now).say == "Raat ke 2 baj ke 5 minute."
     assert system.match("time kya hua", now=now.replace(hour=16, minute=0)).say == "Shaam ke 4 baje hain."
     assert system.run(system.match("aaj kya date hai", now=now)) == "Aaj Budhvaar hai, 23 December 2026."
+    assert system.match("aaj kya tareekh hai", now=now).say == system.match("आज क्या तारीख है", now=now).say == "Aaj Budhvaar hai, 23 December 2026."
+
+
+def test_spoken_hindi_reads_like_the_typed_sentence():
+    """Chrome writes what he says in Hindi script. Each word comes out as the Roman word he would type, so one pattern serves both."""
+    hindi = system.hindi
+    for spoken, typed in {"बंद कर दो": "band kar do", "बंद कर": "band karo", "स्क्रीनशॉट ले लो": "screenshot le lo", "रीस्टार्ट हो जाओ": "restart ho jao",
+                          "अपनी स्क्रीन खोलो": "apni screen kholo", "10 तारीख तक": "10 tarikh tak", "इस महीने का हिसाब": "is mahine ka hisaab", "रोज बनाओ": "roz banao"}.items():
+        assert hindi.roman(spoken) == typed, spoken
+    assert hindi.own("अभी बंद कर दो", 10, 16) == "कर दो"  # still one word in, one word out
 
 
 def test_installed_apps_are_read_once_a_day(tmp_path):

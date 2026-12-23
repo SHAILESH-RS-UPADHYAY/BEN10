@@ -259,6 +259,7 @@ def test_five_first_then_three_a_day_and_one_more_mail(data, monkeypatch):
     text = put[0].get_content().replace("\r\n", "\n")
     assert text.startswith("Hi P0,\n\nYour help desk") and text.rstrip().endswith("https://shailesh-ai.codes")
     assert round_(data, monkeypatch) == ([], []) and "Pehle 5 draft ban chuke" in outreach.handle("founders ko mail likho", data)  # he has to look at them first
+    assert outreach.GOOD_SO.match(hindi.roman("ड्राफ्ट्स ठीक हैं रोज बनाओ")) and outreach.STOP.match(hindi.roman("मेल बनाना बंद करो"))  # spoken to the page
     assert "3 draft" in outreach.handle(hindi.roman("Drafts theek hain, roz banao"), data)
     assert round_(data, monkeypatch) == ([], [])  # today has had its three and more
     Gmail.has["sent"] = [("me@gmail.com", "p0@acme.io", "<a@x>", "s"), ("me@gmail.com", "p1@acme.io", "<b@x>", "s")]
