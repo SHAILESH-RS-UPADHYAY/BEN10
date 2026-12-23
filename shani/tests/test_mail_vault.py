@@ -103,21 +103,15 @@ def test_fetch_is_read_only_and_skips_seen():
 def test_mail_chore(tmp_path, monkeypatch):
     monkeypatch.setattr(chores, "_applied", lambda ctx: APPLIED)
     monkeypatch.setattr(sys.modules["config"], "secret", lambda name, default=None: "x")
-    said = []
     first = [(1, mail("Priya <priya@acme.com>", "Interview for AI Engineer", "hi"))]
     ctx = chores.Ctx(tmp_path, tmp_path, {}, dt.datetime(2026, 12, 18, 10, 0))
-    text, alert = chores.check_mail(ctx, fetch=lambda u, p, since: first, speak=said.append)
-    assert "juda gaya" in text and not alert and said == []  # first run learns, doesn't announce
+    text, alert = chores.check_mail(ctx, fetch=lambda u, p, since: first)
+    assert "juda gaya" in text and not alert  # first run learns, doesn't announce
     new = [(2, mail("Scam <acme.hr@gmail.com>", "Offer letter", "selected without interview, pay registration fee Rs 999",
                     auth="spf=pass; dkim=pass header.i=@gmail.com; dmarc=pass header.from=gmail.com"))]
-    text, alert = chores.check_mail(ctx, fetch=lambda u, p, since: new if since == 1 else [], speak=said.append)
-    assert alert and "fake lagta hai" in text and said and "mat kholna" in said[0]
+    text, alert = chores.check_mail(ctx, fetch=lambda u, p, since: new if since == 1 else [])
+    assert alert and "fake lagta hai" in text and "mat kholna" in text
     assert [r["verdict"] for r in mailcheck.recent(tmp_path / "mail.db")] in (["fake lagta hai", "pakka"], ["pakka", "fake lagta hai"])
-    ctx.now = dt.datetime(2026, 12, 18, 23, 30)  # quiet hours: still checked, not spoken
-    said.clear()
-    late = [(3, mail("Priya <priya@acme.com>", "Interview round 2", "hi"))]
-    chores.check_mail(ctx, fetch=lambda u, p, since: late if since == 2 else [], speak=said.append)
-    assert said == []
 
 
 def test_speak_passes_text_by_env():

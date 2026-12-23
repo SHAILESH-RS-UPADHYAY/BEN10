@@ -380,21 +380,17 @@ def test_nothing_leaves_the_laptop(say):
     assert not daylog.told("note karo aur kal 5 baje yaad dilana ki call karna hai") and not daylog.told("subah 6 baje ka alarm lagao")
 
 
-def test_the_evening_recap(say, monkeypatch):
-    said, ctx = [], lambda now: chores.Ctx(say.data, say.data / "none", {}, now)
-    evening, locked = datetime.datetime(2026, 12, 23, 21, 45), [False]
-    monkeypatch.setattr("voice.locked", lambda: locked[0])
+def test_the_evening_line_gives_nothing_away(say, monkeypatch):
     monkeypatch.setattr(links, "SESSION", say.data / "session.json")
-    assert chores.check_day(ctx(evening), said.append) == ("Aaj 0 baatein likhi", False) and said == []  # he doesn't use it: no nagging
+
+    def evening(day):
+        return chores.check_day(chores.Ctx(say.data, say.data / "none", {}, datetime.datetime(2026, 12, day, 21, 45)))
+    assert not evening(23)[1]  # he doesn't use it: no nagging
     say("Razorpay me apply kiya")
-    phone, alert = chores.check_day(ctx(evening), said.append)
-    assert not alert and "Razorpay" not in phone and said == ["Diary: Aaj. Apply: Razorpay."]
-    phone, alert = chores.check_day(ctx(evening + datetime.timedelta(1)), said.append)
-    assert alert and "Razorpay" not in phone and said[1].startswith("Diary: aaj ka kuch likha nahi")
-    chores.check_day(ctx(evening + datetime.timedelta(hours=2)), said.append)
-    locked[0] = True
-    chores.check_day(ctx(evening), said.append)
-    assert len(said) == 2  # not in the quiet hours, and not from a locked laptop
+    line, alert = evening(23)
+    assert alert and "1 baat likhi" in line and "Razorpay" not in line
+    line, alert = evening(24)
+    assert alert and "likha nahi hai" in line and "Razorpay" not in line
 
 
 def test_a_long_entry_is_whole(say):

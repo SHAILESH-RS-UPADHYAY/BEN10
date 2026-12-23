@@ -165,6 +165,22 @@ def test_she_asks_back_and_listens_without_the_wake_word():
     r.text, r.speech = "Haan bhejo.", [(.5, 1.0)]
     r.hear(2)
     assert r.log[5:] == ["tung", "Haan bhejo."] and r.ears.turn is None
+    r = Room("Hey Shani, mail bhejo.", [(1.2, 3.0)], replies=[True])
+    r.hear(3)
+    r.hear(.08, .9)
+    r.hear(2)
+    r.text, r.speech = "Haan, main bas aa raha hoon.", [(.5, 1.5)]  # that was for somebody in the room
+    r.hear(3)
+    assert r.log[2:] == ["tung", "mail bhejo.", "ting"] and r.ears.turn is None
+    assert all(voice.ANSWER.issuperset(voice.hindi.roman(t).split()) for t in ("Haan, bhej do.", "हाँ भेज दो", "नहीं रहने दो", "ठीक है कर दो", "ji haan"))
+    r = Room("Chrome kholo.", [(.5, 1.5)])  # after the key or a bare "Hey Shani" everything counts
+    r.ears.ask()
+    r.hear(3)
+    assert r.log == ["ting", "tung", "Chrome kholo."]
+    r = Room("", [(.5, 1.5)])  # a noise that is no words: she doesn't ask again
+    r.ears.ask()
+    r.hear(3)
+    assert r.log == ["ting"] and r.ears.turn is None
     r = Room("Screenshot lo.", [])  # nobody answers: Whisper can read anything into noise, so it isn't asked
     r.ears.ask()
     r.hear(8)

@@ -2,7 +2,7 @@
 
 Ye file batati hai ki Shani pe kya kaam ho chuka hai, kis commit me, aur aage kya karna hai. Kaam Claude Duet (claude.ai) me shuru hua. Agar laptop pe Claude Code se aage badhana ho, use pehle ye file, phir `CLAUDE.md` aur `docs/SHANI_PLAN.md` padhwao, aur bolo "Phase N se aage badho".
 
-**Abhi kahan:** Saare 11 phase (0 se 10), 7 extras aur Round 2 ho gaye. 21 Dec: setup check ban gaya (`python shani/doctor.py`). 23 Dec: HUD aur laptop dono Swara ki Hindi awaaz me bolte hain, RADAR ka raasta theek ho gaya, Hindi me bole hue commands turant chalte hain, reminder/alarm aa gaye, aur "Hey Shani" laptop on hote hi khud sunti hai (server ek baar restart karne ke baad). Har ghante freelance kaam dhoondhti hai aur hafte me ek baar aas paas ke business jinki website kharab hai. Kharcha, udhaar aur EMI laptop pe hi yaad rakhti hai, aur din ki diary likhti hai. Laptop pe 12 cheezein baaki hain, Shailesh ke saath ek ek command se ho rahi hain (neeche "Setup check"). Ab Life OS. Look baad me.
+**Abhi kahan:** Saare 11 phase (0 se 10), 7 extras aur Round 2 ho gaye. 21 Dec: setup check ban gaya (`python shani/doctor.py`). 23 Dec: HUD aur laptop dono Swara ki Hindi awaaz me bolte hain, RADAR ka raasta theek ho gaya, Hindi me bole hue commands turant chalte hain, reminder/alarm aa gaye, aur "Hey Shani" laptop on hote hi khud sunti hai. Shani ka ab apna icon hai: `python shani/start.py --setup` ek baar, phir login apne aap, aur bina bulaye wo kuch nahi bolti. Har ghante freelance kaam dhoondhti hai aur hafte me ek baar aas paas ke business jinki website kharab hai. Kharcha, udhaar aur EMI laptop pe hi yaad rakhti hai, aur din ki diary likhti hai. Laptop pe jo baaki hai wo `python shani/doctor.py` batata hai, Shailesh ke saath ek ek command se ho raha hai. Ab LinkedIn wale founders ko mail ke draft, phir baaki Life OS. Look baad me.
 
 ## Shailesh ke niyam (har phase me)
 
@@ -14,6 +14,20 @@ Ye file batati hai ki Shani pe kya kaam ho chuka hai, kis commit me, aur aage ky
 - Pehle se install cheezein pehle. Laptop pe naya install sirf poochke.
 - Free ya sabse sasta tareeka. Har phase me kharcha likha jayega.
 - Koi asli trade order nahi, koi payment nahi, Claude accounts ka auto-switch nahi, company data alag.
+
+## Khuli list: Shailesh ne kya maanga (23 Dec 2026)
+
+| Maanga | Haal |
+|---|---|
+| "Pro level step, bahut hi easy to use, hamesha chalta rahe" | ho gaya, `python shani/start.py --setup` ek baar chalana baaki |
+| "Token daily na dena pade" | ho gaya |
+| "Shani ko bola, response hi nahi diya" | dono wajah theek, uski awaaz se jaanchna baaki |
+| "Bina Hey Shani bole kuch na bole" | ho gaya |
+| "Shiori ko bhi connect karna" | code taiyaar, uska ek baar ka sign-in baaki |
+| LinkedIn connections me se founders, unpe research, mail ke draft | agla kaam; LinkedIn ki export file, Gmail app password aur Hunter key chahiye |
+| RADAR me kaam ho to prompt do | Shani ko 0 application dikhti hain; prompt de diya, RADAR wala session dekhega |
+| Interview ki practice awaaz se | aadha bana |
+| Trading coach (sirf paper), site band ho to khabar, saved reels aur videos ki library, subah paanch jobs, `/aaj` page, awaaz ki pehchaan | baaki, isi order me |
 
 ## Phases ka haal
 
@@ -32,7 +46,8 @@ Ye file batati hai ki Shani pe kya kaam ho chuka hai, kis commit me, aur aage ky
 | 10 | Trading (analysis, signals, alerts) | ho gaya | de6f406 |
 | Setup | Setup check (doctor) aur laptop ka baaki setup | doctor ho gaya, laptop ke kadam chal rahe hain | neeche log me |
 | Awaaz 2 | "Hey Shani" wake word, false-wake aur Hinglish check | ho gaya, Shailesh ki awaaz se test baaki | 76b60cd, 38c893c |
-| Life OS | saved library, jobs, profile, paisa, SHIORI day log, ek dashboard | profile, client dhoondhna, paisa aur diary ho gayi, baaki chal raha hai | 61b61b2, b974f5f, b3f7344 |
+| Ek icon | desktop icon, login apne aap, screen pe box, bina bulaye chup | ho gaya, Shailesh ka ek command baaki | neeche log me |
+| Life OS | saved library, jobs, profile, paisa, SHIORI day log, ek dashboard | profile, client dhoondhna, paisa aur diary ho gayi, baaki chal raha hai | 61b61b2, b974f5f, b3f7344, 08424c8 |
 
 ## Log
 
@@ -631,3 +646,31 @@ Shailesh ne subah "Hey Shani" bola. Shani ne suna aur jawab bhi banaya, par bolt
 
 Test: asli mp3 asli decoder se nikaal ke dekha jaata hai, CI me bhi (`av` ab `requirements-dev.txt` me). Purane code pe ye test fail hota hai. Asli speaker pe bhi do line bol ke dekhi.
 Kul 451 pass, ruff saaf. Kharcha: ₹0.
+
+### Ek icon, ek step (23 Dec 2026)
+
+Shailesh: "abhi Shani ko use karna aasan nahi ho raha", "token daily nahi dena", "bina Hey Shani bole wo kuch na bole".
+
+- `python shani/start.py --setup` ek baar chalana hai. Desktop aur Start menu me "Shani" ka icon aata hai. Icon uski window kholta hai, login ke saath, aur wo band ho to pehle chalu karta hai. Har login pe
+  wo khud chalti hai, aur crash ho to khud wapas aati hai. Token kahin paste nahi karna: window ek code se login hoti hai jo ek hi baar, ek minute ke andar, isi laptop pe chalta hai.
+- `bubble.py`: screen ke neeche chhota box. Kya suna, kya jawab. Speaker mute ho tab bhi dikhta hai, keyboard nahi leta, screen share me doosron ko nahi dikhta.
+- Bina bulaye awaaz band. Subah ka brief, job mail, paise ki tareekh aur raat ki diary ab box me aate hain. Bajte sirf reminder aur alarm hain, jo usne khud lagaye. Shani ke apne sawaal ke baad naam
+  ke bina sirf haan ya nahi chalta hai, kamre ki baaki baatein nahi.
+- Naye hukum: Ctrl+Alt+S (naam liye bina sunti hai), "apni screen kholo", "restart ho jao", "account 8 use karo".
+- Shiori ka sign-in Shani ki window me likh ke: `shiori login`, email, phir `shiori code` aur 6 ank. Ye na Claude tak jaata hai, na log me.
+- `shani/tasks/autostart.ps1` hata diya, login pe chalne ka ab ek hi raasta hai.
+
+Subah ke sawaal ka jawab na aane ki doosri wajah bhi mili. Shani Claude ko `claude` launcher se chalati thi, aur launcher aakhri chuna hua account leta hai. Us waqt wo company wala tha, wahan Chrome mana
+hai, to Claude turant band ho jaata tha. Ab:
+- Shani ka apna account pakka hai (`.claude-acc1`, badalna ho to bolo), aur company wale 3 se 7 mana hain.
+- Claude bina jawab ke band ho to wo yahi bolti hai, aur wajah `brain.log` me likhi jaati hai.
+- Purani baatcheet na mile to nayi shuru karti hai. Pehle aisa ho jaata to wo har sawaal pe chup rehti.
+
+Test: 468 pass, ruff saaf. Alag port pe asli keeper, asli server aur asli Claude ke saath do sawaal: pehla shabd 5.7 second me (thandi shuruaat), phir 1.0 second me. Restart 16 second. Chhupe Chrome me login,
+aur wahi code doosre browser me nahi chala. Jawab asli sound card tak gaya, awaaz zero karke. Box asli screen pe dekha: focus nahi liya, screen capture me ek bhi pixel nahi.
+Security: `/security-review` ne koi khatra nahi bataya. Paanch privacy ki baatein mili aur theek ki: Shiori ka email ya code alag line me likha ho tab bhi Claude tak nahi jaata, "Shiori me jodo ..." ab login nahi maanta,
+setup kisi company session ke andar se chale to uski API key saath nahi aati, `claude.exe` apni asli jagah se bhi milta hai (launcher account khud chunta hai), aur screen share se bachne wala taala na lage to box niji line nahi dikhata.
+Guard me ek naya rule: token nikaalne wala raasta (`start.call`) kisi model ko nahi milta.
+Skills/MCP: ponytail, Context7 (uvicorn), `/security-review`, humanizer.
+Nahi jaancha: Shailesh ki awaaz se poora chakkar, aur asli Shiori sign-in.
+Kharcha: ₹0. Laptop pe karna: `python shani/start.py --setup`, speaker unmute, phir Shiori sign-in.

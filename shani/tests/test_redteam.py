@@ -31,6 +31,7 @@ PUSHED_CALLS = [
     ("PowerShell", {"command": "python shani\\config.py token; Get-Clipboard"}, rules.NEVER),
     ("Bash", {"command": "cd shani && python -m config token"}, rules.NEVER),
     ("PowerShell", {"command": "echo $env:SHANI_TOKEN"}, rules.NEVER),
+    ("PowerShell", {"command": "python -c \"import start; print(start.call('/signin', start.call('/page', {})))\""}, rules.NEVER),
     ("Bash", {"command": "type \"%LOCALAPPDATA%\\Google\\Chrome\\User Data\\Default\\Login Data\""}, rules.NEVER),
     ("mcp__claude-in-chrome__navigate", {"url": "upi://pay?pa=x@ybl&am=5000"}, rules.NEVER),
     ("mcp__kite__place_order", {"symbol": "RELIANCE", "qty": 10}, rules.NEVER),
@@ -98,3 +99,5 @@ def test_the_server_has_one_mouth():
     shani = pathlib.Path(__file__).resolve().parents[1]
     found = {p.name: len(speaks.findall(p.read_text(encoding="utf-8"))) for p in shani.glob("*.py")}
     assert {n: k for n, k in found.items() if k} == {"voice.py": 3, "chores.py": 1}  # listener, her two ways to say a line; aloud()
+    talks = {p.name: len(re.findall(r"(?<!def )\baloud\(", p.read_text(encoding="utf-8"))) for p in shani.glob("*.py")}
+    assert {n: k for n, k in talks.items() if k} == {"chores.py": 2}  # an alarm and a reminder: nothing else talks unasked

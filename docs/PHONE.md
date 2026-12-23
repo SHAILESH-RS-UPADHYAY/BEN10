@@ -49,6 +49,6 @@ It carries the guard (`--settings`) and Chrome. Remote Control needs a claude.ai
 
 ## Starting everything at login (optional)
 
-The HUD server already starts from the `Shani.vbs` shortcut in the Startup folder. To start the Telegram or Remote Control
+The HUD server already starts at login (`python shani/start.py --setup`). To start the Telegram or Remote Control
 session at login too, add a shortcut to the matching script there. That changes what runs on your laptop at login, so
 it's left for you to do.

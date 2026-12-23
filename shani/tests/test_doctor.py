@@ -124,12 +124,9 @@ def test_voice(tmp_path):
 
 
 def test_autostart(tmp_path):
-    no_task = lambda *c: (1, "")  # noqa: E731
-    assert doctor.check_autostart(run=lambda *c: (0, ""), startup=tmp_path)["detail"] == "Task Scheduler ka task"
-    assert doctor.check_autostart(run=no_task, startup=tmp_path)["status"] == "missing"
-    assert doctor.check_autostart(run=no_task, startup=tmp_path / "nope")["status"] == "missing"
-    (tmp_path / "Shani.vbs").write_text("")
-    assert doctor.check_autostart(run=no_task, startup=tmp_path)["detail"] == "Startup folder se"
+    assert doctor.check_autostart(tmp_path)["status"] == doctor.check_autostart(tmp_path / "nope")["status"] == "missing"
+    (tmp_path / "Shani.lnk").write_text("")
+    assert doctor.check_autostart(tmp_path)["status"] == "ok"
 
 
 def test_precommit(tmp_path):

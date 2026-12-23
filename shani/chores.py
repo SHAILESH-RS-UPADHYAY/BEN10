@@ -349,8 +349,8 @@ def _applied(ctx: Ctx) -> list[str]:
     return ctx.state.get("applied", [])
 
 
-def check_mail(ctx: Ctx, fetch=None, speak=None) -> tuple[str, bool]:
-    """New interview / recruiter / offer mails, checked (mailcheck.py), said out loud and sent to the phone."""
+def check_mail(ctx: Ctx, fetch=None) -> tuple[str, bool]:
+    """New interview / recruiter / offer mails, checked (mailcheck.py)."""
     import config
     import mailcheck
 
@@ -368,10 +368,7 @@ def check_mail(ctx: Ctx, fetch=None, speak=None) -> tuple[str, bool]:
         return f"Mail: juda gaya, {len(news)} purane job mail dekh liye, ab naye aane pe bataungi", False
     if not news:
         return "Mail: koi naya job mail nahi", False
-    lines = [mailcheck.say_line(c) for c in news]
-    if not quiet(ctx.now):
-        (speak or aloud)("\n".join(lines))
-    return "\n".join(lines), True
+    return "\n".join(mailcheck.say_line(c) for c in news), True
 
 
 def check_usage(ctx: Ctx) -> tuple[str, bool]:
@@ -437,8 +434,20 @@ def _sound(name: str) -> bool:
     return False
 
 
+def show(text: str) -> None:
+    """On the laptop's screen for a while, without a sound (bubble.py)."""
+    try:
+        p = subprocess.Popen([sys.executable, str(pathlib.Path(__file__).with_name("bubble.py"))], stdin=subprocess.PIPE,
+                             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        p.stdin.write(redact(text).encode())
+        p.stdin.close()
+    except OSError:  # it is only a sign
+        pass
+
+
 def aloud(text: str, sound: str = "", times: int = 1) -> None:
     """Speak on the laptop without waiting, line by line, so only the job mail line falls back to Windows' own voice.
+    Only for reminders and alarms, which he has set himself: otherwise she is silent until he calls her (his rule, 23 Dec 2026).
     Whatever is said out loud apart from an answer goes through here in the server, so spoke() is right and "Hey Shani" doesn't
     obey a mail she reads."""
     import voice
@@ -483,15 +492,13 @@ def remind(db: pathlib.Path, when: datetime.datetime, what: str, now: datetime.d
     raise ValueError("us waqt ke 20 reminder pehle se hain")
 
 
-def check_brief(ctx: Ctx, speak=None) -> tuple[str, bool]:
-    """The morning brief, sent to the phone and read out on the laptop (Edge voice, Windows voice offline)."""
+def check_brief(ctx: Ctx) -> tuple[str, bool]:
+    """The morning brief, for the phone. On the laptop a sign says that it is ready; she reads it out when he asks."""
     import brief
     import savings
 
     text = brief.build(ctx)
     savings.record(ctx.data, "brief", day=ctx.now.date())
-    if not quiet(ctx.now):
-        (speak or aloud)(text)
     return text, True
 
 
@@ -512,25 +519,17 @@ def check_leads(ctx: Ctx) -> tuple[str, bool]:
     return text or "Koi naya achha kaam nahi" + (f"; nahi khula: {', '.join(bad)}" if bad else ""), bool(text)
 
 
-def _alone(now: datetime.datetime) -> bool:
-    """May his money or his day be read out now? Not at night, and not from a locked laptop: anyone could be standing there."""
-    import voice
-
-    return not quiet(now) and not voice.locked()
-
-
-def check_dues(ctx: Ctx, speak=None) -> tuple[str, bool]:
-    """Money to pay or to get back by tomorrow (money.py). Who and how much is only said here, by the laptop's own voice."""
+def check_dues(ctx: Ctx) -> tuple[str, bool]:
+    """Money to pay or to get back by tomorrow (money.py). Who and how much is only said when he asks."""
     import money
 
-    text = money.due(ctx.data, ctx.now)
-    if text and _alone(ctx.now):
-        (speak or aloud)(text)
-    return ("Paise dene ya lene ki ek tareekh aa gayi hai. Laptop pe poochho: kitna karz baaki hai.", True) if text else ("Aaj kal me koi tareekh nahi", False)
+    if money.due(ctx.data, ctx.now):
+        return "Paise dene ya lene ki ek tareekh aa gayi hai. Laptop pe bolo: Hey Shani, kitna karz baaki hai.", True
+    return "Aaj kal me koi tareekh nahi", False
 
 
-def check_day(ctx: Ctx, speak=None) -> tuple[str, bool]:
-    """His day in one paragraph (daylog.py), said by the laptop's own voice only. The phone hears of it when he has forgotten to say anything."""
+def check_day(ctx: Ctx) -> tuple[str, bool]:
+    """In the evening: his day (daylog.py) is there to be heard, or he has forgotten to say anything. What he did is only said when he asks."""
     import daylog
 
     try:
@@ -539,10 +538,9 @@ def check_day(ctx: Ctx, speak=None) -> tuple[str, bool]:
         print("shiori:", type(e).__name__, flush=True)
     today = daylog._day(ctx.now)
     n, week = (len(daylog.rows(ctx.data, today - datetime.timedelta(back), today)) for back in (0, 6))
-    text = daylog.recap(ctx.data, ctx.workdir, today, today)
-    if _alone(ctx.now) and (text or week):
-        (speak or aloud)(f"Diary: {text or 'aaj ka kuch likha nahi hai. Ek line bolo, aaj kya kiya?'}")
-    return ("Aaj ka kuch likha nahi hai. Laptop pe ek line bolo, jaise: gym gaya, ya aaj Docker seekha.", True) if week and not n else (f"Aaj {n} baatein likhi", False)
+    if n:
+        return f"Aaj {n} {'baat' if n == 1 else 'baatein'} likhi. Poora din sunne ke liye laptop pe bolo: Hey Shani, aaj maine kya kiya.", True
+    return "Aaj ka kuch likha nahi hai. Laptop pe ek line bolo, jaise: Hey Shani, gym gaya.", bool(week)  # no nagging when he doesn't use it
 
 
 BUILTINS: dict[str, Callable[[Ctx], tuple[str, bool]]] = {
@@ -576,8 +574,9 @@ class Runner:
     """Runs due chores. server.py starts one in a thread; `python shani/chores.py run NAME` uses the same code."""
 
     def __init__(self, data: pathlib.Path, workdir: pathlib.Path, ask: Callable[[str], str] | None = None,
-                 send: Callable[[str], bool] = notify.send, clock: Callable[[], datetime.datetime] = datetime.datetime.now):
-        self.data, self.workdir, self.ask, self.send, self.clock = data, pathlib.Path(workdir), ask, send, clock
+                 send: Callable[[str], bool] = notify.send, clock: Callable[[], datetime.datetime] = datetime.datetime.now,
+                 show: Callable[[str], None] = lambda text: None):
+        self.data, self.workdir, self.ask, self.send, self.clock, self.show = data, pathlib.Path(workdir), ask, send, clock, show
         self.db = data / "chores.db"
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
@@ -647,6 +646,7 @@ class Runner:
                 hold(self.data, f"{ch.name}: {text}", now)
             else:
                 self.send(text)
+                self.show("Subah ka brief taiyaar hai. Sunne ke liye bolo: Hey Shani, brief sunao." if ch.target == "brief" else text)
         return text
 
     def tick(self) -> list[str]:

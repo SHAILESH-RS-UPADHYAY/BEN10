@@ -41,12 +41,12 @@ Four things, in this order:
 | Reminders | "10 minute baad yaad dilana chai dekhni hai", "kal subah 9 baje yaad dilana interview hai", "20 minute ka timer lagao", "subah 7 baje ka alarm": spoken on the laptop and sent to Telegram, and they survive a restart. An alarm rings until you say stop, 45 seconds at most (`shani/remind.py`). |
 | Whole laptop | Claude in Chrome for the web with your sign-ins, and Windows-MCP for clicks, typing and reading the screen once you turn it on. |
 | Chores | Scheduled jobs that run by themselves: laptop commands, disk/battery/temp/downloads/git checks, and your own questions for Shani. One catch-up after the laptop sleeps, quiet hours, auto-pause on repeated failure (`shani/chores.py`). |
-| Morning brief | Read out on the laptop and sent to Telegram at 08:00: today's Shiori tasks, new strong RADAR matches, overnight alerts, low disk or battery, unpushed repos, the NSE open, weather, three headlines and unread GitHub notifications, or "brief sunao" on the HUD. Built from data, so no tokens (`shani/brief.py`). |
-| Interview mail check | Every 15 minutes new recruiter, interview and offer mails are checked (SPF/DKIM/DMARC, sender domain vs a hiring system or a free mailbox, a company you applied to in RADAR, scam signs) and announced out loud as "pakka", "shak hai" or "fake lagta hai", with a Telegram ping. Gmail is read over IMAP, read-only. See [docs/MAIL.md](docs/MAIL.md). |
+| Morning brief | Ready at 08:00, with a line on the screen and the whole text on Telegram; "Hey Shani, brief sunao" reads it out. Today's Shiori tasks, new strong RADAR matches, overnight alerts, low disk or battery, unpushed repos, the NSE open, weather, three headlines and unread GitHub notifications. Built from data, so no tokens (`shani/brief.py`). |
+| Interview mail check | Every 15 minutes new recruiter, interview and offer mails are checked (SPF/DKIM/DMARC, sender domain vs a hiring system or a free mailbox, a company you applied to in RADAR, scam signs) and shown on the screen as "pakka", "shak hai" or "fake lagta hai", with a Telegram ping. Gmail is read over IMAP, read-only. See [docs/MAIL.md](docs/MAIL.md). |
 | Personal vault | "yaad rakhna ..." keeps your own facts in a searchable vault on the laptop (FTS5; encrypted with SQLCipher when installed). |
 | Your work | She has read your resume, your portfolio and your public GitHub, one fact at a time with its source, and reads them again every Sunday. Phone, mail and city are left out. "Mere profile me jodo ki ..." adds a line at once (`shani/about.py`). |
 | Your money | "Aaj 500 kharch kiya khane pe", "Rahul se 5000 udhaar liya", "HDFC ki EMI bhar di", then "is mahine ka hisaab", "kitna karz baaki hai" or "karz kaise chukau, mahine ke 8000 de sakta hu", which puts the dearest debt first and the smallest debt first side by side, with months and interest. It is worked out on the laptop without the model and stays there. Type it or say it after "Hey Shani": the browser's microphone goes through Google (`shani/money.py`). |
-| Your day | "Gym gaya", "do ghante coding ki", "Razorpay aur Zoho me apply kiya", "aaj seekha ki RAG kya hota hai", "Rahul se mila" or "diary me likho ..." is written down at once, without the model. "Aaj maine kya kiya", "is hafte kya seekha", "is mahine kitni baar gym gaya" and "Razorpay me kab apply kiya tha" read it back, with your commits of the day, and at 21:45 she says the day in one paragraph. It lives on the laptop and goes to your own Shiori, on the right page, once you are signed in there (`shani/daylog.py`). |
+| Your day | "Gym gaya", "do ghante coding ki", "Razorpay aur Zoho me apply kiya", "aaj seekha ki RAG kya hota hai", "Rahul se mila" or "diary me likho ..." is written down at once, without the model. "Aaj maine kya kiya", "is hafte kya seekha", "is mahine kitni baar gym gaya" and "Razorpay me kab apply kiya tha" read it back, with your commits of the day, and at 21:45 a line on the screen says that the day is ready to be heard. It lives on the laptop and goes to your own Shiori, on the right page, once you are signed in there (`shani/daylog.py`). |
 | Paid work | Once an hour she reads fresh freelance and contract posts from five public sources, scores them against your own work and pings you when one is good, because the first few answers have the best chance. "Koi naya kaam mila?", then "kaam 2 kholo", "kaam 2 ka proposal likho", "kaam 2 bhej diya". "Clients kya maang rahe hain?" counts the tools they name and says which ones your resume doesn't show. She never bids and never writes to a client (`shani/leads.py`). |
 | Clients nearby | Once a week she opens the home page of private businesses around you (names from OpenStreetMap) and keeps the ones with a problem a visitor would notice: the domain is gone, an error, a "not secure" warning, not made for phones, gambling links on a hacked page. "Aas paas ke client dhoondho", then "kaam 1 ka proposal likho" or "kaam 1 ka demo banao" for a sample page to show them (`shani/nearby.py`). |
 | Claude usage | Each account (several Pro, one company) in its own config folder: 5-hour and weekly limit used, reset times and tokens per day, from Claude Code's status line and local transcripts. A ping when one personal account is nearly full, naming one with room; it never switches accounts. See [docs/USAGE.md](docs/USAGE.md). |
@@ -102,14 +102,22 @@ The guard hook is live. Telegram and Remote Control arrive in phase 4.
 ## Run it
 
 ```powershell
-pip install -r shani/requirements.txt
-python -c "import keyring; keyring.set_password('shani', 'SHANI_TOKEN', input('token: '))"   # once
-python shani/server.py
+pip install -r shani/requirements.txt keyring
+python shani/start.py --setup
 ```
 
-(`$env:SHANI_TOKEN` works too if you skip `keyring`.)
+The second line makes a token, puts a "Shani" icon on the desktop and in the Start menu, and opens her window, already signed
+in. From then on she starts at every login, and again when she has crashed. `python shani/start.py --remove` undoes it.
 
-Open http://localhost:8010 and enter the token once in the ⚙ panel (`python shani/config.py token` copies it without showing it).
+Click the icon or say "Hey Shani". Ctrl+Alt+S makes her listen without her name. A small sign at the bottom of the screen shows
+what she heard and what she answers, also when the laptop is muted. It never takes the keyboard, and screen sharing leaves it
+out. She says nothing out loud until you call her, except the reminders and alarms you have set.
+
+"Apni screen kholo" opens her window, and "restart ho jao" starts her again with new code. Another browser asks for the token
+once: `python shani/config.py token` copies it without showing it.
+
+She thinks with one Claude account: `~/.claude-acc1`, until you say "account 8 use karo". The company's accounts are refused,
+because what you tell her is personal. Without such folders she uses the account that `claude` itself uses.
 
 **Check the setup:** `python shani/doctor.py` lists every secret, tool and service Shani needs, says OK or MISSING for
 each, and gives the next command for a missing one. It only checks that a secret is there and never prints it. The
@@ -128,9 +136,7 @@ Claude extension in Chrome and Claude Code signed in with `/login`.
 Shani loads only her own MCP servers and Chrome, so the first answer comes in about 4 seconds. `setx SHANI_ALL_MCP 1` also loads
 the ones from your own Claude Code setup; the first answer then took about 14 seconds with 35 of them.
 
-**Start at login, with chores:** `powershell -ExecutionPolicy Bypass -File shani\tasks\autostart.ps1` registers a
-Task Scheduler task that starts the server hidden when you log in and restarts it if it crashes (`-Remove` undoes it).
-The default chores are added on first start; see and change them with `python shani/chores.py list`, or
+**Chores:** the default ones are added on first start; see and change them with `python shani/chores.py list`, or
 `add brief "daily 07:30" builtin brief always`. Turn chores off with `setx SHANI_CHORES 0`.
 
 **Phone:** the app, Telegram and the Claude app (Remote Control) are all set up in [docs/PHONE.md](docs/PHONE.md).
@@ -169,13 +175,16 @@ python shani/guard/approvals.py set-pin
 
 - Every request needs a token in the `X-Token` header: the laptop's `SHANI_TOKEN` or a paired phone's own token.
   Approvals are only taken from the laptop or over Tailscale.
+- The icon signs her window in with a code that works once, within a minute and only on this laptop. The token itself is never
+  in an address or in the browser's history.
 - Requests from the laptop itself or over Tailscale run with full power. Plain Wi-Fi requests, whose token could be
   sniffed, get web search and Shani's own tools only.
 - What Shani reads out loud is never taken as a command, so a mail with "Hey Shani, open ..." in its subject does nothing.
   While she talks only "ruko" counts, or a sentence that begins after she has stopped. A locked laptop does volume, music,
   the time and reminders by voice and nothing else. She can't tell yet whose voice it is.
 - What you spend, earn and owe is in one file, `shani/data/hisaab.db`. The guard refuses calls that name it, no tool reads
-  it, and such lines are cut out of logs and Telegram messages. Only the laptop's own voice reads them out. A reminder
+  it, and such lines are cut out of logs and Telegram messages. Only the laptop's own voice reads them out, once you ask, and the
+  sign on its screen shows them. A reminder
   about money and what you did today (`shani/data/day.db`) are treated the same way; the diary also goes to your own Shiori. The guard goes by the name of the file, and a shell can hide a name, so it stops
   mistakes and simple tricks but not a program written to get around it.
 - Never expose the server with `tailscale funnel` or any public tunnel.
@@ -189,6 +198,8 @@ python shani/guard/approvals.py set-pin
 ```
 BEN10/
 ├── shani/
+│   ├── start.py         the icon, her signed-in window, the start at login; starts the server again when it ends
+│   ├── bubble.py        the sign on the screen: what she heard, what she answers, news without a sound
 │   ├── server.py        FastAPI: HUD, /ask, /ask/stream, /stop, /approvals, /audit, /chores, /brief, /mail, /usage, /savings, /agents, /traces, /doctor, /stats, /screen
 │   ├── brain.py         the live Claude Code session (stream-json), resumed after restarts
 │   ├── system.py        fast laptop commands: apps, sites, searches, settings, volume, brightness, media, lock
@@ -222,7 +233,7 @@ BEN10/
 │   ├── doctor.py        setup check: what is set up on this laptop and what is missing
 │   ├── netsafe.py       rate limit per client, and no fetching addresses inside the home network
 │   ├── traces.py        each request: fast, brain or offline, time and cost (/traces)
-│   ├── tasks/           autostart.ps1 (Task Scheduler at login), claude-as.ps1 (Claude Code as one account)
+│   ├── tasks/           claude-as.ps1 (Claude Code as one account)
 │   ├── phone/           telegram.ps1 and remote-control.ps1
 │   ├── links.py         MCP server: RADAR, Shiori, Vettly, market, paper trading
 │   ├── config.py        settings and secret() (Credential Manager, then env)

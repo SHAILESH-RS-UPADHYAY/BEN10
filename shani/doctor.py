@@ -170,14 +170,10 @@ def startup_dir() -> pathlib.Path:
     return pathlib.Path(os.environ.get("APPDATA", "")) / "Microsoft" / "Windows" / "Start Menu" / "Programs" / "Startup"
 
 
-def check_autostart(run=run, startup: pathlib.Path | None = None) -> dict:
-    """Either way of starting at login counts: the Task Scheduler task from autostart.ps1, or a launcher in the Startup folder."""
-    if run("schtasks", "/query", "/tn", "Shani")[0] == 0:
-        return row("autostart", "ok", "Task Scheduler ka task")
+def check_autostart(startup: pathlib.Path | None = None) -> dict:
     if any((startup or startup_dir()).glob("Shani*")):
         return row("autostart", "ok", "Startup folder se")
-    return row("autostart", "missing", "login pe Shani khud nahi chalegi",
-               "powershell -ExecutionPolicy Bypass -File shani/tasks/autostart.ps1")
+    return row("autostart", "missing", "login pe Shani khud nahi chalegi", "python shani/start.py --setup")
 
 
 def check_precommit(which=shutil.which, repo: pathlib.Path = REPO) -> dict:

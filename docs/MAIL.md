@@ -1,8 +1,8 @@
 # Interview mail check
 
 Har 15 minute Shani tumhare Gmail me naye job mail (interview, assessment, offer, recruiter) dekhti hai, har ek ki
-jaanch karti hai, laptop pe bol ke batati hai aur phone pe Telegram ping bhejti hai. Raat (quiet hours) me sirf
-jaanch hoti hai, bolna aur ping subah ke brief me.
+jaanch karti hai, laptop ki screen pe dikhati hai aur phone pe Telegram ping bhejti hai. Raat (quiet hours) me sirf
+jaanch hoti hai, khabar subah ke brief me.
 
 ## Jaanch kya hoti hai (`shani/mailcheck.py`)
 
@@ -26,14 +26,14 @@ Ye sirf nishaan milata hai, 100% saboot nahi. Phone call ki jaanch yahan nahi ho
    python -c "import keyring; keyring.set_password('shani', 'GMAIL_USER', input('gmail: '))"
    python -c "import keyring; keyring.set_password('shani', 'GMAIL_APP_PASSWORD', input('app password: '))"
    ```
-5. Server restart. Pehli baar Shani sirf purane mail dekh ke yaad rakhti hai, kuch bolti nahi. Uske baad naye mail pe bolegi.
+5. Server restart. Pehli baar Shani sirf purane mail dekh ke yaad rakhti hai, kuch dikhati nahi. Uske baad naya mail aate hi screen pe aayega.
 
 Shani INBOX ko sirf read-only kholti hai: koi mail read mark, move ya delete nahi hota. App password kabhi bhi wahi page se hata sakte ho.
 Gmail API ki jagah IMAP isliye, kyunki API ka "Testing" app har 7 din me link tod deta hai; app password nahi.
 
 ## Kahan dikhta hai
 
-- Laptop pe awaaz (Windows ki apni voice, en-IN ho to wahi).
+- Laptop ki screen pe chhota box, bina awaaz ke. Sunna ho to bolo "Hey Shani, koi interview mail aaya?"
 - Telegram ping (Phase 4 wala bot).
 - Subah ka brief: kal se kitne job mail, kis nateeje ke saath.
 - HUD/phone se `GET /mail` (sirf laptop ya Tailscale), aur Shani se poocho "koi interview mail aaya?" (`mail_recent`).

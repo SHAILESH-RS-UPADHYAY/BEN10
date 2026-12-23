@@ -51,17 +51,12 @@ def test_savings_ledger(tmp_path):
     assert savings.line(savings.summary(tmp_path / "none", 7)) is None
 
 
-def test_brief_is_spoken_outside_quiet_hours(tmp_path, monkeypatch):
+def test_brief_counts_as_saved(tmp_path, monkeypatch):
     import brief
 
     monkeypatch.setattr(brief, "build", lambda ctx: "Good morning Shailesh.")
-    said = []
-    text, alert = chores.check_brief(chores.Ctx(tmp_path, tmp_path, {}, dt.datetime(2026, 12, 19, 8, 0)), speak=said.append)
-    assert alert and said == ["Good morning Shailesh."]
-    said.clear()
-    chores.check_brief(chores.Ctx(tmp_path, tmp_path, {}, dt.datetime(2026, 12, 19, 23, 30)), speak=said.append)
-    assert said == []
-    assert json.loads((tmp_path / "savings.json").read_text())["2026-12-19"]["brief"]["count"] == 2
+    assert chores.check_brief(chores.Ctx(tmp_path, tmp_path, {}, dt.datetime(2026, 12, 19, 8, 0))) == ("Good morning Shailesh.", True)
+    assert json.loads((tmp_path / "savings.json").read_text())["2026-12-19"]["brief"]["count"] == 1
 
 
 def test_guard_knows_savings():

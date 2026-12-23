@@ -36,7 +36,7 @@ class FakeBrain:
 @pytest.fixture(scope="module")
 def server(tmp_path_factory):
     with pytest.MonkeyPatch.context() as m:
-        for name, value in {"SHANI_CHORES": "0", "SHANI_LISTEN": "0", "SHANI_APPROVAL_WAIT": "1", "SHANI_WORKDIR": "x"}.items():
+        for name, value in {"SHANI_CHORES": "0", "SHANI_LISTEN": "0", "SHANI_APPROVAL_WAIT": "1", "SHANI_WORKDIR": "x", "CLAUDE_CONFIG_DIR": "x"}.items():
             m.setenv(name, value)
         m.setattr(config, "DATA", tmp_path_factory.mktemp("data"))
         m.setattr(config, "secret", lambda name, default=None: "t" if name == "SHANI_TOKEN" else default)
@@ -63,6 +63,99 @@ def _client(server, host="127.0.0.1"):
 def _ask(server, text, host="127.0.0.1", **k):
     server.netsafe._buckets.clear()  # 20 a minute is not what these tests are about
     return _client(server, host).post("/ask", json={"text": text, **k}).json()["reply"]
+
+
+def test_the_window_signs_in_with_a_code_that_works_once(server, monkeypatch):
+    opened = []
+    monkeypatch.setattr(server.start, "window", opened.append)
+    assert _ask(server, "apni screen kholo") == "Khol di." and len(opened) == 1
+    laptop, wifi = _client(server), _client(server, "192.168.1.9")
+    del laptop.headers["X-Token"], wifi.headers["X-Token"]  # the window has nothing but its code
+    assert wifi.post("/signin", json={"code": opened[0]}).status_code == 401  # and the try has used it up
+    assert laptop.post("/signin", json={"code": opened[0]}).status_code == 401
+    code = _client(server).post("/page").json()["code"]
+    assert laptop.post("/signin", json={"code": code}).json() == {"token": "t"}
+    assert laptop.post("/signin", json={"code": code}).status_code == 401
+    assert laptop.post("/signin", json={"code": ""}).status_code == 401
+    late = _client(server).post("/page").json()["code"]
+    server.CODES[late] -= 61
+    assert laptop.post("/signin", json={"code": late}).status_code == 401
+    assert laptop.post("/page", headers={"X-Token": "wrong"}).status_code == 401
+    assert _client(server, "192.168.1.9").post("/page").status_code == _client(server, "100.100.1.2").post("/page").status_code == 403
+    _ask(server, "apni screen kholo", locked=True)
+    _ask(server, "apni screen kholo", host="192.168.1.9")
+    _ask(server, "mera page kholo")  # his own page somewhere, not hers
+    assert len(opened) == 1
+
+
+def test_she_restarts_only_when_somebody_starts_her_again(server, monkeypatch):
+    timers = []
+    monkeypatch.setattr(server.threading, "Timer", lambda *a: timers.append(a) or type("T", (), {"start": lambda self: None})())
+    monkeypatch.delenv("SHANI_KEPT", raising=False)
+    assert "--setup" in _ask(server, "Shani restart ho jao") and not timers
+    monkeypatch.setenv("SHANI_KEPT", "1")
+    assert "wapas aati" in _ask(server, "restart ho jao") and len(timers) == 1
+    for text in ("laptop restart karo", "dobara chalu karo", "gaana phir se chalu karo", "server restart kaise karte hain"):
+        assert "wapas aati" not in _ask(server, text), text
+    _ask(server, "restart ho jao", locked=True)
+    _ask(server, "restart ho jao", host="192.168.1.9")
+    assert len(timers) == 1
+
+
+def test_shiori_sign_in_stays_on_the_laptop(server, monkeypatch):
+    calls = []
+
+    def login(email, code=""):
+        calls.append((email, code))
+        if code == "000000":
+            raise RuntimeError("403 Token has expired or is invalid")
+    monkeypatch.setattr(server.links, "shiori_login", login)
+    monkeypatch.setattr(server.daylog, "_sync_soon", lambda data: calls.append("sync"))
+    assert _ask(server, "shiori ka code dekho") == "dimaag ne kaha"  # his repo, not the six digits
+    brains = [len(b.asked) for b in server.BRAINS.values()]
+    assert "email" in _ask(server, "Shiori me login karo") and not calls
+    assert not any(server.SHIORI.fullmatch(t) for t in ("shiori me jodo: amit ka mail amit@example.com", "shiori me jodo kal doodh lana hai"))  # a task
+    assert "Code email pe" in _ask(server, "shiori login meri.id+x@example.co.in")
+    assert "galat" in _ask(server, "shiori code 000000")
+    assert "jud gaya" in _ask(server, "Shiori code 123456.")
+    assert calls == [("meri.id+x@example.co.in", ""), ("meri.id+x@example.co.in", "000000"), ("meri.id+x@example.co.in", "123456"), "sync"]
+    assert "Wi-Fi se nahi" in _ask(server, "shiori login a@b.com", host="192.168.1.9")
+    _ask(server, "shiori login a@b.com", locked=True)
+    _ask(server, "shiori connect karo")  # and now he writes only what she has asked for
+    assert "Code email pe" in _ask(server, "a@b.com") and "jud gaya" in _ask(server, "123 456")
+    assert calls[4:] == [("a@b.com", ""), ("a@b.com", "123456"), "sync"] and not server._shiori_said("123456")
+    del calls[4:]
+    assert len(calls) == 4 and not {"example.co.in", "123456", "a@b.com"} & set(server.re.findall(r"[\w.@]+", server.LOG.read_text(encoding="utf-8")))
+    assert [len(b.asked) for b in server.BRAINS.values()] == brains  # nothing of it reached Claude
+
+
+def test_she_thinks_with_the_account_he_chose_for_her(server, monkeypatch, tmp_path):
+    for n in "158":
+        (tmp_path / f".claude-acc{n}").mkdir()
+    monkeypatch.setattr(server, "HOMES", tmp_path)
+
+    def now():
+        return server._account(), server.os.environ["CLAUDE_CONFIG_DIR"][-1]
+    assert now() == ("1", "1")
+    assert "account 8 pe" in _ask(server, "अकाउंट 8 यूज़ करो") and now() == ("8", "8")
+    assert "company" in _ask(server, "account 5 pe chalo") and "nahi hai" in _ask(server, "account 9 use karo")
+    _ask(server, "account 1 use karo", host="192.168.1.9")
+    _ask(server, "account 1 use karo", locked=True)
+    assert now() == ("8", "8")
+    (server.DATA / "account").write_text("5")  # by hand
+    assert now() == ("1", "1")
+    (server.DATA / "account").unlink()
+    monkeypatch.setattr(server.shutil, "which", lambda name, path="": {"claude.exe": "real.exe" if ".local" in path else None, "claude": "launcher.cmd"}[name])
+    assert server._cmd(True)[0] == server._cmd(False)[0] == "real.exe"  # his launcher takes the account he used last, also the company's
+
+
+def test_she_says_when_claude_ended_by_itself(server, monkeypatch):
+    monkeypatch.setattr(server.BRAINS["full"], "ask_text", lambda text: ("", "stopped"))
+    monkeypatch.setattr(server, "_local", lambda text: None)
+    monkeypatch.setitem(server.LAST_STOP, "at", 0.0)
+    assert "Claude band ho gaya" in _ask(server, "ek bada sawaal")
+    _client(server).post("/stop")
+    assert _ask(server, "ek bada sawaal") == "Theek hai, kaam rok diya."
 
 
 def test_a_suggestion_goes_to_the_brain_as_it_is(server):

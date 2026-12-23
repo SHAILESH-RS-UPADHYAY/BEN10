@@ -56,7 +56,10 @@ Iske baad `links.py` khud token wala raasta leta hai; dono secrets na hon to pur
 
 `shiori_add` (learned, money, journal, company...), `shiori_task` (priority 1 must / 2 should / 3 could, `today=True` se
 aaj ke stack me), `shiori_tasks_today` (aaj ka stack, aaj ki ya nikli date, p1 pehle; subah ka brief bhi yahi niyam),
-`shiori_day`. Sign-in ek baar `shiori_login` se (email pe code).
+`shiori_day`.
+
+Sign-in ek baar. Shani ki window me likho `shiori login`, phir apna Shiori wala email. Mail me 6 ank ka code aata hai, use likho:
+`shiori code 123456`. Email aur code Claude tak nahi jaate, log me bhi nahi.
 
 "Gym gaya", "Razorpay me apply kiya" jaisi roz ki baatein Shani laptop pe hi likhti hai aur khud Shiori me daal deti hai (`shani/daylog.py`, `docs/EXTRAS.md`). Sign-in se pehle
 jo likha wo bhi sign-in ke baad chala jaata hai.

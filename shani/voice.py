@@ -36,6 +36,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
 
+import bubble  # noqa: E402
 import config  # noqa: E402
 import hindi  # noqa: E402
 import speak  # noqa: E402
@@ -60,6 +61,10 @@ STOP = re.compile(r"^((hey )?shani )?(stop|ruk jao?|ruko|chup|bas)( karo| ho jao
 _NAME = r"(?:s+h?[aeou]{1,2}n{1,2}(?:i|y|ie|ee)|sha+ ne)\b[\s,.!?]*"
 CALLED = re.compile(rf"\b(?:(?:h?e+y?|hai|hi|ay|yah)[\s,.]+|\w{{0,2}}(?:e|ai)){_NAME}", re.I)
 NAME = re.compile(rf"^\W*\w{{0,5}}[\s,.]*{_NAME}", re.I)
+
+# yes or no to a question of hers. Anything else said in the room without her name is not for her
+ANSWER = set("haan han ha ji yes ok okay theek thik hai sahi nahi na no mat rehne do de dena cancel kar karo bhej bhejo likh likho laga lagao "
+             "hata hatao pakka bilkul abhi please हाँ हां जी ठीक रहने".split())
 
 
 # ── pure parts (tested without a mic) ──
@@ -157,7 +162,8 @@ class Turn:
     start: float         # when the sound begins, on the listener's clock
     woke: float          # seconds into the sound where her name ended: what he says after it counts
     sure: bool = True
-    asked: bool = False  # the answer to her question: no wake word in it
+    asked: bool = False  # no wake word in it: he has only called her, pressed the key, or
+    hers: bool = False   # she asked something, and then only yes or no counts without her name
     her: float = 0.0     # where her own voice was last heard in it, known when it is over
     began: float = 0.0   # where the first speech in the sound starts
     looked: float = 0.0  # when the last reading began, in seconds
@@ -222,10 +228,10 @@ class Listener:
             turn.looked = now
             self.start(self._look, turn, now, not pause)
 
-    def ask(self) -> None:
-        """She asked something: listen once without the wake word."""
+    def ask(self, hers: bool = False) -> None:
+        """Listen once without the wake word."""
         if self.turn is None:
-            self.turn = Turn([], self.clock, 0.0, asked=True)
+            self.turn = Turn([], self.clock, 0.0, asked=True, hers=hers)
             self.ting(True)
 
     def _sound(self, turn: Turn):
@@ -260,7 +266,9 @@ class Listener:
         """The command in it, or None: people were talking and it only sounded like her name."""
         if turn.asked:
             said = command(text, sure=False)  # he may call her again
-            return text.strip() if said is None else said
+            if said is None and text.strip() and (not turn.hers or ANSWER.issuperset(hindi.roman(text).split())):
+                return text.strip()
+            return said
         return command(text, turn.sure and turn.woke - turn.began < NAME_S)
 
     def _look(self, turn: Turn, now: float, loud: bool = False) -> None:
@@ -280,7 +288,7 @@ class Listener:
 
     def _act(self, turn: Turn, said: str | None) -> None:
         """Do it, unless it may have been her own voice."""
-        again = turn.asked and said == ""  # he only called her
+        again, hers = turn.asked and said == "", False  # he only called her
         if not said or not STOP.match(hindi.roman(said)):
             if turn.her > turn.woke + .3:
                 return
@@ -289,9 +297,9 @@ class Listener:
                 again = not said  # he spoke in one breath while she was still talking: once more, please
         if said:
             self.ting(False)
-            again = self.answer(said)
+            again = hers = self.answer(said)
         if again:
-            self.ask()
+            self.ask(hers)
 
     def _after(self, turn: Turn) -> str:
         """What he began to say after she had stopped. Words that were already on the way then may be hers."""
@@ -447,8 +455,8 @@ class Mouth:
 
     RATE = 24000
 
-    def __init__(self, sd, hold: Callable[[], bool] = lambda: False):
-        self.sd, self.hold = sd, hold
+    def __init__(self, sd, hold: Callable[[], bool] = lambda: False, show: Callable[[str], None] = lambda line: None):
+        self.sd, self.hold, self.show = sd, hold, show
         self.answer = threading.Lock()  # one answer at a time
         self.quiet: threading.Event | None = None  # set it to cut the answer that is being spoken
         self.cut, self.now, self.last, self.made = False, "", float("-inf"), {}
@@ -515,6 +523,7 @@ class Mouth:
                 while self.hold() and not quiet.wait(.05):  # never talk over him
                     pass
                 self.now = last = line
+                self.show(line)
                 if not self.play(self._parts(sound, quiet), quiet) and not quiet.is_set():
                     speak.say(line, wait=True, stop=quiet)
                 self.now, self.last = "", time.monotonic()
@@ -593,19 +602,36 @@ def listen(tell: Callable[[str], None] = print, child: bool = False) -> None:
 
     tell(STATES[0])
     score, ears, client, waiting = wake_model(), Ears(), httpx.Client(), queue.Queue()
-    mouth = Mouth(sd, hold=lambda: loop.turn is not None)
+    sign, heard = bubble.Bubble(), ""
+    mouth = Mouth(sd, hold=lambda: loop.turn is not None, show=lambda line: sign.show("speaking", heard, line, 900))
+
+    def ting(up: bool) -> None:
+        mouth.ting(up)
+        if up:
+            sign.show("listening", line="Haan ya nahi? Kuch aur ho to: Hey Shani ..." if (turn := loop.turn) and turn.hers else "")
+
+    def called() -> None:
+        """The key instead of her name."""
+        mouth.hush()
+        threading.Thread(target=away, daemon=True).start()  # the models and Claude get ready while he talks
+        loop.ask()
 
     def answer(text: str) -> bool:
+        nonlocal heard
+        heard = text
+        sign.show("thinking", heard, for_s=900)
         tell("suna: " + (f"{len(text.split())} shabd" if child else text))  # what he says is not kept in voice.log
-        if STOP.match(hindi.roman(text)):
-            _call(client, "/stop", {})
-            return False
         try:
+            if STOP.match(hindi.roman(text)):
+                _call(client, "/stop", {})
+                return False
             return mouth.say(sentences(ask_stream(text, client, cut=mouth.cut, locked=locked()))).endswith("?")
         except Exception as e:  # he called and waits: whatever went wrong, he hears something
             print("answer:", type(e).__name__, e, flush=True)
             mouth.say(["Kuch gadbad ho gayi. Ek baar phir bolo."])
             return False
+        finally:
+            sign.leave()
 
     def quiet(cut: bool) -> float:
         ago, late = mouth.ago(), waiting.qsize() * STEP  # the listener has not come to these frames yet
@@ -629,11 +655,14 @@ def listen(tell: Callable[[str], None] = print, child: bool = False) -> None:
         except (httpx.HTTPError, ValueError):
             return False
 
-    loop = Listener(score, ears, spans, answer, mouth.ting, quiet, away)
+    loop = Listener(score, ears, spans, answer, ting, quiet, away)
+    threading.Thread(target=bubble.on_key, args=(called,), daemon=True).start()
     lean()
     mic = frames(sd, tell, waiting)
     for i, f in enumerate(mic if child else alone(mic)):
         loop.feed(f)
+        if i % 6 == 0 and (turn := loop.turn) and (turn.sure or turn.asked):
+            sign.stay()
         if i % 750 == 0:  # once a minute
             ears.rest()
 

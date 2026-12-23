@@ -15,6 +15,14 @@ kholo खोलो खोल खोलिए खोलना खोलकर
 open ओपन ओपेन
 chalao चलाओ चला चलाना चलाइए chala chalana
 start स्टार्ट
+restart रीस्टार्ट रिस्टार्ट
+use यूज़ यूज
+chalo चलो
+khud खुद ख़ुद
+dobara दोबारा दुबारा
+window विंडो
+login लॉगिन लॉगइन
+connect कनेक्ट
 launch लॉन्च
 dikhao दिखाओ दिखा दिखाना
 dikhaya दिखाया दिखाई दिखाए dikhayi dikhaye

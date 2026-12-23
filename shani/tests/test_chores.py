@@ -51,6 +51,21 @@ def test_runs_due_and_catches_up_once(tmp_path):
     assert chores.get(r.db, "ping").next_run.startswith("2026-12-19T09:00")
 
 
+def test_she_is_silent_until_he_calls_her(tmp_path, monkeypatch):
+    """A job that found something shows a sign. Only what he has set himself, a reminder or an alarm, has a sound."""
+    spoken, shown = [], []
+    monkeypatch.setattr(chores, "aloud", lambda text, sound="", times=1: spoken.append(text))
+    monkeypatch.setitem(chores.BUILTINS, "mail", lambda ctx: ("Interview ka mail: Acme", True))
+    monkeypatch.setitem(chores.BUILTINS, "brief", lambda ctx: ("ek lamba brief", True))
+    monkeypatch.setitem(chores.BUILTINS, "disk", lambda ctx: ("sab theek", False))
+    r = chores.Runner(tmp_path, tmp_path, send=lambda t: True, clock=lambda: FRI_8AM, show=shown.append)
+    for name, notify in {"mail": "alert", "disk": "alert", "brief": "always"}.items():
+        r.run_one(chores.add(r.db, name, "daily 08:00", "builtin", name, notify, now=FRI_8AM))
+    assert shown[0] == "Interview ka mail: Acme" and "Hey Shani, brief sunao" in shown[1] and len(shown) == 2 and spoken == []
+    r.run_one(chores.remind(r.db, FRI_8AM, "chai dekhni hai", now=FRI_8AM - dt.timedelta(minutes=10)))
+    assert "chai" in spoken[0] and "chai" in shown[2]
+
+
 def test_old_misses_are_skipped(tmp_path):
     sent = []
     r, clock = _runner(tmp_path, FRI_8AM, sent)

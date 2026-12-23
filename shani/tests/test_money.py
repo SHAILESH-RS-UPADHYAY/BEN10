@@ -238,15 +238,13 @@ def test_nothing_leaves_the_laptop(say, monkeypatch):
     assert rules.classify("Read", {"file_path": "ben10/shani/money.py"}).level == rules.GREEN  # the code is no secret
 
 
-def test_a_date_is_told_only_here(say, monkeypatch):
-    monkeypatch.setattr("voice.locked", lambda: False)
-    said, ctx = [], lambda day, hour=10: chores.Ctx(say.data, say.data, {}, datetime.datetime(2026, 12, day, hour))
-    assert chores.check_dues(ctx(23), said.append) == ("Aaj kal me koi tareekh nahi", False)
+def test_a_date_gives_nothing_away(say):
+    def due(day):
+        return chores.check_dues(chores.Ctx(say.data, say.data, {}, datetime.datetime(2026, 12, day, 10)))
+    assert not due(23)[1]
     say("kal Rahul ko 500 dene hain")
-    phone, alert = chores.check_dues(ctx(23), said.append)
-    assert alert and "Rahul" not in phone and "500" not in phone and said == ["Hisaab: Rahul ko 500 rupaye dene hain, kal."]
-    chores.check_dues(ctx(23, 23), said.append)
-    assert len(said) == 1  # not at night
-    assert [chores.check_dues(ctx(d), said.append)[1] for d in (24, 25, 30, 31)] == [True, False, False, True]  # the day itself, then once a week
+    line, alert = due(23)
+    assert alert and "Rahul" not in line and "500" not in line
+    assert [due(d)[1] for d in (24, 25, 30, 31)] == [True, False, False, True]  # the day itself, then once a week
     say("Rahul ka udhaar chuka diya")
-    assert not chores.check_dues(ctx(24), said.append)[1]
+    assert not due(24)[1]

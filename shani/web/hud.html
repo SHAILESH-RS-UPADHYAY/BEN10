@@ -590,7 +590,7 @@ setInterval(tickClock, 1000); tickClock();
 function hostOf(){ try { return new URL(API || location.href).host || "—" } catch { return "—" } }
 
 // ── secure link: token (and, in the app, the laptop's address) without browser dialogs ──
-const COPY = "Laptop pe ben10 folder me chalao: python shani\\config.py token (copy ho jayega), phir yahan Ctrl+V.";
+const COPY = "Laptop pe desktop ka Shani icon dabao, login apne aap ho jayega. Icon nahi hai to ek baar: python shani\\start.py --setup";
 const WRONG = "Ye token laptop wale se nahi mila." + (native ? "" : " " + COPY);
 function setup(msg){
   $("#setupMsg").textContent = msg || (native ? "Laptop ka address aur Shani token daalo." : "Shani token daalo. " + COPY);
@@ -679,7 +679,13 @@ setState("idle");
 if (native) $("#hint").textContent = "reactor dabao aur bolo";
 $("#host").textContent = hostOf();
 log("sys", "SHANI CORE ONLINE · links: Radar · Shiori · Vettly · Market", true);
-if (!token || (native && !API)) setup(); else poll();
+const boot = () => !token || (native && !API) ? setup() : poll();
+const code = location.hash.match(/^#in=([\w-]+)$/)?.[1];   // opened by the icon or "apni screen kholo": a code that works once, instead of pasting the token
+if (code){
+  history.replaceState(null, "", location.pathname);
+  fetch("/signin", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code }) })
+    .then(r => r.ok ? r.json() : null).then(r => { if (r) store.set("shaniToken", token = r.token) }).catch(() => {}).finally(boot);
+} else boot();
 
 // ── guard approvals: ask the server every 3 s whether a tool call is waiting for Shailesh ──
 let asking = null;

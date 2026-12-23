@@ -5,7 +5,7 @@ Power depends on the channel. Requests from this laptop or over Tailscale (encry
 in Claude Code's auto mode, whose classifier still blocks destructive actions. Plain Wi-Fi/LAN requests, whose
 token could be sniffed, only get Shani's own tools. Never expose this with `tailscale funnel`.
 """
-import atexit, datetime, io, ipaddress, json, os, pathlib, re, secrets, shutil, subprocess, threading, time
+import atexit, datetime, io, ipaddress, json, os, pathlib, re, secrets, shutil, signal, subprocess, threading, time
 import psutil
 from fastapi import FastAPI, Header, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -26,9 +26,10 @@ import chores, brief  # background chores and the morning brief
 import local, savings  # the laptop's own model when Claude can't answer; what that saved
 import agents  # ready-made jobs: "agent research: ..."
 import proposals  # last night's suggestions: "sujhaav 2 karo"
-import life  # sentences about his own life, kept on the laptop
+import life, daylog  # sentences about his own life, kept on the laptop
 import speak, voice  # the natural Hindi voice, for the HUD; the listener that hears "Hey Shani"
 import netsafe, traces  # rate limit per client; how each request went
+import start  # her window on this laptop, and what keeps this server running
 
 HERE = pathlib.Path(__file__).parent
 WORKDIR = os.environ.get("SHANI_WORKDIR", r"C:\Users\DELL\project")  # sees all projects
@@ -90,13 +91,66 @@ def hud():
     return FileResponse(HERE / "web" / "hud.html", headers=NO_CACHE)
 
 
+CODES: dict[str, float] = {}  # codes that sign a browser on this laptop in, once: {code: until when}
+
+
+def _code() -> str:
+    for old in [c for c, until in list(CODES.items()) if until < time.time()]:
+        CODES.pop(old, None)
+    code = secrets.token_urlsafe(24)
+    CODES[code] = time.time() + 60
+    return code
+
+
+class Code(BaseModel):
+    code: str
+
+
+@app.post("/page")
+def page(request: Request, x_token: str = Header(None)):
+    """For the icon (start.py), which has the token from Credential Manager: a code for the window it is about to open."""
+    auth(x_token)
+    if not here(request):
+        raise HTTPException(403, "only on this laptop")
+    return {"code": _code()}
+
+
+@app.post("/signin")
+def signin(c: Code, request: Request):
+    """The window trades its code for the token, so he never has to paste it."""
+    if CODES.pop(c.code, 0) < time.time() or not here(request):
+        raise HTTPException(401, "bad code")
+    return {"token": TOKEN}
+
+
 @app.get("/templates")
 def templates():
     return FileResponse(HERE / "web" / "templates.html", headers=NO_CACHE)
 
 
+HOMES = pathlib.Path.home()  # .claude-acc1 to .claude-acc9: one login each, with the numbers of his `claude` launcher
+PERSONAL = ("1", "2", "8", "9")  # the others are the company's, and what he tells her is personal
+
+
+def _account(n: str = "") -> str:
+    """The Claude account she thinks with: the one he chose for her, whatever account his launcher used last."""
+    f = DATA / "account"
+    if n:
+        f.write_text(n)
+    n = n or (f.read_text().strip() if f.exists() else "")
+    n = n if n in PERSONAL else "1"
+    if (home := HOMES / f".claude-acc{n}").is_dir():  # with a single account there are no such folders
+        os.environ["CLAUDE_CONFIG_DIR"] = str(home)
+    return n
+
+
+_account()
+
+
 def _cmd(full: bool) -> list[str]:
-    cmd = [shutil.which("claude") or "claude", "-p", "--append-system-prompt", SYSTEM, "--settings", str(SETTINGS)]
+    # claude.exe first, also where its installer puts it: his launcher, claude.cmd, would pick an account itself
+    exe = shutil.which("claude.exe", path=os.pathsep.join([os.environ.get("PATH", ""), str(HOMES / ".local/bin")]))
+    cmd = [exe or shutil.which("claude") or "claude", "-p", "--append-system-prompt", SYSTEM, "--settings", str(SETTINGS)]
     if full:
         cmd += ["--permission-mode", "auto"]
         if os.environ.get("SHANI_CHROME", "1") == "1":
@@ -131,7 +185,7 @@ def _chore_ask(prompt: str) -> str:
     return text.strip()
 
 
-CHORES = chores.Runner(DATA, pathlib.Path(WORKDIR), ask=_chore_ask)
+CHORES = chores.Runner(DATA, pathlib.Path(WORKDIR), ask=_chore_ask, show=chores.show)
 if os.environ.get("SHANI_CHORES", "1") == "1":
     chores.seed(CHORES.db)  # adds only the defaults that aren't there; your edits stay
     CHORES.start()
@@ -170,12 +224,58 @@ def _log(mode: str, host: str, text: str, reply: str) -> None:
         f.write(f"{datetime.datetime.now():%F %T} | {mode} {host} | {redact(text)!r} -> {redact(reply[:300])!r}\n")
 
 
-REPLIES = {"timeout": "Bahut time lag gaya, kaam rok diya.", "stopped": "Theek hai, kaam rok diya."}
+def _why(err: str | None) -> str:
+    """What she says when there is no answer."""
+    if err == "stopped" and time.time() - LAST_STOP["at"] > 30:  # not his STOP: Claude ended by itself, brain.log says why
+        return "Claude band ho gaya, isliye jawab nahi aaya. Ek baar phir bolo."
+    return {"timeout": "Bahut time lag gaya, kaam rok diya.", "stopped": "Theek hai, kaam rok diya."}.get(err or "", "Kuch jawab nahi aaya.")
+
+
 
 
 ALARM_OFF = re.compile(r"^(alarm )?(ko )?(band|off|roko)( karo| kar do| do)?$")  # only while one is ringing
 LISTEN = re.compile(r"^((hey )?shani )?(sunna|mic) ((?P<off>band|off)|chalu|on|start)( karo| kar do)?$")
 BRIEF_ASK = re.compile(r"\b(brief|briefing)\b.*\b(sunao|batao|padho|dikhao)\b|\b(aaj ka|morning|subah ka) brief\b", re.I)
+SCREEN = re.compile(r"^(shani |hud |apn[ai] )+(ki |ka |ko )?((screen|page|window|hud|app) )?(kholo|khol do|open karo|dikhao)$")
+# "dobara chalu karo" alone may be about a song, "restart karo" about the laptop
+RESTART = re.compile(r"^(shani |khud ko |apne aap ko )+(restart|dobara chalu|phir se chalu)( ho jao| karo| kar lo| kar do)?$|^(restart|dobara chalu|phir se chalu) ho jao$")
+ACCOUNT = re.compile(r"^(shani |claude )*account (?P<n>[1-9])( pe| par| ko| wala)?( use karo| use kar lo| chalo| chalao| lagao| rakho| karo| kar do)$")
+MAIL, CODE = r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+", r"\b\d{3} ?\d{3}\b"
+SHIORI = re.compile(rf"(mera )?shiori ((me|se|ko|ka) )?((login|connect)\b.*|(jodo|jod do|(e-?)?mail|id)\W*({MAIL}.*)?|(code|otp)( hai)?\W*{CODE}.*)")  # not "shiori ka code dekho"
+SHIORI_ONLY = re.compile(rf"\W*({MAIL}|((code|otp)\W*)?{CODE})\W*")  # what he writes next, when she has asked for it
+SHIORI_MAIL: list[str] = []  # the address a code was sent to
+SHIORI_ASKED = {"at": 0.0}
+
+
+def _shiori_said(text: str) -> bool:
+    said = hindi.roman(text)
+    return bool(SHIORI.fullmatch(said) or time.time() - SHIORI_ASKED["at"] < 600 and SHIORI_ONLY.fullmatch(said))
+
+
+def _shiori(text: str) -> str | None:
+    """His sign-in at SHIORI, from start to end here: the address and the code go neither to Claude nor into a log."""
+    if not _shiori_said(text):
+        return None
+    mail, code = re.search(MAIL, text), re.search(CODE, text)
+    SHIORI_ASKED["at"] = time.time()
+    try:
+        if mail:
+            links.shiori_login(mail[0])
+            SHIORI_MAIL[:] = [mail[0]]
+            return "Code email pe bhej diya. Yahan likho: shiori code, aur wo 6 ank."
+        if code and SHIORI_MAIL:
+            links.shiori_login(SHIORI_MAIL[0], code[0].replace(" ", ""))
+            SHIORI_ASKED["at"] = 0.0
+            SHIORI_MAIL.clear()
+            daylog._sync_soon(DATA)  # what he has told her so far goes over now
+            return "Shiori jud gaya. Tumhari diary aur tasks ab wahan bhi jayenge."
+    except Exception as e:
+        print("shiori:", type(e).__name__, flush=True)
+        return "Code galat hai ya purana ho gaya. Phir se likho: shiori login, aur apna email." if code and not mail else \
+            "Shiori ne is email pe code nahi bheja. Wahi email likho jisse Shiori me login karte ho."
+    return "Likho: shiori login, aur apna Shiori wala email."
+
+
 HARMLESS = ("volume", "media", "brightness", "tell")  # with an alarm, a reminder: all that a locked laptop does by voice
 
 
@@ -183,7 +283,8 @@ def _fast(q: "Ask", request: Request) -> str | None:
     """Volume, apps, folders, settings, media, lock, "brief sunao": done at once without the model, only from laptop/Tailscale.
     Never None for q.locked, so nothing said to a locked laptop gets any further."""
     if not trusted(request):  # what is about his money or his day must not go on to Claude from there either
-        return f"{private} ye baat sirf laptop ya Tailscale se. Is Wi-Fi se nahi." if (private := life.private(q.text)) else None
+        private = life.private(q.text) or ("Shiori:" if _shiori_said(q.text) else None)
+        return f"{private} ye baat sirf laptop ya Tailscale se. Is Wi-Fi se nahi." if private else None
     q.locked = q.locked or here(request) and voice.locked()  # the HUD may still be listening behind the lock screen
     if not q.locked and BRIEF_ASK.search(hindi.roman(q.text)):
         reply = brief.today(DATA, pathlib.Path(WORKDIR))
@@ -195,6 +296,25 @@ def _fast(q: "Ask", request: Request) -> str | None:
     if not q.locked and (m := LISTEN.match(hindi.roman(q.text))):
         EARS.turn(not m["off"])
         return "Theek hai, ab nahi sunungi. Wapas chalu karna ho to HUD me likho: sunna chalu karo." if m["off"] else "Theek hai, ab Hey Shani bolo."
+    if not q.locked and (reply := _shiori(q.text)):
+        return reply
+    if not q.locked and (m := ACCOUNT.match(hindi.roman(q.text))):
+        if m["n"] not in PERSONAL:
+            return "Wo company ka account hai. Tumhari personal baatein wahan nahi jayengi. 1, 2, 8 ya 9 bolo."
+        if not (HOMES / f".claude-acc{m['n']}").is_dir():
+            return f"Account {m['n']} is laptop pe nahi hai."
+        _account(m["n"])
+        for b in BRAINS.values():
+            b.close()  # the next question starts it on that account, in the same conversation
+        return f"Theek hai, ab main account {m['n']} pe hoon."
+    if not q.locked and SCREEN.match(hindi.roman(q.text)):
+        start.window(_code())
+        return "Khol di."
+    if not q.locked and RESTART.match(hindi.roman(q.text)):
+        if not os.environ.get("SHANI_KEPT"):  # nobody would start her again
+            return "Abhi khud ko dobara chalu nahi kar sakti. Desktop ka Shani icon ek baar setup karo: python shani/start.py --setup"
+        threading.Timer(5, signal.raise_signal, [signal.SIGINT]).start()  # after she has said so; start.py brings her back
+        return "Theek hai, bees second me wapas aati hoon."
     now = datetime.datetime.now()
     if not life.told(q.text) and (hit := remind.parse(q.text, now)):
         private = "Hisaab: " if chores.remind(CHORES.db, *hit).target.startswith("Hisaab: ") else ""
@@ -272,7 +392,7 @@ def ask(q: Ask, request: Request, x_token: str = Header(None)):
         _log("local", request.client.host, q.text, backup)
         traces.record(DATA, "local", (time.monotonic() - t0) * 1000)
         return {"reply": backup, "mode": "local"}
-    reply = text.strip() or REPLIES.get(err or "", "Kuch jawab nahi aaya.")
+    reply = text.strip() or _why(err)
     traces.record(DATA, f"brain-{mode}", (time.monotonic() - t0) * 1000, ok=not err)
     _log(mode, request.client.host, q.text, reply)
     return {"reply": reply, "mode": mode}
@@ -304,7 +424,7 @@ def ask_stream(q: Ask, request: Request, x_token: str = Header(None)):
                 if ev["type"] == "done":
                     if (backup := _fallback(ev.get("error"), ev["text"], q.text)) is not None:
                         ev, m = {**ev, "text": backup, "error": None}, "local"
-                    ev["text"] = ev["text"].strip() or REPLIES.get(ev.get("error") or "", "Kuch jawab nahi aaya.")
+                    ev["text"] = ev["text"].strip() or _why(ev.get("error"))
                     _log(m, host, q.text, ev["text"])
                     traces.record(DATA, "local" if m == "local" else f"brain-{m}", (time.monotonic() - t0) * 1000,
                                   ev.get("cost"), ok=not ev.get("error"))
@@ -540,6 +660,7 @@ if __name__ == "__main__":
     import sys
     import uvicorn
 
-    if sys.stdout is None:  # pythonw (the autostart task) has no console; uvicorn's logging exits without a stream
+    if sys.stdout is None:  # pythonw has no console; uvicorn's logging exits without a stream
         sys.stdout = sys.stderr = open(os.devnull, "w")
-    uvicorn.run(app, host="0.0.0.0", port=int(os.environ.get("SHANI_PORT", 8010)))
+    # an open HUD or a long answer must not hold up the end for ever
+    uvicorn.run(app, host="0.0.0.0", port=int(os.environ.get("SHANI_PORT", 8010)), timeout_graceful_shutdown=3)

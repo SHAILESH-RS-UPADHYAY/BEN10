@@ -33,6 +33,7 @@ class Brain:
         self.events: queue.Queue = queue.Queue()
         self.lock = threading.Lock()  # one question at a time
         self.busy = False
+        self.resuming = False  # started on an earlier conversation, and Claude has not said yet that it has it
         # After this many idle hours the next question starts a fresh conversation (openjarvis's session expiry):
         # a day-old context only costs tokens. SHANI_SESSION_IDLE_H, default 8; 0 keeps it forever.
         self.idle_reset_h = idle_reset_h if idle_reset_h is not None else float(os.environ.get("SHANI_SESSION_IDLE_H", 8))
@@ -61,7 +62,8 @@ class Brain:
 
     def _start(self) -> None:
         cmd = self.base_cmd + STREAM_FLAGS
-        if sid := self._sid():
+        self.resuming = bool(sid := self._sid())
+        if sid:
             cmd += ["--resume", sid]
         err = open(self.log_file, "a", encoding="utf-8") if self.log_file else subprocess.DEVNULL  # noqa: SIM115
         self.proc = subprocess.Popen(cmd, cwd=self.cwd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=err,
@@ -69,16 +71,17 @@ class Brain:
         self.events = queue.Queue()
         threading.Thread(target=self._read, args=(self.proc, self.events), daemon=True).start()
 
-    @staticmethod
-    def _read(proc: subprocess.Popen, out: queue.Queue) -> None:
+    def _read(self, proc: subprocess.Popen, out: queue.Queue) -> None:
         for line in proc.stdout:
             line = line.strip()
             if not line:
                 continue
             try:
                 out.put(json.loads(line))
-            except ValueError:
-                continue
+            except ValueError:  # plain words instead of an event: mostly why it won't start
+                if self.log_file:
+                    with self.log_file.open("a", encoding="utf-8") as log:
+                        log.write(line + "\n")
         out.put({"type": "_exit"})
 
     def _send(self, obj: dict) -> None:
@@ -106,8 +109,19 @@ class Brain:
                     self.reset()
                 if not self._alive():
                     self._start()
-                self._send({"type": "user", "message": {"role": "user", "content": [{"type": "text", "text": text}]}})
-                yield from self._collect(time.monotonic() + timeout)
+                question = {"type": "user", "message": {"role": "user", "content": [{"type": "text", "text": text}]}}
+                deadline = time.monotonic() + timeout
+                self._send(question)
+                for ev in self._collect(deadline):
+                    if ev.get("error") and self.resuming:  # the earlier conversation is gone: begin a new one with this question
+                        break
+                    yield ev
+                else:
+                    return
+                self.reset()
+                self._start()
+                self._send(question)
+                yield from self._collect(deadline)
             finally:
                 self.busy = False
 
@@ -125,6 +139,7 @@ class Brain:
                 continue
             kind = ev.get("type")
             if kind == "system" and ev.get("subtype") == "init" and ev.get("session_id"):
+                self.resuming = False
                 self._save_sid(ev["session_id"])
             elif kind == "stream_event" and ev.get("parent_tool_use_id") is None:
                 delta = (ev.get("event") or {}).get("delta") or {}
@@ -132,7 +147,7 @@ class Brain:
                     parts.append(delta["text"])
                     yield {"type": "delta", "text": delta["text"]}
             elif kind == "result":
-                if ev.get("session_id"):
+                if ev.get("session_id") and not self.resuming:
                     self._save_sid(ev["session_id"])
                 final = ev.get("result") if isinstance(ev.get("result"), str) else "".join(parts)
                 yield {"type": "done", "text": final or "".join(parts), "cost": ev.get("total_cost_usd"),
@@ -151,6 +166,7 @@ class Brain:
 
     def stop(self, grace: float = 3.0) -> None:
         """Ask Claude Code to stop the current turn; if it doesn't within `grace` seconds, end the whole process tree."""
+        self.resuming = False  # he stopped it himself: no second try
         if not self._alive():
             return
         try:

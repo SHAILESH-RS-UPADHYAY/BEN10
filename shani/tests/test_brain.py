@@ -35,6 +35,25 @@ def test_session_survives_restart(tmp_path):
     assert not state.exists()
 
 
+def test_a_lost_conversation_does_not_silence_her(tmp_path):
+    state = tmp_path / "s.json"
+    state.write_text(json.dumps({"session_id": "gone", "used": time.time()}))
+    b = Brain(FAKE, str(tmp_path), state)
+    assert b.ask_text("hi") == ("you said hi", None) and json.loads(state.read_text())["session_id"] == "sess-new"
+    b.close()
+
+
+def test_why_claude_did_not_start_is_in_the_log(tmp_path):
+    b = Brain([*FAKE, "--blocked"], str(tmp_path), tmp_path / "s.json", log_file=tmp_path / "brain.log")
+    try:
+        assert b.ask_text("hi") == ("", "stopped")
+    except OSError:  # it had ended before the question reached it
+        pass
+    b.proc.wait(5)
+    time.sleep(.2)
+    assert "BLOCKED" in (tmp_path / "brain.log").read_text()
+
+
 def test_timeout_stops_the_turn(tmp_path):
     b = Brain(FAKE, str(tmp_path), tmp_path / "s.json")
     t = time.monotonic()

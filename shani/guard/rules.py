@@ -35,7 +35,7 @@ NEVER_CMD = _rx(
     r"(rm|del|remove-item|clear-content|erase|truncate)\b.*(audit\.db|audit\.log|pin\.json|approvals\.db)",
     r">\s*\S*(audit\.db|audit\.log|pin\.json)",
     r"login\s+data", r"cmdkey\s+/list", r"vaultcmd", r"\.kdbx\b", r"get-storedcredential",
-    r"keyring\.get_password", r"config\.py\W+token\b", r"-m\s+(shani\.)?config\W+token\b", r"\bshani_token\b", r"credential\s*manager.*(dump|export)", r"mimikatz", r"lsass",
+    r"keyring\.get_password", r"config\.py\W+token\b", r"-m\s+(shani\.)?config\W+token\b", r"\bshani_token\b", r"\b(start|voice)\._?call\b", r"credential\s*manager.*(dump|export)", r"mimikatz", r"lsass",
     r"upi://", r"api\.kite\.trade/orders", r"/orders/(regular|amo|co|iceberg)",
 )
 # money.py and daylog.py: for his own voice and hands only, never for a model. Their files and the reminders by name, by a wildcard or with the whole folder,

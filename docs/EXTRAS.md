@@ -127,7 +127,7 @@ Bolo ya likho, Shani laptop pe hi jod leti hai, Claude ke bina:
 - Is mahine ka hisaab pichhle mahine ki isi tareekh tak se milata hai, isliye mahine ke beech me bhi kaam ka hai.
 - Karz ka plan do raaste saath dikhata hai: zyada byaaj wala pehle, aur chhota karz pehle. Kitne mahine, kitna byaaj, kis order me khatam. Pehle wale me byaaj kam
   lagta hai, doosre me jaldi jaldi karz khatam hote dikhte hain. Kaun sa lena hai wo tum chuno.
-- Subah 10 baje dekhti hai ki aaj ya kal kisi ko dena ya kisi se lena hai kya. Naam aur rakam sirf laptop bolta hai, phone pe bas itna aata hai ki tareekh aa gayi.
+- Subah 10 baje dekhti hai ki aaj ya kal kisi ko dena ya kisi se lena hai kya. Screen aur phone pe bas itna aata hai ki tareekh aa gayi. Naam aur rakam laptop tab bolta hai jab tum poochho.
 - Tumhara din subah 4 baje badalta hai, Shiori jaisa. Raat 2 baje ka kharcha pichhle din me jaata hai.
 - Samajh na aaye to likhti nahi, poochhti hai. Har entry ke baad bolti hai kya likha. "Meri salary 45000 hai" jaisi baat bhi yahin ruk jaati hai, Claude tak nahi jaati.
 - Paise wali yaad phone pe bina naam aur rakam ke aati hai, poori baat laptop bolta hai.
@@ -152,7 +152,7 @@ Jo kiya wo bol do ya likh do, Shani usi waqt sahi jagah likh leti hai, Claude ke
 | Galti | "diary me se aakhri hatao" |
 
 - Ek vaakya me kai baatein chalti hain: "aaj gym gaya, 5 km bhaga aur Razorpay me apply kiya".
-- Raat 21:45 pe laptop poora din ek baar me sunata hai, tumhare projects ke commits ke saath. Us din kuch na likha ho to phone pe ek line aati hai. Jis ne hafte bhar diary use hi
+- Raat 21:45 pe screen pe ek line aati hai. "Hey Shani, aaj maine kya kiya" bolo to poora din sunati hai, tumhare projects ke commits ke saath. Us din kuch na likha ho to wahi line yaad dilati hai. Jis ne hafte bhar diary use hi
   nahi ki, use nahi poochhti.
 - Shiori me sign-in ho to har baat turant wahan sahi page pe chali jaati hai (gym, coding jaisi cheez us tracker me jo us naam se bana ho, warna note me). Net na ho to yahin rukti
   hai aur agli baar jaati hai.

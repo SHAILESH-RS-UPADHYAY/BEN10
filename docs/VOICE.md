@@ -3,22 +3,33 @@
 "Hey Shani, Chrome kholo" ek saans me bolo. Ya sirf "Hey Shani" bolo, ting ka intezaar karo, phir kaam bolo. Chup hote hi doosri
 halki awaaz aati hai (sun liya) aur kaam shuru.
 
+Screen ke neeche ek chhota box dikhata hai ki usne kya suna aur kya jawab de rahi hai. Speaker band ho tab bhi pata chalta hai. Box keyboard
+ya click nahi rokta, aur screen share karo to doosron ko nahi dikhta.
+
 Isse chalu nahi karna padta. Login pe server chalta hai, aur server hi sunne wala program chalata hai, gir jaye to phir se.
 
 | Bolo ya likho | Hota hai |
 |---|---|
+| Ctrl+Alt+S dabao | naam liye bina sunti hai, shor me kaam aata hai |
 | "Hey Shani, ruko" | jo bol rahi hai ya kar rahi hai, wahin ruk jaati hai |
 | "Hey Shani" jab wo bol rahi ho | chup hokar ting bajati hai, phir naya kaam bolo. Ek saans me bol diya to ek aur ting: kaam dobara bolo |
 | "sunna band karo" | laptop sunna band kar deta hai, restart ke baad bhi band rehta hai |
 | "sunna chalu karo" (HUD me likho) | phir se sunti hai |
+| "apni screen kholo" | uski window khulti hai, login ke saath |
+| "restart ho jao" | band hoke bees second me wapas aati hai, naye code ke saath |
+| "account 8 use karo" | us Claude account se sochti hai. Company wale account mana hain |
 
-Wo kuch poochhe ("bhej doon?") to jawab bina "Hey Shani" ke de sakte ho. Laptop lock ho to sirf volume, gaana, time, battery, reminder aur
+Jab tak "Hey Shani" nahi bologe, wo kuch nahi bolti. Naya job mail, subah ka brief, achha client: sab bina awaaz ke box me aata hai. Bajte
+sirf reminder aur alarm hain, kyunki wo tumne khud lagaye hain. Wo kuch poochhe ("bhej doon?") to haan ya nahi naam ke bina chalta hai,
+aur koi baat ho to phir "Hey Shani" bolo.
+
+Laptop lock ho to sirf volume, gaana, time, battery, reminder aur
 "ruko" chalte hain. HUD ka mic chalu ho to HUD sunta hai aur laptop wala chup rehta hai.
 
 Windows ki taskbar me mic ka nishaan ab hamesha dikhega, kyunki wo hamesha sunti hai. "Hey Shani" se pehle ki awaaz sirf memory me do second rehti
 hai, na file me jaati hai na internet pe. Uske baad ka vaakya bhi laptop pe hi likha jaata hai.
 
-Apni hi awaaz ka hukum wo nahi maanti. Mail aur brief wo zor se padhti hai aur mic use bhi sunta hai, to koi anjaan mail ke subject me
+Apni hi awaaz ka hukum wo nahi maanti. Poochhne pe mail aur brief wo zor se padhti hai aur mic use bhi sunta hai, to koi anjaan mail ke subject me
 "Hey Shani, ..." likh ke kaam karwa sakta tha. Isliye uske bolte waqt sirf "ruko" chalta hai, ya wo baat jo uske chup hone ke baad shuru ho.
 
 Do baatein yaad rakho:
