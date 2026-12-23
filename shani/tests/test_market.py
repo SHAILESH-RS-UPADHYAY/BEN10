@@ -20,6 +20,9 @@ def test_market_maths():
     assert b["cash"] == 400 and b["holdings"]["X.NS"] == {"qty": 4, "avg": 150}
     b = fill(b, "X.NS", -4, 175)
     assert b["cash"] == 1100 and b["holdings"] == {} and len(b["trades"]) == 3 and book["cash"] == 1000  # input untouched
+    b = fill(fill(book, "X.NS", 2, 100, 90, "upar ja raha hai"), "X.NS", -1, 125)  # with a plan: the sale counts in R
+    assert b["holdings"]["X.NS"]["stop"] == 90 and b["trades"][0]["why"] == "upar ja raha hai" and b["trades"][1]["r"] == 2.5
+    assert fill(fill(book, "X.NS", 2, 100, 90, "w"), "X.NS", -2, 85)["trades"][1]["r"] == -1.5 and "day" in b["trades"][0]
     for bad in [(book, 11, 100), (book, -1, 100), (book, 0, 100)]:  # too little cash, selling what isn't held, zero
         try:
             fill(bad[0], "X.NS", bad[1], bad[2])

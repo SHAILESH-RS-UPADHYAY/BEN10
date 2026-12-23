@@ -421,8 +421,10 @@ def test_hush_cuts_the_answer_but_not_the_ting(monkeypatch):
 
 def test_a_sound_the_speaker_refuses_is_said_by_windows(monkeypatch):
     """23 Dec 2026: the decoder gave int16, the stream wanted float32, the thread died, and his first "Hey Shani" got no answer."""
-    m, sp, local, out, t = _speaking(monkeypatch, ["Khol diya."])
+    broken = threading.Event()  # she starts only when the speaker is broken: on a fast machine the line was out before that
+    m, sp, local, out, t = _speaking(monkeypatch, (broken.wait(5) and line for line in ["Khol diya."]))
     monkeypatch.setattr(sp, "write", lambda part: (_ for _ in ()).throw(TypeError("dtype mismatch: 'int16' vs 'float32'")))
+    broken.set()
     t.join(5)
     assert local == ["Khol diya."] and out == ["Khol diya."]
 

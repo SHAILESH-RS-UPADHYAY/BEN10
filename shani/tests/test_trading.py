@@ -90,8 +90,46 @@ def test_market_chore_only_in_market_hours(tmp_path):
     assert alert and "TCS price > 10" in text
 
 
+def test_a_paper_buy_needs_a_plan():
+    assert market.size(100_000, 500, 480) == 50 and market.size(100_000, 500, 0) == 0 and market.size(100_000, 500, 510) == 0
+    assert market.plan(100_000, 500, 50, 480, "200 din ke ausat se upar nikla") is None
+    assert "stop batao" in market.plan(100_000, 500, 10, 0, "achha lag raha hai")
+    assert "stop batao" in market.plan(100_000, 500, 10, 520, "achha lag raha hai")  # a stop above the price is none
+    assert "wajah batao" in market.plan(100_000, 500, 10, 480, "tip")
+    assert "zyada se zyada 50 share" in market.plan(100_000, 500, 80, 480, "200 din ke ausat se upar nikla")
+    assert "trade chhodo" in market.plan(1_000, 500, 1, 400, "200 din ke ausat se upar nikla")
+
+
+def test_paper_stops_and_the_evening_review(tmp_path):
+    import json
+
+    day = "2026-12-18"
+    book = {"start": 100_000, "cash": 79_000, "nifty": 25_000, "holdings": {"TCS.NS": {"qty": 5, "avg": 4000, "stop": 3900, "why": "result achha tha"}, "OLD.NS": {"qty": 1, "avg": 1000}},
+            "trades": [{"day": day, "symbol": "TCS.NS", "qty": 5, "price": 4000, "stop": 3900, "why": "result achha tha"}, {"day": day, "symbol": "X.NS", "qty": -2, "price": 90, "r": -1.0},
+                       {"day": "2026-12-01", "symbol": "Y.NS", "qty": -2, "price": 90, "r": 2.0}]}
+    warned = {}
+    assert market.stops(book, {"TCS.NS": 3950, "OLD.NS": 1}.get, day, warned) == []
+    hit = market.stops(book, {"TCS.NS": 3890.5, "OLD.NS": 1}.get, day, warned)
+    assert len(hit) == 1 and "TCS.NS ₹3,890.50" in hit[0] and market.stops(book, {"TCS.NS": 3880}.get, day, warned) == []  # once a day
+    text = market.review(book, {"TCS.NS": 3880, "OLD.NS": 1000}, 25_500, day)
+    assert "₹99,400, shuru se -0.6%. Nifty usi din se +2.0%." in text and "Liya: 5 TCS.NS @ ₹4,000.00, stop ₹3,900.00. Wajah: result achha tha" in text
+    assert "Becha: 2 X.NS @ ₹90.00, -1.0R" in text and "Y.NS" not in text and "OLD.NS ka koi stop nahi" in text and "TCS.NS apne stop ₹3,900.00 ke neeche" in text
+    assert "2 band trade. 10 se pehle" in text
+    book["trades"] += [{"symbol": "Z", "qty": -1, "price": 1, "r": -1.0}] * 8
+    assert "10 band trade: 1 jeete, ausat -0.70R. Ausat minus me hai" in market.review(book, {}, None, day)
+
+    (tmp_path / "paper.json").write_text(json.dumps(book))
+    fri = chores.Ctx(tmp_path, tmp_path, {}, dt.datetime(2026, 12, 18, 11, 0))
+    text, alert = chores.check_market(fri, history=lambda sym: ([3890.0], 0.0))  # no price alert set: the stop alone is enough
+    assert alert and "tumhara stop ₹3,900.00 tha" in text and chores.check_market(fri, history=lambda sym: ([3890.0], 0.0))[1] is False
+    text, alert = chores.check_coach(fri, prices={"TCS.NS": 3880, "OLD.NS": 1000, "^NSEI": 25_500})
+    assert alert and text.startswith("Paper account ₹99,400")
+    (tmp_path / "paper.json").write_text(json.dumps({**book, "holdings": {}}))
+    assert chores.check_coach(chores.Ctx(tmp_path, tmp_path, {}, dt.datetime(2026, 12, 21, 16, 0)), prices={}) == ("Paper me aaj kuch nahi", False)
+
+
 def test_guard_and_kite(tmp_path, monkeypatch):
-    for t in ("market_backtest", "alert_add", "alert_list"):
+    for t in ("market_backtest", "alert_add", "alert_list", "paper_review"):
         assert rules.classify(f"mcp__links__{t}", {}).level == rules.GREEN
     for t in ("place_order", "modify_order", "cancel_order"):  # even if Kite ever offered them
         assert rules.classify(f"mcp__kite__{t}", {}).level == rules.NEVER

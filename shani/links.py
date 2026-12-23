@@ -532,8 +532,9 @@ def paper():
         {"start": START_CASH, "cash": START_CASH, "holdings": {}, "trades": []}
 
 
-def fill(book, sym, qty, px):
-    """One paper trade at px (qty > 0 buys, < 0 sells). Pure: returns the new book, or raises if it can't happen."""
+def fill(book, sym, qty, px, stop=0.0, why=""):
+    """One paper trade at px (qty > 0 buys, < 0 sells). Pure: returns the new book, or raises if it can't happen.
+    stop, why: his plan for a buy, kept with the holding; a sale of it is then measured in R (what he risked per share)."""
     # ponytail: no brokerage/STT/slippage; take ~0.1% a side off if paper P&L must match real trading
     h = dict(book["holdings"].get(sym, {"qty": 0, "avg": 0.0}))
     if qty == 0:
@@ -542,23 +543,47 @@ def fill(book, sym, qty, px):
         raise ValueError(f"Itna paisa nahi: sirf ₹{book['cash']:,.0f} bacha hai")
     if qty < 0 and -qty > h["qty"]:
         raise ValueError(f"Sirf {h['qty']} share hain {sym} ke")
+    trade = {"at": now(), "day": datetime.datetime.now(IST).date().isoformat(), "symbol": sym, "qty": qty, "price": px}
     if qty > 0:
         h["avg"] = (h["qty"] * h["avg"] + qty * px) / (h["qty"] + qty)
+        if stop:
+            h["stop"], h["why"] = stop, why
+            trade |= {"stop": stop, "why": why}
+    elif h.get("stop") and h["avg"] > h["stop"]:
+        trade["r"] = round((px - h["avg"]) / (h["avg"] - h["stop"]), 2)
     h["qty"] += qty
     holdings = {**book["holdings"], sym: h}
     if not h["qty"]:
         del holdings[sym]
     return {**book, "cash": book["cash"] - qty * px, "holdings": holdings,
-            "trades": [*book["trades"], {"at": now(), "symbol": sym, "qty": qty, "price": px}]}
+            "trades": [*book["trades"], trade]}
 
 
 @mcp.tool()
-def paper_trade(symbol: str, qty: int) -> str:
+def paper_trade(symbol: str, qty: int, stop: float = 0, reason: str = "") -> str:
     """PAPER trade with virtual money: no real broker is connected, so no real order is ever placed.
-    qty > 0 buys, qty < 0 sells, at the current market price."""
+    qty > 0 buys, qty < 0 sells, at the current market price. A buy needs his plan first: stop (the price at which he
+    accepts he was wrong) and reason (one line, why). Both come from Shailesh: ask him, never make them up. The size is
+    held to 1% of the account lost at the stop. If it answers "Nahi hua", tell him that and don't retry with other numbers."""
+    import market
+
     sym = ticker(symbol)
     px = chart(sym)[0]["regularMarketPrice"]
-    book = fill(paper(), sym, qty, px)
+    book = paper()
+    if qty > 0:
+        # ponytail: the account's worth with holdings at what he paid, not at today's price; price them when it matters
+        total = book["cash"] + sum(h["avg"] * h["qty"] for h in book["holdings"].values())
+        if lacks := market.plan(total, px, qty, stop, reason.strip()):
+            return f"Nahi hua. {lacks}"
+        if not book.get("nifty"):  # the day the account starts, to stand beside Nifty later
+            try:
+                book["nifty"] = chart("^NSEI")[0]["regularMarketPrice"]
+            except Exception:
+                pass
+    try:
+        book = fill(book, sym, qty, px, stop, reason.strip()[:200])
+    except ValueError as e:
+        return f"Nahi hua. {e}"
     PAPER.write_text(json.dumps(book, indent=1))
     closed = "" if market_open() else " (market band hai, last price pe)"
     try:  # the paper journal lives in Shiori, next to the day's notes
@@ -575,11 +600,27 @@ def paper_portfolio() -> dict:
     for sym, h in book["holdings"].items():
         px = chart(sym)[0]["regularMarketPrice"]
         value += px * h["qty"]
-        rows.append({"symbol": sym, "qty": h["qty"], "avg": round(h["avg"], 2), "price": px,
+        rows.append({"symbol": sym, "qty": h["qty"], "avg": round(h["avg"], 2), "price": px, "stop": h.get("stop"), "reason": h.get("why"),
                      "pnl": round((px - h["avg"]) * h["qty"], 2), "pnl_pct": round((px / h["avg"] - 1) * 100, 2)})
     total = book["cash"] + value
     return {"holdings": rows, "cash": round(book["cash"], 2), "total_value": round(total, 2),
             "total_pnl": round(total - book["start"], 2), "trades": len(book["trades"])}
+
+
+def paper_prices(book):
+    return {sym: chart(sym)[0]["regularMarketPrice"] for sym in book["holdings"]}
+
+
+@mcp.tool()
+def paper_review() -> str:
+    """How the paper account stands beside Nifty, today's paper trades with their reasons, holdings under their own stop,
+    and the average result per trade in R. Read it to him as it is: it is about keeping his rules, not about tips."""
+    import market
+
+    book = paper()
+    if not book["trades"]:
+        return "Paper account me abhi koi trade nahi hai."
+    return market.review(book, paper_prices(book), chart("^NSEI")[0]["regularMarketPrice"], datetime.datetime.now(IST).date().isoformat())
 
 
 if __name__ == "__main__":

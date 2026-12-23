@@ -2,7 +2,7 @@
 
 Ye file batati hai ki Shani pe kya kaam ho chuka hai, kis commit me, aur aage kya karna hai. Kaam Claude Duet (claude.ai) me shuru hua. Agar laptop pe Claude Code se aage badhana ho, use pehle ye file, phir `CLAUDE.md` aur `docs/SHANI_PLAN.md` padhwao, aur bolo "Phase N se aage badho".
 
-**Abhi kahan:** Saare 11 phase (0 se 10), 7 extras aur Round 2 ho gaye. 21 Dec: setup check ban gaya (`python shani/doctor.py`). 23 Dec: HUD aur laptop dono Swara ki Hindi awaaz me bolte hain, RADAR ka raasta theek ho gaya, Hindi me bole hue commands turant chalte hain, reminder/alarm aa gaye, aur "Hey Shani" laptop on hote hi khud sunti hai. Shani ka ab apna icon hai: `python shani/start.py --setup` ek baar, phir login apne aap, aur bina bulaye wo kuch nahi bolti. Har ghante freelance kaam dhoondhti hai aur hafte me ek baar aas paas ke business jinki website kharab hai. Kharcha, udhaar aur EMI laptop pe hi yaad rakhti hai, aur din ki diary likhti hai. Laptop pe jo baaki hai wo `python shani/doctor.py` batata hai, Shailesh ke saath ek ek command se ho raha hai. LinkedIn ke founders aur hiring walon ke liye mail ke draft banati hai, aur bolkar interview ki practice karati hai. Ab trading coach (sirf paper), phir baaki Life OS. Look baad me.
+**Abhi kahan:** Saare 11 phase (0 se 10), 7 extras aur Round 2 ho gaye. 21 Dec: setup check ban gaya (`python shani/doctor.py`). 23 Dec: HUD aur laptop dono Swara ki Hindi awaaz me bolte hain, RADAR ka raasta theek ho gaya, Hindi me bole hue commands turant chalte hain, reminder/alarm aa gaye, aur "Hey Shani" laptop on hote hi khud sunti hai. Shani ka ab apna icon hai: `python shani/start.py --setup` ek baar, phir login apne aap, aur bina bulaye wo kuch nahi bolti. Har ghante freelance kaam dhoondhti hai aur hafte me ek baar aas paas ke business jinki website kharab hai. Kharcha, udhaar aur EMI laptop pe hi yaad rakhti hai, aur din ki diary likhti hai. Laptop pe jo baaki hai wo `python shani/doctor.py` batata hai, Shailesh ke saath ek ek command se ho raha hai. LinkedIn ke founders aur hiring walon ke liye mail ke draft banati hai, aur bolkar interview ki practice karati hai. Paper trading me ab har buy se pehle stop aur wajah lagti hai, aur shaam ko Nifty ke saath hisaab aata hai. Ab site ki nigrani, phir baaki Life OS. Look baad me.
 
 ## Shailesh ke niyam (har phase me)
 
@@ -27,7 +27,8 @@ Ye file batati hai ki Shani pe kya kaam ho chuka hai, kis commit me, aur aage ky
 | LinkedIn connections me se founders, unpe research, mail ke draft | ban gaya; bolo "founders ko mail likho", teen step khud khulte hain (LinkedIn ki list, Gmail, Hunter) |
 | RADAR me kaam ho to prompt do | Shani ko 0 application dikhti hain; prompt de diya, RADAR wala session dekhega |
 | Interview ki practice awaaz se | ho gaya; bolo "Hey Shani, interview practice". Uski apni awaaz se jaanchna baaki |
-| Trading coach (sirf paper), site band ho to khabar, saved reels aur videos ki library, subah paanch jobs, `/aaj` page, awaaz ki pehchaan | baaki, isi order me |
+| Trading coach (sirf paper) | ho gaya; "paper me 5 TCS kharido" pe wo stop aur wajah puchti hai, "paper ka hisaab batao" |
+| Site band ho to khabar, saved reels aur videos ki library, subah paanch jobs, `/aaj` page, awaaz ki pehchaan | baaki, isi order me |
 
 ## Phases ka haal
 
@@ -47,7 +48,7 @@ Ye file batati hai ki Shani pe kya kaam ho chuka hai, kis commit me, aur aage ky
 | Setup | Setup check (doctor) aur laptop ka baaki setup | doctor ho gaya, laptop ke kadam chal rahe hain | neeche log me |
 | Awaaz 2 | "Hey Shani" wake word, false-wake aur Hinglish check | ho gaya, Shailesh ki awaaz se test baaki | 76b60cd, 38c893c |
 | Ek icon | desktop icon, login apne aap, screen pe box, bina bulaye chup | ho gaya, Shailesh ka ek command baaki | 9fb39e2 |
-| Life OS | saved library, jobs, profile, paisa, SHIORI day log, ek dashboard | profile, client dhoondhna, paisa, diary, LinkedIn walon ko mail aur interview practice ho gaye, baaki chal raha hai | 61b61b2, b974f5f, b3f7344, 08424c8, d057b4d |
+| Life OS | saved library, jobs, profile, paisa, SHIORI day log, ek dashboard | profile, client dhoondhna, paisa, diary, LinkedIn walon ko mail, interview practice aur paper ka coach ho gaye, baaki chal raha hai | 61b61b2, b974f5f, b3f7344, 08424c8, d057b4d, 7038a7e |
 
 ## Log
 
@@ -723,3 +724,18 @@ Nahi jaancha: Shailesh ki apni awaaz, aur phone app (Android ka mic pehli chuppi
 Kharcha: ₹0. Ek jawab ka number API ke daam me naapo to 0.007 dollar jitna, Claude account ki limit me se.
 Laptop pe karna: naya kuch nahi. Setup ke baad bolo "Hey Shani, interview practice".
 
+### Paper trading ka coach (23 Dec 2026)
+
+Paper trading pehle se thi, par wo bina soche kuch bhi kharid leti thi. Ab har paper buy ke saath plan chahiye (`shani/market.py`, `docs/TRADING.md`).
+
+- Stop aur ek line ki wajah ke bina buy nahi hota. Dono Shailesh se puche jaate hain, Claude khud nahi banata.
+- Stop lagne pe account ka 1% se zyada nahi ja sakta. Zyada share maango to Shani batati hai ki is stop ke saath kitne ban sakte hain.
+- Holding apne stop pe aa jaye to market ke time screen pe line aati hai, din me ek baar. Bechna Shailesh ka kaam hai, paper me bhi Shani khud nahi bechti.
+- Shaam 4 baje ka hisaab: account Nifty ke saath, aaj ke trade wajah ke saath, stop ke neeche rakhi holding, band trade R me. 10 band trade se pehle ausat nahi dikhta.
+- Asli order ka koi raasta nahi juda, guard ke rule wahi hain.
+
+Research: akele trade karne walon ke nateeje (SEBI FY26, Brazil ka study) aur journal ke daave. Journal se munafa badhne ka pakka study nahi mila, isliye coach sirf niyam nibhane pe bolta hai. Links `docs/TRADING.md` me.
+Test: 521 pass, ruff saaf. Asli daam pe ek nakli account me aazmaya: bina stop, bina wajah aur 500 share wala buy teeno ruke, 5 share wala hua, aur hisaab sahi aaya.
+Skills/MCP: ponytail, humanizer, WebSearch.
+Nahi jaancha: NSE ki chhutti ke din (chore ko chhuttiyan pata nahi, us din purana daam dikhega), aur Shailesh ke saath ek poora hafta.
+Kharcha: ₹0. Laptop pe karna: naya kuch nahi.

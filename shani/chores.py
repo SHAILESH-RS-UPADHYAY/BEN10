@@ -69,6 +69,7 @@ DEFAULTS = [  # name, schedule, kind, target, notify
     ("outreach", "every 1h", "builtin", "outreach", "alert"),
     ("dues", "daily 10:00", "builtin", "dues", "alert"),
     ("day", "daily 21:45", "builtin", "day", "alert"),
+    ("coach", "weekdays 16:00", "builtin", "coach", "alert"),
 ]
 
 
@@ -386,14 +387,15 @@ def check_usage(ctx: Ctx) -> tuple[str, bool]:
 
 
 def check_market(ctx: Ctx, history=None) -> tuple[str, bool]:
-    """Price alerts (market.py), only while NSE is open. Each alert pings at most once a day. Nothing is traded."""
+    """Price alerts (market.py) and paper holdings that fell to their own stop, only while NSE is open. Each pings at most
+    once a day. Nothing is traded."""
     import market
 
     t = ctx.now  # the laptop's own clock, which is IST
     if t.weekday() >= 5 or not datetime.time(9, 15) <= t.time() <= datetime.time(15, 30):
         return "Market band hai", False
-    alerts = market.Alerts(ctx.data / "alerts.json")
-    if not alerts.load():
+    alerts, book = market.Alerts(ctx.data / "alerts.json"), _paper(ctx)
+    if not alerts.load() and not (book and book["holdings"]):
         return "Koi price alert nahi laga", False
     if history is None:
         import links
@@ -402,7 +404,29 @@ def check_market(ctx: Ctx, history=None) -> tuple[str, bool]:
             closes, change, _ = links.history(sym)
             return closes, change
     hits = alerts.check(history, t.date())
+    if book:
+        hits += market.stops(book, lambda sym: history(sym)[0][-1], t.date().isoformat(), ctx.state.setdefault("stops", {}))
     return ("\n".join(hits), True) if hits else ("Koi alert nahi bajaa", False)
+
+
+def _paper(ctx: Ctx) -> dict | None:
+    f = ctx.data / "paper.json"
+    return json.loads(f.read_text()) if f.exists() else None
+
+
+def check_coach(ctx: Ctx, prices=None) -> tuple[str, bool]:
+    """After the close: the paper account beside Nifty, today's paper trades, and holdings left under their stop (market.review).
+    Only on a day with a trade or an open holding."""
+    import market
+
+    book, today = _paper(ctx), ctx.now.date().isoformat()
+    if not book or not (book["holdings"] or any(t.get("day") == today for t in book["trades"])):
+        return "Paper me aaj kuch nahi", False
+    if prices is None:
+        import links
+
+        prices = {**links.paper_prices(book), "^NSEI": links.chart("^NSEI")[0]["regularMarketPrice"]}
+    return market.review(book, prices, prices.get("^NSEI"), today), True
 
 
 def check_proposals(ctx: Ctx) -> tuple[str, bool]:
@@ -556,7 +580,7 @@ def check_day(ctx: Ctx) -> tuple[str, bool]:
 BUILTINS: dict[str, Callable[[Ctx], tuple[str, bool]]] = {
     "disk": check_disk, "battery": check_battery, "temp": check_temp, "downloads": check_downloads,
     "git": check_git, "brief": check_brief, "mail": check_mail, "usage": check_usage, "market": check_market, "proposals": check_proposals,
-    "about": check_about, "leads": check_leads, "outreach": check_outreach, "dues": check_dues, "day": check_day,
+    "about": check_about, "leads": check_leads, "outreach": check_outreach, "dues": check_dues, "day": check_day, "coach": check_coach,
 }
 
 

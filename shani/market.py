@@ -7,6 +7,9 @@ numbers are meant to be honest, so the backtest
   * always shows buy-and-hold of the same stock beside it, and the worst fall from a peak (max drawdown).
 Past results don't promise anything; say so when you report them.
 
+The paper coach (plan, size, stops, review) is about keeping his own rules, with virtual money: a buy needs a reason and a stop,
+and a fall to that stop may cost 1% of the account at most.
+
 Alerts are plain rules, checked every 15 minutes while NSE is open (the "market" chore) and sent to the phone once a day:
     RELIANCE rsi < 30            TCS price > 4000            ^NSEI change < -1.5
     INFY sma50 cross_above sma200                            HDFCBANK price cross_below sma200
@@ -103,6 +106,61 @@ def backtest(closes: list[float], dates: list[str], strategy: str = "sma", cost:
             "win_rate_pct": round(100 * len(wins) / len(trades), 1) if trades else None,
             "last_trades": trades[-5:], "cost_per_side_pct": cost * 100,
             "note": "Purane data pe; aage aisa hi hoga, iski koi guarantee nahi."}
+
+
+# ── the paper coach: a plan before every buy, and what became of it ──
+
+RISK = 0.01  # of the whole paper account, gone when the stop is hit
+
+
+def size(total: float, px: float, stop: float, risk: float = RISK) -> int:
+    """The most shares to buy so that a fall to the stop costs no more than `risk` of the account."""
+    return int(total * risk / (px - stop)) if 0 < stop < px else 0
+
+
+def plan(total: float, px: float, qty: int, stop: float, reason: str) -> str | None:
+    """What a paper buy still lacks, or None when it may go ahead."""
+    if not 0 < stop < px:
+        return f"Pehle stop batao: kis daam pe maanoge ki galat the? Wo ₹{px:,.2f} se neeche hoga."
+    if len(reason.split()) < 3:
+        return "Pehle wajah batao, ek line me: kyun le rahe ho?"
+    if qty > (most := size(total, px, stop)):
+        loss = qty * (px - stop)
+        return (f"Stop lagne pe ₹{loss:,.0f} jayenge, account ka {loss / total:.1%}. Apna niyam 1% ka hai: is stop ke saath zyada se zyada {most} share."
+                if most else "Stop itna door hai ki ek share bhi 1% se zyada le jayega. Stop paas lao, ya ye trade chhodo.")
+    return None
+
+
+def stops(book: dict, price, today: str, warned: dict) -> list[str]:
+    """Holdings at or under their own stop. price(symbol) -> now. Each is named once a day (warned remembers)."""
+    out = []
+    for sym, h in book["holdings"].items():
+        if h.get("stop") and warned.get(sym) != today and (px := price(sym)) <= h["stop"]:
+            warned[sym] = today
+            out.append(f"Paper: {sym} ₹{px:,.2f} pe hai, tumhara stop ₹{h['stop']:,.2f} tha. Plan ke hisaab se ab nikalna hai.")
+    return out
+
+
+def review(book: dict, prices: dict[str, float], nifty: float | None, today: str) -> str:
+    """The evening's lines about the paper account: beside Nifty, what he did today, and where he left his own plan."""
+    held = book["holdings"]
+    value = book["cash"] + sum(prices.get(s, h["avg"]) * h["qty"] for s, h in held.items())
+    lines = [f"Paper account ₹{value:,.0f}, shuru se {(value / book['start'] - 1) * 100:+.1f}%."
+             + (f" Nifty usi din se {(nifty / book['nifty'] - 1) * 100:+.1f}%." if nifty and book.get("nifty") else "")]
+    for t in book["trades"]:
+        if t.get("day") == today:
+            lines.append(f"{'Liya' if t['qty'] > 0 else 'Becha'}: {abs(t['qty'])} {t['symbol']} @ ₹{t['price']:,.2f}"
+                         + (f", stop ₹{t['stop']:,.2f}. Wajah: {t['why']}" if t.get("stop") else f", {t['r']:+.1f}R" if "r" in t else ""))
+    for sym, h in held.items():
+        if not h.get("stop"):
+            lines.append(f"{sym} ka koi stop nahi hai.")
+        elif prices.get(sym, h["stop"] + 1) <= h["stop"]:
+            lines.append(f"{sym} apne stop ₹{h['stop']:,.2f} ke neeche hai aur abhi bhi rakha hai.")
+    if closed := [t["r"] for t in book["trades"] if "r" in t]:
+        mean = sum(closed) / len(closed)
+        lines.append(f"{len(closed)} band trade: {sum(r > 0 for r in closed)} jeete, ausat {mean:+.2f}R." + (" Ausat minus me hai: tareeka dekho, size mat badhao." if mean < 0 else "")
+                     if len(closed) >= 10 else f"{len(closed)} band trade. 10 se pehle ausat kuch nahi batata.")
+    return "\n".join(lines)
 
 
 # ── alerts ──
