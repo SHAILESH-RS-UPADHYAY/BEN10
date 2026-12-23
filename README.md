@@ -133,7 +133,8 @@ set with `setx` counts from her next start: say or type "restart ho jao".
 **Check the setup:** `python shani/doctor.py` lists every secret, tool and service Shani needs, says OK or MISSING for
 each, and gives the next command for a missing one. It only checks that a secret is there and never prints it. The
 same list is at `GET /doctor` from this laptop or Tailscale. Ask her "setup me kya baaki hai" or "agla step" and she names
-the one next step that only you can do, such as the Shiori sign-in or the Gmail key, with what to say for it.
+the one next step that only you can do, such as the Shiori sign-in or the Gmail key, with what to say for it. "Tum kya kya kar sakti ho" lists the sentences
+that work without any setup.
 
 **Optional: full screen control with Windows-MCP** (free, MIT). It needs `uv`; install it yourself, then turn it on:
 

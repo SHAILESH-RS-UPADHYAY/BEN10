@@ -212,3 +212,33 @@ def test_she_names_the_one_next_step_that_only_he_can_do(tmp_path, monkeypatch):
         assert life.handle(said, tmp_path) == "agla kadam", said
     for other in ("kaam kya baaki hai", "aaj kya baaki hai", "agla gaana", "aage chalo", "setup karo"):
         assert not life.SETUP.match(hindi.roman(other)), other
+
+
+def test_she_says_what_works_without_any_setup(tmp_path):
+    """Every sentence she names has to be one she answers herself, or the list sends him to something that doesn't work."""
+    import datetime
+    import re
+
+    import daylog
+    import hindi
+    import leads
+    import life
+    import market
+    import money
+    import practice
+    import remind
+    import sites
+    import system
+    import world
+
+    for said in ("tum kya kya kar sakti ho", "तुम क्या क्या कर सकती हो", "kya kar sakti ho", "मैं क्या क्या बोल सकता हूं", "help", "tumhe kya kya aata hai"):
+        assert life.handle(said, tmp_path) == life.CAN_SAY, said
+    for other in ("is file ke saath kya kar sakti ho", "kya tum gaana ga sakti ho", "help me with this code", "docker me kya kya aata hai"):
+        assert not life.CAN.match(hindi.roman(other)), other
+    now = datetime.datetime(2026, 12, 23, 18, 0)
+    named = re.findall(r'"([^"]+)"', life.CAN_SAY)
+    assert len(named) == 12
+    for said in named:
+        r = hindi.roman(said)
+        assert (system.match(said, mine=True, apps={}) or remind.parse(said, now) or money.handle(said, None) or daylog.handle(said, None) or practice.wants(r)
+                or any(rx.match(r) for rx in (market.INDEX, world.WEATHER, world.NEWS, sites.ASK, leads.ASK, life.SETUP))), said

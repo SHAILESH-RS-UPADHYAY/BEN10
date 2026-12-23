@@ -24,7 +24,7 @@ Ye file batati hai ki Shani pe kya kaam ho chuka hai, kis commit me, aur aage ky
 | "Shani ko bola, response hi nahi diya" | wajah mili: speaker mute tha, Claude account 1 limit pe tha, aur wake word kamre ki baat pe jaagta tha. Teeno pe ab wo khud batati hai. HUD ke mic se Hindi me bole "restart ho jao" aur "kar do" wale vaakya bhi chhoot rahe the, ab pehchane jaate hain. Uski awaaz pe wake word jaanchna baaki |
 | "Sahi se response dene me time leta hai, instant kaam kare" | uska Claude ab halka hai aur Haiku pe: seedhe sawaal ka jawab lagbhag 3 second me bolna shuru hota hai. Nifty, share ka daam, paper ka hisaab, sites ka haal, mausam aur khabar bina Claude ke ek second me. Shani ko ek baar dobara chalu karna baaki |
 | "Features ki research karte jana, jaise raat me" | chal rahi hai |
-| "Kuch abhi tak mai kara na saka" | "setup me kya baaki hai" ya "agla step" bolo: wo ek baar me ek hi kaam batati hai. Abhi 7 baaki, pehla Shiori ka sign-in |
+| "Kuch abhi tak mai kara na saka" | "tum kya kya kar sakti ho" bolo: wo 12 vaakya batati hai jo abhi chalte hain. "setup me kya baaki hai" ya "agla step" pe ek baar me ek hi kaam. Abhi 7 baaki, pehla Shiori ka sign-in |
 | "Bina Hey Shani bole kuch na bole" | ho gaya |
 | "Shiori ko bhi connect karna" | code taiyaar, uska ek baar ka sign-in baaki |
 | LinkedIn connections me se founders, unpe research, mail ke draft | ban gaya; bolo "founders ko mail likho", teen step khud khulte hain (LinkedIn ki list, Gmail, Hunter) |
@@ -902,3 +902,13 @@ Test: 555 pass, ruff saaf. Apne trial server pe Hindi roop type karke dekhe (res
 Skills/MCP: ponytail, humanizer.
 Kharcha: ₹0.
 Commit (mausam aur khabar): 0647380, GitHub pe Verified.
+
+### "Tum kya kya kar sakti ho" (23 Dec 2026)
+
+Shailesh ko pata nahi tha ki abhi kya bolne se kaam hota hai. Ab is sawaal pe Shani 12 vaakya batati hai jo bina kisi setup ke chalte hain (Nifty, mausam, khabar, sites, app kholna, volume, reminder, diary, hisaab, interview practice, freelance kaam), aur ant me "agla step". Ek test har vaakye ko jaanchta hai ki use Shani khud hi karti hai, taaki list me kabhi aisa vaakya na aaye jo chalta nahi.
+
+"कर सकती हो" Hindi lipi me bola jaye to bhi chalta hai (तुम, मैं, सकती, सकता, हूं, बोल table me jode).
+
+Test: 556 pass, ruff saaf.
+Kharcha: ₹0.
+Commit (Hindi me bole hukum): 5c892cf, GitHub pe Verified.

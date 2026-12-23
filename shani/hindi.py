@@ -33,6 +33,12 @@ karo करो कर करना कीजिए कीजिये करे�
 do दो
 lo लो ले
 ho हो
+tum तुम
+main मैं
+hoon हूं हूँ
+bol बोल
+sakti सकती
+sakta सकता
 apna अपना
 apni अपनी
 apne अपने
@@ -516,7 +522,7 @@ def words(text: str) -> list[str]:
 def roman(text: str) -> str:
     """Lower-case Roman words for matching, one for each of words(text)."""
     said = " ".join(WORDS.get(_key(w)) or ROMAN.get(_spelt(w), w) for w in words(text.lower()))
-    return re.sub(r"\bkaro (?=(?:do|lo)\b)", "kar ", re.sub(r"\blo (?=lo\b)", "le ", said))  # "कर दो" and "ले लो", the way he types them
+    return re.sub(r"\bkaro (?=(?:do|lo|sakt[aei])\b)", "kar ", re.sub(r"\blo (?=lo\b)", "le ", said))  # "कर दो" and "ले लो", the way he types them
 
 
 def own(text: str, start: int, end: int) -> str:
