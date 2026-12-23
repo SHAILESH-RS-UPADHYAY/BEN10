@@ -460,7 +460,7 @@ class Mouth:
         import av
 
         async def fetch():
-            codec, got = av.CodecContext.create("mp3", "r"), []
+            codec, got = av.CodecContext.create("mp3float", "r"), []  # plain "mp3" gives int16, and the speaker below takes float32
             async for data in speak.pieces(line):
                 for packet in codec.parse(data):
                     for f in codec.decode(packet):
@@ -533,8 +533,9 @@ class Mouth:
             if out:
                 (out.abort if quiet.is_set() else out.stop)()  # stop() waits for the last sound, abort() doesn't
                 out.close()
-        except self.sd.PortAudioError as e:
-            print("speaker:", e, flush=True)
+        except Exception as e:  # no speaker, or a sound it can't play: False, so Windows' own voice says the line
+            print("speaker:", type(e).__name__, e, flush=True)
+            return False
         return bool(out)
 
     def hush(self) -> None:
@@ -599,7 +600,12 @@ def listen(tell: Callable[[str], None] = print, child: bool = False) -> None:
         if STOP.match(hindi.roman(text)):
             _call(client, "/stop", {})
             return False
-        return mouth.say(sentences(ask_stream(text, client, cut=mouth.cut, locked=locked()))).endswith("?")
+        try:
+            return mouth.say(sentences(ask_stream(text, client, cut=mouth.cut, locked=locked()))).endswith("?")
+        except Exception as e:  # he called and waits: whatever went wrong, he hears something
+            print("answer:", type(e).__name__, e, flush=True)
+            mouth.say(["Kuch gadbad ho gayi. Ek baar phir bolo."])
+            return False
 
     def quiet(cut: bool) -> float:
         ago, late = mouth.ago(), waiting.qsize() * STEP  # the listener has not come to these frames yet

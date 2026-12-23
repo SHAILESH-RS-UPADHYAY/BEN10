@@ -353,6 +353,36 @@ def test_hush_cuts_the_answer_but_not_the_ting(monkeypatch):
     assert m.say(iter(["Naya."])) == "Naya." and not m.cut
 
 
+def test_a_sound_the_speaker_refuses_is_said_by_windows(monkeypatch):
+    """23 Dec 2026: the decoder gave int16, the stream wanted float32, the thread died, and his first "Hey Shani" got no answer."""
+    m, sp, local, out, t = _speaking(monkeypatch, ["Khol diya."])
+    monkeypatch.setattr(sp, "write", lambda part: (_ for _ in ()).throw(TypeError("dtype mismatch: 'int16' vs 'float32'")))
+    t.join(5)
+    assert local == ["Khol diya."] and out == ["Khol diya."]
+
+
+def test_the_voice_comes_in_the_kind_the_speaker_takes(monkeypatch):
+    import queue
+
+    import av
+
+    mp3 = av.CodecContext.create("libmp3lame", "w")
+    mp3.sample_rate, mp3.layout, mp3.format = 24000, "mono", "fltp"
+    tone = av.AudioFrame.from_ndarray((np.sin(np.arange(24000) / 9) * .3).astype(np.float32).reshape(1, -1), format="fltp", layout="mono")
+    tone.sample_rate = 24000
+    data = b"".join(bytes(packet) for frame in (tone, None) for packet in mp3.encode(frame))
+
+    async def pieces(text):
+        yield data
+    monkeypatch.setattr(voice.speak, "pieces", pieces)
+    out = queue.Queue()
+    voice.Mouth(None)._sound("Khol diya.", False, out)
+    parts = []
+    while (part := out.get(timeout=5)) is not None:
+        parts.append(part)
+    assert parts and {str(p.dtype) for p in parts} == {"float32"} and .1 < max(float(abs(p).max()) for p in parts) <= 1
+
+
 def test_a_dead_server_is_said(monkeypatch):
     def broken():
         yield "Ek. "

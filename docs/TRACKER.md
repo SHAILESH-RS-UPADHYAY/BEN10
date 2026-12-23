@@ -621,3 +621,13 @@ Test: `test_daylog.py` naya, server, chores aur redteam me bhi. Kul 449 pass, ru
 Skills/MCP: ponytail, humanizer, `/security-review`.
 Nahi jaancha: asli Shiori pe likhna (tumhara sign-in baaki hai), aur uski asli awaaz.
 Kharcha: ₹0. Laptop pe karna: server restart, aur Shiori sign-in (bolo "Shiori me login karo").
+
+### Pehli baar bulaya, aur Shani chup rahi (23 Dec 2026)
+
+Shailesh ne subah "Hey Shani" bola. Shani ne suna aur jawab bhi banaya, par bolte hi crash ho gayi. Raat ke test nakli speaker pe chale the, isliye ye pakda nahi gaya tha.
+
+- Wajah: mp3 kholne wala `int16` deta tha aur speaker `float32` leta hai (`voice.py`). Ab `mp3float` se khulta hai.
+- Ab koi bhi gadbad ho to line Windows ki awaaz me aati hai, ya "Kuch gadbad ho gayi, ek baar phir bolo". Chup nahi rehti.
+
+Test: asli mp3 asli decoder se nikaal ke dekha jaata hai, CI me bhi (`av` ab `requirements-dev.txt` me). Purane code pe ye test fail hota hai. Asli speaker pe bhi do line bol ke dekhi.
+Kul 451 pass, ruff saaf. Kharcha: ₹0.
