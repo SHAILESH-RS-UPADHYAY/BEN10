@@ -12,6 +12,7 @@ Shani kabhi asli order nahi lagati, kisi bhi raste se (Shailesh ka niyam). Guard
 | Paper ke niyam | Kharidne se pehle stop aur ek line ki wajah deni hoti hai. Stop lagne pe account ka 1% se zyada nahi ja sakta, warna Shani batati hai ki kitne share ban sakte hain |
 | Stop ki khabar | Koi paper holding apne stop pe ya neeche aaye to market ke time screen pe line aati hai, din me ek baar |
 | Shaam ka hisaab | Monday se Friday 4 baje, ya "paper ka hisaab batao": account Nifty ke saath, aaj ke trade wajah ke saath, stop ke neeche rakhi holding, aur band trade R me (1R = jitna us trade pe daav pe tha) |
+| Seedha sawaal | "Nifty ka haal", "sensex kitna hai", "bank nifty kahan hai", "aaj market kaisa raha", "TCS ka share price", "paper ka hisaab": bina Claude ke, lagbhag ek second me. Share ke liye NSE ka code aur saath me "share" ya "stock" bolo (TCS, HDFC bank). Jo code na mile wo sawaal pehle ki tarah Claude ko jaata hai |
 | Kite (optional) | Zerodha ka hosted Kite MCP, read-only (holdings, positions, quotes). `setx SHANI_KITE 1`, server restart, phir Shani se "Kite login" bolo; link khol ke Zerodha me khud login karo |
 
 Kite ka hosted server order wale tools deta hi nahi; fir bhi guard unhe NEVER maanta hai. SEBI ke 2026 niyam ke baad API se

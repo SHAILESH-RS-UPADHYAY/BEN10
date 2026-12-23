@@ -13,11 +13,14 @@ and a fall to that stop may cost 1% of the account at most.
 Alerts are plain rules, checked every 15 minutes while NSE is open (the "market" chore) and sent to the phone once a day:
     RELIANCE rsi < 30            TCS price > 4000            ^NSEI change < -1.5
     INFY sma50 cross_above sma200                            HDFCBANK price cross_below sma200
+
+"Nifty ka haal", "sensex kitna hai", "TCS ka share price" and "paper ka hisaab" are answered at once, without the model (handle).
 """
 import datetime
 import json
 import pathlib
 import re
+import time
 
 COST = 0.001  # one side: brokerage + STT + slippage, roughly
 METRICS = ("price", "rsi", "change", "sma20", "sma50", "sma200")
@@ -258,3 +261,39 @@ class Alerts:
         if hits:
             self.save(items)
         return hits
+
+
+# ── his plain questions, said at once ──
+
+_HOW = (r"(?:ka |ki |ke )?(?:kya )?(?:haal|bhav|daam|price|rate|level)(?: kya)?(?: hai)?|kitn[ae] (?:pe |par )?(?:hai|chal raha hai)"
+        r"|kahan (?:hai|chal raha hai|pahuncha)|kais[aei] (?:hai|chal raha hai|rah[aei])|kya chal raha hai")
+INDEX = re.compile(rf"^(?:aaj |abhi )?(?:(?P<bank>bank ?nifty|nifty bank)|(?P<sensex>sensex)|nifty(?: 50| fifty)?|(?:share |stock )?(?:market|bazaar))"
+                   rf"(?: aaj| abhi)? (?:{_HOW})(?: batao| bata do| dikhao)?$")
+SHARE = re.compile(r"^(?P<name>[a-z][a-z0-9& ]{1,28}?) (?:ka |ke |ki )?(?:(?:share|stock)(?: ka| ke| ki)? (?:bhav|daam|price|rate)|(?:share|stock) price)"
+                   r"(?: kya hai| kitn[ae] hai| batao| bata do)?$")  # "dollar ka bhav" is no share, though DOLLAR is one: he has to say share
+PAPER = re.compile(r"^(?:mer[aei] )?paper(?: account| trading| portfolio)?(?: ka| ki| ke)? (?:hisaab|haal|portfolio|review)(?: kya hai| batao| bata do| dikhao| sunao)?$")
+
+
+def handle(said: str, chart=None, clock=time.time) -> str | None:
+    """said: his sentence in the Roman words of hindi.py. An index or a share's price, or the paper account as review() words it.
+    None when it is something else, or when the price can't be had: then Claude gets the question, as before."""
+    if not (PAPER.match(said) or INDEX.match(said) or SHARE.match(said)):
+        return None
+    import links
+
+    try:
+        if PAPER.match(said):
+            return links.paper_review()
+        if m := INDEX.match(said):
+            sym, name = ("^NSEBANK", "Bank Nifty") if m["bank"] else ("^BSESN", "Sensex") if m["sensex"] else ("^NSEI", "Nifty")
+        else:
+            name = SHARE.match(said)["name"].replace(" ", "").upper()
+            sym = name + ".NS"
+        meta = (chart or links.chart)(sym, "1d")[0]
+        px, pct = float(meta["regularMarketPrice"]), meta.get("regularMarketChangePercent")
+        live = links.market_open() and clock() - float(meta["regularMarketTime"]) < 1800  # a holiday has no trade in the last half hour
+    except Exception:  # no share of that name, or the price site is away
+        return None
+    price = f"{px:,.0f}" if sym.startswith("^") else f"{px:,.2f}".removesuffix(".00")
+    move = f", pichhle band se {abs(pct):.2f}% {'upar' if pct >= 0 else 'neeche'}" if isinstance(pct, (int, float)) else ""
+    return f"{name} abhi {price} pe hai{move}." if live else f"Market band hai. {name} ka aakhri bhav {price}{move}."

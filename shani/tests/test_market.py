@@ -38,3 +38,39 @@ def test_market_maths():
 if __name__ == "__main__":
     test_market_maths()
     print("market checks ok")
+
+
+def test_plain_price_questions_are_answered_at_once(tmp_path, monkeypatch):
+    import hindi
+    import life
+    import links
+    import market
+
+    asked = []
+    prices = {"^NSEI": 25526.0, "^BSESN": 82965.33, "^NSEBANK": 62990.5, "TCS.NS": 2500.0, "HDFCBANK.NS": 865.05}
+
+    def chart(sym, span):
+        asked.append(sym)
+        return {"regularMarketPrice": prices[sym], "regularMarketChangePercent": -1.303 if sym == "TCS.NS" else .239, "regularMarketTime": 1000.0}, {}
+
+    monkeypatch.setattr(links, "market_open", lambda: True)
+    ask = lambda text, clock=lambda: 1060.0: market.handle(hindi.roman(text), chart, clock)  # noqa: E731
+    assert ask("Nifty ka haal") == ask("निफ्टी कितना है") == ask("आज मार्केट कैसा रहा") == ask("शेयर बाज़ार का हाल") == "Nifty abhi 25,526 pe hai, pichhle band se 0.24% upar."
+    assert ask("सेंसेक्स कहाँ है") == "Sensex abhi 82,965 pe hai, pichhle band se 0.24% upar."
+    assert ask("बैंक निफ्टी का हाल") == "Bank Nifty abhi 62,990 pe hai, pichhle band se 0.24% upar."
+    assert ask("TCS ka share price") == "TCS abhi 2,500 pe hai, pichhle band se 1.30% neeche."
+    assert ask("hdfc bank ke share ka daam") == "HDFCBANK abhi 865.05 pe hai, pichhle band se 0.24% upar."
+    assert ask("infosys ka share price") is None and asked[-1] == "INFOSYS.NS"  # no share has that code: Claude knows it is INFY
+    assert ask("Nifty ka haal", lambda: 1000.0 + 3600) == "Market band hai. Nifty ka aakhri bhav 25,526, pichhle band se 0.24% upar."  # a holiday: no trade for an hour
+    monkeypatch.setattr(links, "market_open", lambda: False)
+    assert ask("Nifty ka haal").startswith("Market band hai. Nifty ka aakhri bhav 25,526")
+    del asked[:]
+    for other in ("dollar ka bhav", "sone ka bhav", "sites ka haal", "tumhara kya haal hai", "interview ka haal", "market jana hai", "nifty me paisa lagau kya",
+                  "paper me 5 TCS kharido", "is mahine ka hisaab"):
+        assert ask(other) is None, other
+    assert not asked  # and no price was fetched for them
+    monkeypatch.setattr(links, "paper_review", lambda: "Paper account me abhi koi trade nahi hai.")
+    assert ask("paper ka hisaab batao") == ask("पेपर का हिसाब बताओ") == "Paper account me abhi koi trade nahi hai."
+    monkeypatch.setattr(market, "handle", lambda said: "bhav")  # and no sentence handler before it takes them away
+    assert life.handle("Nifty ka haal", tmp_path) == life.handle("paper ka hisaab batao", tmp_path) == life.handle("TCS ka share price", tmp_path) == "bhav"
+    assert life.handle("is mahine ka hisaab", tmp_path).startswith("Hisaab:")  # his money stays with money.py

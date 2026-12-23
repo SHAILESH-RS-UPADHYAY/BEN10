@@ -2,7 +2,7 @@
 
 Ye file batati hai ki Shani pe kya kaam ho chuka hai, kis commit me, aur aage kya karna hai. Kaam Claude Duet (claude.ai) me shuru hua. Agar laptop pe Claude Code se aage badhana ho, use pehle ye file, phir `CLAUDE.md` aur `docs/SHANI_PLAN.md` padhwao, aur bolo "Phase N se aage badho".
 
-**Abhi kahan:** Saare 11 phase (0 se 10), 7 extras aur Round 2 ho gaye. 21 Dec: setup check ban gaya (`python shani/doctor.py`). 23 Dec: HUD aur laptop dono Swara ki Hindi awaaz me bolte hain, RADAR ka raasta theek ho gaya, Hindi me bole hue commands turant chalte hain, reminder/alarm aa gaye, aur "Hey Shani" laptop on hote hi khud sunti hai. Shani ka ab apna icon hai: `python shani/start.py --setup` ek baar, phir login apne aap, aur bina bulaye wo kuch nahi bolti. Har ghante freelance kaam dhoondhti hai aur hafte me ek baar aas paas ke business jinki website kharab hai. Kharcha, udhaar aur EMI laptop pe hi yaad rakhti hai, aur din ki diary likhti hai. Laptop pe jo baaki hai wo `python shani/doctor.py` batata hai, Shailesh ke saath ek ek command se ho raha hai. LinkedIn ke founders aur hiring walon ke liye mail ke draft banati hai, aur bolkar interview ki practice karati hai. Paper trading me ab har buy se pehle stop aur wajah lagti hai, aur shaam ko Nifty ke saath hisaab aata hai. Shani ka Claude ab sirf apne saaman ke saath Haiku pe khulta hai, isliye seedhe sawaal ka jawab 37 second ki jagah lagbhag 3 second me bolna shuru hota hai, aur kamre ki baat Claude tak nahi jaati. Uski sites ki nigrani bhi chalti hai: koi band ho ya certificate khatam hone wala ho to screen pe line aati hai. Ab baaki Life OS. Look baad me.
+**Abhi kahan:** Saare 11 phase (0 se 10), 7 extras aur Round 2 ho gaye. 21 Dec: setup check ban gaya (`python shani/doctor.py`). 23 Dec: HUD aur laptop dono Swara ki Hindi awaaz me bolte hain, RADAR ka raasta theek ho gaya, Hindi me bole hue commands turant chalte hain, reminder/alarm aa gaye, aur "Hey Shani" laptop on hote hi khud sunti hai. Shani ka ab apna icon hai: `python shani/start.py --setup` ek baar, phir login apne aap, aur bina bulaye wo kuch nahi bolti. Har ghante freelance kaam dhoondhti hai aur hafte me ek baar aas paas ke business jinki website kharab hai. Kharcha, udhaar aur EMI laptop pe hi yaad rakhti hai, aur din ki diary likhti hai. Laptop pe jo baaki hai wo `python shani/doctor.py` batata hai, Shailesh ke saath ek ek command se ho raha hai. LinkedIn ke founders aur hiring walon ke liye mail ke draft banati hai, aur bolkar interview ki practice karati hai. Paper trading me ab har buy se pehle stop aur wajah lagti hai, aur shaam ko Nifty ke saath hisaab aata hai. Shani ka Claude ab sirf apne saaman ke saath Haiku pe khulta hai, isliye seedhe sawaal ka jawab 37 second ki jagah lagbhag 3 second me bolna shuru hota hai, aur kamre ki baat Claude tak nahi jaati. Uski sites ki nigrani bhi chalti hai: koi band ho ya certificate khatam hone wala ho to screen pe line aati hai. Nifty, sensex, share ka daam aur paper ka hisaab bhi ab bina Claude ke, ek second me. Ab baaki Life OS. Look baad me.
 
 ## Shailesh ke niyam (har phase me)
 
@@ -22,7 +22,7 @@ Ye file batati hai ki Shani pe kya kaam ho chuka hai, kis commit me, aur aage ky
 | "Pro level step, bahut hi easy to use, hamesha chalta rahe" | ho gaya, setup 23 Dec ko chal chuka hai |
 | "Token daily na dena pade" | ho gaya |
 | "Shani ko bola, response hi nahi diya" | wajah mili: speaker mute tha, Claude account 1 limit pe tha, aur wake word kamre ki baat pe jaagta tha. Teeno pe ab wo khud batati hai. Uski awaaz pe wake word jaanchna baaki |
-| "Sahi se response dene me time leta hai, instant kaam kare" | uska Claude ab halka hai aur Haiku pe: seedhe sawaal ka jawab lagbhag 3 second me bolna shuru hota hai. Shani ko ek baar dobara chalu karna baaki |
+| "Sahi se response dene me time leta hai, instant kaam kare" | uska Claude ab halka hai aur Haiku pe: seedhe sawaal ka jawab lagbhag 3 second me bolna shuru hota hai. Nifty, share ka daam, paper ka hisaab aur sites ka haal bina Claude ke ek second me. Shani ko ek baar dobara chalu karna baaki |
 | "Features ki research karte jana, jaise raat me" | chal rahi hai |
 | "Bina Hey Shani bole kuch na bole" | ho gaya |
 | "Shiori ko bhi connect karna" | code taiyaar, uska ek baar ka sign-in baaki |
@@ -45,7 +45,6 @@ Jo abhi bane nahi hain. Upar wale pehle.
 | Nayi job pe usi din apply | 41% application pehle 48 ghante me aa jaati hain ([St. Louis Fed](https://www.stlouisfed.org/on-the-economy/2017/november/how-quickly-people-apply-jobs), [BU](https://www.bu.edu/articles/2025/looking-for-jobs-on-indeed-or-linkedin)). Subah ki paanch jobs me 48 ghante se nayi sabse upar | subah ki job list ke saath |
 | Follow-up chhota rakho | 50 se 80 shabd ke nudge pe 25% jawab, lambe pe 19.6% ([Pin, 5,000 follow-up](https://www.pin.com/blog/nudge-breakup-email-conversion-study/)). Apply ke 5 din baad ek chhota draft, phir ek aakhri | follow-up ke draft ke saath |
 | "Jo copy kiya hai use theek karo" | Log AI se sabse zyada apna likha sudharwate hain aur mail ya message likhwate hain ([PYMNTS, March 2026](https://www.pymnts.com/?p=3532612)). Clipboard padhna aur jawab wahin rakhna, sirf kehne pe | chhota kaam |
-| Market ke seedhe sawaal bina model ke | "Nifty ka haal" tool ke saath 8 second leta hai. Index aur paper ki holding ka daam seedha laaya jaye to lagbhag 3 second lagenge | chhota kaam |
 | Hackathon ki list | Kamai aur resume dono. Par Devpost ka koi pakka API nahi, sirf site ka apna andar wala raasta ([ek khula jod](https://github.com/WebDevHarsha/open-hackathons-api) purana pad chuka hai) | abhi nahi |
 | Paper trading ki chhoti kamiyan | NSE ki chhuttiyan, stop aage khiskana, hisaab me brokerage | chhota kaam |
 | Paisa aur diary ka backup | `hisaab.db` aur `day.db` ki laptop pe hi ek aur copy | chhota kaam |
@@ -834,3 +833,20 @@ Laptop pe karna: Shani ko ek baar dobara chalu karna. Uske lagbhag aadhe ghante 
 Commit: c0781eb, GitHub pe Verified.
 
 Usi din joda: domain kab khatam hoga. Certificate apne aap naya ban jaata hai, domain nahi, aur bhoolne pe site chali jaati hai. Registry ye tareekh free me batati hai (RDAP; kaunsi registry, ye [IANA ki list](https://data.iana.org/rdap/dns.json) se pata chalta hai). Wo din me ek baar poochti hai aur 30 din, 7 din aur 1 din pehle line dikhati hai. Us din laptop band raha ho to agli baar dikhati hai. Sirf wahi naam jinke paise wo bharta hai (`example.com`), `x.vercel.app` jaisa nahi. "Meri sites ka haal" me sabse pehle khatam hone wale domain ki tareekh bhi aati hai. Asli jaanch: uske do domain 1.1 second me mile, sabse paas wali tareekh lagbhag ek saal door hai. Test: 543 pass, ruff saaf.
+
+### Market ke seedhe sawaal (23 Dec 2026)
+
+"Nifty ka haal" Claude aur tool ke raaste lagbhag 7 second leta tha. Ab aise sawaal ka jawab Shani khud deti hai: "Nifty ka haal", "sensex kitna hai", "bank nifty kahan hai", "aaj market kaisa raha", "TCS ka share price", "paper ka hisaab batao". Hindi me bolo ya Roman me likho, dono chalte hain.
+
+- Daam wahi Yahoo wala raasta deta hai jo `market_quote` use karta hai. Pichhle band se badlav Yahoo ka apna number hai. Khud ghatane pe wo galat aata, kyunki uski roz ki list me Nifty ka 22 Dec wala din tha hi nahi.
+- Market band ho, ya aadhe ghante se koi sauda na hua ho (chhutti ka din), to wo "Market band hai" ke saath aakhri bhav batati hai.
+- Share ke liye NSE ka code aur "share" ya "stock" bolna hota hai. "Dollar ka bhav" share ka sawaal nahi hai, halanki DOLLAR naam ka share hota hai, isliye bina "share" ke wo sawaal Claude ko jaata hai. "Infosys ka share price" bhi Claude ko jaata hai, kyunki code INFY hai.
+- Isme koi order nahi lagta, sirf daam padha jaata hai.
+
+Naap, 8011 wale test server pe likh ke: Nifty 0.6 se 0.9 second, TCS 0.6, paper ka hisaab 0.03. Awaaz se poochne pe baat lene aur bolne ka lagbhag ek ek second judta hai, to andaaza 3 second ka hai.
+
+Test: 544 pass, ruff saaf.
+Skills/MCP: ponytail, humanizer.
+Nahi jaancha: market khula ho tab ka jawab (shaam ko likha, test me nakli ghadi se jaancha), aur awaaz se poochna.
+Kharcha: ₹0.
+Commit (nigrani ka domain wala hissa): 181b7fc, GitHub pe Verified.

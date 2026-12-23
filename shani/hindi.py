@@ -169,6 +169,15 @@ jobs नौकरी नौकरियां
 hunt हंट
 research रिसर्च
 market मार्केट
+nifty निफ्टी निफ़्टी
+sensex सेंसेक्स सेन्सेक्स
+share शेयर
+stock स्टॉक
+bazaar बाज़ार बाजार
+bhav भाव
+daam दाम
+price प्राइस
+paper पेपर
 scan स्कैन
 daily डेली
 review रिव्यू
