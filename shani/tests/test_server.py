@@ -308,6 +308,39 @@ def test_what_he_has_saved_stops_at_the_laptop(server, monkeypatch):
     assert [len(b.asked) for b in server.BRAINS.values()] == asked  # Claude heard none of it
 
 
+def test_the_page_of_his_library_is_for_his_own_networks(server, monkeypatch):
+    opened = []
+    monkeypatch.setattr(server.start, "window", lambda code, page="": opened.append((code, page)))
+    monkeypatch.setattr(server.library, "files", lambda data, places=None: [])
+    laptop, phone, wifi = _client(server), _client(server, "100.100.1.2"), _client(server, "192.168.1.9")
+    link = "https://example.org/page-of-the-shelf-test"
+    assert _ask(server, f"ye save karo {link} coding me") == "Library: rakh diya, Coding me."
+    assert _ask(server, "library kholo") == _ask(server, "लाइब्रेरी खोलो") == _ask(server, "Open the library.") == "Library khol di." and [page for _, page in opened] == ["shelf"] * 3
+    assert laptop.post("/signin", json={"code": opened[0][0]}).json() == {"token": "t"}  # the page signs in with the code, as her own screen does
+    assert "sirf laptop" in _ask(server, "library kholo", host="192.168.1.9") and "sirf laptop" in _ask(server, "open the library", host="192.168.1.9")
+    assert "lock" in _ask(server, "library kholo", locked=True) and len(opened) == 3
+    pages = []  # the sentences her page names, in English as the page is: she answers them herself, the model never sees them
+    monkeypatch.setattr(server.library.webbrowser, "open", pages.append)
+    brains = [len(b.asked) for b in server.BRAINS.values()]
+    assert _ask(server, "save this https://example.org/said-in-english to gym") == "Library: rakh diya, Gym me."
+    assert " cheezein hain. Gym " in _ask(server, "What is in my library?") and _ask(server, "update the library").startswith("Koi nayi file nahi mili")
+    assert _ask(server, "how do I get my Instagram file").startswith("Instagram ka page khol diya") and pages == [server.library.HOWTO["instagram"][0]]
+    assert [len(b.asked) for b in server.BRAINS.values()] == brains
+    page = wifi.get("/shelf")  # the page itself holds nothing of his
+    assert page.status_code == 200 and "<title>SHANI · LIBRARY</title>" in page.text and "example.org" not in page.text
+    assert wifi.get("/shelf/items").status_code == wifi.post("/shelf/move", json={"url": link, "shelf": "gym"}).status_code == 403
+    assert laptop.get("/shelf/items", headers={"X-Token": "wrong"}).status_code == 401
+    got = phone.get("/shelf/items")
+    assert got.headers["cache-control"] == "no-store" and [s["key"] for s in got.json()["shelves"]][:7] == list(server.library.SHELVES)
+    mine = next(t for t in got.json()["things"] if t["url"] == link)
+    assert (mine["shelf"], mine["name"], mine["link"]) == ("coding", "example.org", link)
+    assert laptop.post("/shelf/move", json={"url": link, "shelf": "gym"}).json() == {"shelf": "gym"} and server.library.get(server.DATA, link)["mine"] == 1
+    assert laptop.post("/shelf/move", json={"url": link, "shelf": "a shelf nobody made"}).status_code == 404 and server.library.get(server.DATA, link)["shelf"] == "gym"
+    assert laptop.post("/shelf/move", json={"url": "https://example.org/never-saved", "shelf": "gym"}).status_code == 404
+    assert laptop.post("/shelf/move", json={"url": link, "shelf": "x" * 41}).status_code == 422 and laptop.post("/shelf/move", json={"url": link, "shelf": "  "}).status_code == 404
+    assert "example.org" not in (server.DATA / "audit.log").read_text(encoding="utf-8")
+
+
 def test_his_money_stops_at_the_laptop(server):
     asked = [len(b.asked) for b in server.BRAINS.values()]
     assert "Rahul ko 5,000 rupaye dene hain" in _ask(server, "Rahul se 5000 udhaar liya")

@@ -28,6 +28,9 @@ with "Library:", so the server writes it into no log and only a voice that lives
   "ye save karo <link>"                   one link; "... gym me" names its shelf, and moves a thing that is there already
   "library update karo"                   read the files now
   "instagram ki file kaise mangau"        opens the page where he asks for the file, and says what to pick (also linkedin, bookmarks)
+  "library kholo"                         all of it on one page, /shelf (web/shelf.html), where he can also move a thing to another shelf
+The page is in English, as her whole dashboard is, so the sentences it names work in English too: "open the library",
+"update the library", "how do I get my Instagram file", "save this <link> to gym", "what is in my library".
 """
 import csv
 import datetime
@@ -367,12 +370,32 @@ def things(data: pathlib.Path, shelf: str | None = None, find: str = "", source:
         return [dict(r) for r in c.execute(f"SELECT * FROM things WHERE {' AND '.join(where)} ORDER BY saved DESC, url LIMIT ?", (*args, limit))]
 
 
-def called(t: dict) -> str:
-    """What a thing is called: its title, or whose reel it is, or the site."""
+def page(data: pathlib.Path) -> dict:
+    """Everything for /shelf: each shelf with its name, the seven also when empty since he may move a thing there, and every thing."""
+    n = dict(shelves(data))
+    keys = [*SHELVES, *(k for k in n if k not in SHELVES and k != OTHER), OTHER]
+    return {"shelves": [{"key": k, "name": "Other" if k == OTHER else name(k), "n": n.get(k, 0)} for k in keys],
+            "things": [{"url": t["url"], "link": link(t), "name": called(t, page=True), "who": t["who"], "folder": t["folder"], "shelf": t["shelf"], "saved": t["saved"], "source": t["source"]}
+                       for t in things(data)]}
+
+
+def move(data: pathlib.Path, url: str, shelf: str) -> str | None:
+    """Puts a thing onto the shelf he picked on the page, and there it stays. None when the library has no such thing or no such shelf:
+    a new shelf comes from his own words ("ye save karo <link> travel me"), not from a call."""
+    if shelf not in {*SHELVES, OTHER, *dict(shelves(data))} or not get(data, url):
+        return None
+    add(data, [{"url": url, "shelf": shelf}], mine=True)
+    return shelf
+
+
+def called(t: dict, page: bool = False) -> str:
+    """What a thing is called: its title, or whose reel it is, or the site. On the page in English, as everything there."""
     if t["title"]:
         return t["title"]
     host, kind = (urllib.parse.urlsplit(t["url"]).hostname or "").removeprefix("www."), "reel" if "/reel" in t["url"] else "post"
-    return f"{t['who']} ki {kind}" if t["who"] else "LinkedIn ki post" if "linkedin.com/feed" in t["url"] else host or t["url"]
+    if t["who"]:
+        return f"{kind.capitalize()} by {t['who']}" if page else f"{t['who']} ki {kind}"
+    return ("LinkedIn post" if page else "LinkedIn ki post") if "linkedin.com/feed" in t["url"] else host or t["url"]
 
 
 def link(t: dict) -> str:
@@ -395,17 +418,20 @@ _LIB, _NOUN, _SHOW = r"(?:library|shelf)", r"(?:reels?|links?|videos?|posts?|che
 _N = "|".join(k for k, v in hindi.NUMBERS.items() if v in (1, 2, 3, 4, 5))
 ASK = re.compile(rf"^(?:mer[aei] )?{_LIB} (?:me |mein )?(?:kya(?: kya)? hai|kitn[aei] cheezein (?:hai|hain)|ka haal|dikhao|batao)$"
                  rf"|^(?:mer[aei] )?(?:(?:saved )?{_NOUN} (?:k[aei] )?(?:folders?|collections?)|(?:saved )?collections?) (?:dikhao|batao)$"
-                 rf"|^(?:mer[aei] )?saved {_NOUN} (?:dikhao|batao|ka haal)$")
+                 rf"|^(?:mer[aei] )?saved {_NOUN} (?:dikhao|batao|ka haal)$|^what is in (?:the |my ){_LIB}$")
 BY = re.compile(rf"^(?:mer[aei] )?(?:(?P<a>instagram|linkedin)(?: k[aei]| wal[aei]| se)? saved(?: {_NOUN}| jobs?)?|(?:saved )?(?P<b>bookmarks?))(?: ki list)? {_SHOW}$")
 LIST = re.compile(rf"^(?:mer[aei] |mujhe )?(?P<a>.+?)(?: k[aei]| wal[aei])?(?P<n1> {_NOUN})?(?: ki)? list(?: {_SHOW})?$"
                   rf"|^(?:mer[aei] |mujhe )?(?P<b>.+?)(?: k[aei]| wal[aei])?(?P<n2> {_NOUN})(?: {_SHOW})?$")
 SOME = re.compile(rf"^(?:mer[aei] )?(?P<shelf>.+?)(?: k[aei]| wal[aei])?(?P<n1> {_NOUN})? me se (?:koi )?(?P<n>[1-5]|{_N})(?: random)?(?: {_NOUN})?(?: {_SHOW})?$")
 FIND = re.compile(rf"^(?:mer[aei] )?{_LIB} (?:me|mein) (?P<q>.+?) (?:dhoondho|dhundho|dhundo|dhoondo|khojo|search karo)$")
-UPDATE = re.compile(rf"^(?:mer[aei] )?{_LIB}(?: ko)? (?:update|refresh|taaza) (?:karo|kar do)$")
+UPDATE = re.compile(rf"^(?:mer[aei] )?{_LIB}(?: ko)? (?:update|refresh|taaza) (?:karo|kar do)$|^(?:update|refresh) (?:the |my ){_LIB}$")
+OPEN = re.compile(rf"^(?:mer[aei] )?{_LIB}(?: ka page| ki screen)? (?:kholo|khol do|open karo)$|^open (?:the |my ){_LIB}$")  # the server opens the page
 HOW = re.compile(r"^(?P<site>instagram|linkedin|bookmarks?)(?: k[aei]| se| wal[aei])?(?: saved)?(?: file| data| export| reels?| posts?| list)?(?: ki file)? (?:kais[aei] )?"
-                 r"(?:mangau|mangwao|lau|lao|milegi|milega|nikalu|nikalo|export karu|export karo)$")
+                 r"(?:mangau|mangwao|lau|lao|milegi|milega|nikalu|nikalo|export karu|export karo)$"
+                 r"|^how (?:do i|can i|to) (?:get|request|download|export) (?:my |the )?(?P<site2>instagram|linkedin|bookmarks?)(?: saved)?(?: file| data| export| reels?| posts?)?$")
 SAVE = re.compile(r"^(?:ye |yeh |ये |यह |ise |इसे |isko |is link ko |ye link |link )?(?:(?P<a>.+?) (?:me|mein) )?(?:(?P<save>save)(?: karo| kar do| kar lo)?|rakho|rakh do|rakh lo|dalo|daal do|jodo|jod do)"
-                  r"(?: (?P<b>.+?) (?:me|mein|ke liye))?$")
+                  r"(?: (?P<b>.+?) (?:me|mein|ke liye))?$"
+                  r"|^(?P<en>save) (?:this|it|this link|the link)(?: (?:to|in|on|under) (?:the |my )?(?P<c>.+?))?$")
 
 
 def _many(n: int) -> str:
@@ -441,10 +467,10 @@ def _saving(text: str, data: pathlib.Path | None) -> tuple[str, str] | None:
     and "jodo" count only with the library or a shelf that exists, so "ise radar me daalo" stays what it is."""
     if not (found := URL.search(text)) or not (m := SAVE.match(hindi.roman(text.replace(found[0], " ")))):
         return None
-    place = (m["a"] or m["b"] or "").strip()
+    place = (m["a"] or m["b"] or m["c"] or "").strip()
     whole = not place or bool(re.fullmatch(_LIB, place))
     known = None if whole else shelf_said(place, data)
-    return (found[0].rstrip(".,)"), known or ("" if whole else place[:40])) if m["save"] or known or (place and whole) else None
+    return (found[0].rstrip(".,)"), known or ("" if whole else place[:40])) if m["save"] or m["en"] or known or (place and whole) else None
 
 
 def _save(text: str, data: pathlib.Path) -> str | None:
@@ -461,7 +487,7 @@ def _save(text: str, data: pathlib.Path) -> str | None:
 def wants(text: str) -> bool:
     """A sentence for the library, by its words alone: on a network that is not his it gets no answer, and does not go on to Claude."""
     said = hindi.roman(text)
-    if ASK.match(said) or BY.match(said) or FIND.match(said) or UPDATE.match(said) or HOW.match(said) or _saving(text, None):
+    if ASK.match(said) or BY.match(said) or FIND.match(said) or UPDATE.match(said) or OPEN.match(said) or HOW.match(said) or _saving(text, None):
         return True
     return bool((m := SOME.match(said) or LIST.match(said)) and _shelf(m, None))
 
@@ -475,7 +501,7 @@ def handle(said: str, data: pathlib.Path, text: str = "", show=None) -> str | No
     if UPDATE.match(said):
         return sweep(data) or "Koi nayi file nahi mili. Instagram ya LinkedIn ki ZIP, ya bookmarks ki HTML file, Downloads me rakho."
     if m := HOW.match(said):
-        site = m["site"] if m["site"] in HOWTO else "bookmarks"
+        site = s if (s := m["site"] or m["site2"]) in HOWTO else "bookmarks"
         page, how = HOWTO[site]
         if page:
             (show or webbrowser.open)(page)

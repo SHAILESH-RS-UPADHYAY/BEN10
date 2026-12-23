@@ -72,6 +72,8 @@ def test_the_token_is_in_neither_the_address_nor_the_shortcut(monkeypatch):
     monkeypatch.setattr(start.subprocess, "Popen", lambda cmd, **k: opened.append(cmd))
     start.window("abc")
     assert opened[0][1] == f"--app=http://localhost:{start.config.PORT}/#in=abc"
+    start.window("abc", "shelf")
+    assert opened[1][1] == f"--app=http://localhost:{start.config.PORT}/shelf#in=abc"
     start.links(run=lambda cmd, **k: ran.append((cmd, k["env"])))
     cmd, env = ran[0]
     assert env["SHANI_START"].endswith("start.py") and env["SHANI_ICON"].endswith("shani.ico") and pathlib.Path(env["SHANI_ICON"]).exists()

@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#02070c">
+<meta name="referrer" content="no-referrer">
+<title>SHANI · LIBRARY</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='%2302070c' stroke='%235ff6ff' stroke-width='2'/%3E%3Cpath d='M16 9l6 10.4H10z' fill='none' stroke='%23e9feff' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Michroma&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+/* the HUD's own colours and type (hud.html), copied so that this page never changes that one */
+:root{
+  --bg:#02070c; --c:#5ff6ff; --c-mid:rgba(95,246,255,.5); --c-dim:rgba(95,246,255,.24); --c-faint:rgba(95,246,255,.09);
+  --amber:#ffb547; --red:#ff5c6c; --green:#5dffa8; --text:#c8fbff; --muted:#5c8fa3;
+  --display:"Michroma","Eurostile","Segoe UI",sans-serif; --mono:"Share Tech Mono",ui-monospace,Consolas,monospace;
+  --glow:0 0 12px rgba(95,246,255,.55);
+}
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+html{color-scheme:dark}
+body{background:var(--bg);color:var(--text);font:14px/1.5 var(--mono);min-height:100dvh;overflow-x:hidden;-webkit-tap-highlight-color:transparent}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:radial-gradient(ellipse 60% 45% at 50% 0%,rgba(0,140,170,.2),transparent 70%),
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='48.5'%3E%3Cpath d='M14 0L28 8.08V24.25L14 32.33L0 24.25V8.08Z M14 32.33V48.5' fill='none' stroke='%235ff6ff' stroke-opacity='0.07'/%3E%3C/svg%3E")}
+.wrap{max-width:1180px;margin:0 auto;display:grid;gap:14px;
+  padding:max(18px,env(safe-area-inset-top)) max(clamp(14px,2.5vw,32px),env(safe-area-inset-right)) max(40px,env(safe-area-inset-bottom)) max(clamp(14px,2.5vw,32px),env(safe-area-inset-left))}
+:focus-visible{outline:2px solid var(--c);outline-offset:3px}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-bottom:10px;border-bottom:1px solid var(--c-faint)}
+.logo{font:18px var(--display);letter-spacing:.5em;color:var(--c);text-shadow:var(--glow);text-decoration:none;display:inline-block;padding:6px 0}
+.sub{display:block;font:10px var(--mono);letter-spacing:.3em;color:var(--muted);margin-top:4px;text-shadow:none}
+.chip{font-size:10px;letter-spacing:.25em;padding:5px 10px;border:1px solid currentColor;color:var(--c);white-space:nowrap}
+
+.panel{position:relative;padding:14px 16px;border:1px solid var(--c-faint);background:linear-gradient(180deg,rgba(6,40,56,.4),rgba(2,12,18,.55))}
+.panel::before{content:"";position:absolute;inset:-1px;pointer-events:none;--b:var(--c-mid);background:
+  linear-gradient(var(--b),var(--b)) top left/14px 2px,linear-gradient(var(--b),var(--b)) top left/2px 14px,
+  linear-gradient(var(--b),var(--b)) top right/14px 2px,linear-gradient(var(--b),var(--b)) top right/2px 14px,
+  linear-gradient(var(--b),var(--b)) bottom left/14px 2px,linear-gradient(var(--b),var(--b)) bottom left/2px 14px,
+  linear-gradient(var(--b),var(--b)) bottom right/14px 2px,linear-gradient(var(--b),var(--b)) bottom right/2px 14px;
+  background-repeat:no-repeat}
+.panel h2{font:10px/1.4 var(--display);letter-spacing:.32em;color:var(--muted);margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:10px;text-transform:uppercase}
+.panel h2 i{font-style:normal;color:var(--c-mid);letter-spacing:.1em}
+
+.tools{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:end}
+.field{display:grid;gap:6px;flex:1 1 240px}
+.field.small{flex:0 1 200px}
+.field label{font:10px var(--display);letter-spacing:.25em;color:var(--muted);text-transform:uppercase}
+input,select,button{font:14px var(--mono);color:var(--text)}
+input,select{background:rgba(2,12,18,.8);border:1px solid var(--c-dim);padding:10px 12px;min-height:44px;width:100%;border-radius:0}
+input::placeholder{color:var(--muted)}
+
+.shelves{display:flex;gap:8px;overflow-x:auto;padding:3px 3px 8px;scrollbar-width:thin;scrollbar-color:var(--c-dim) transparent}
+.tab{flex:none;background:none;border:1px solid var(--c-dim);color:var(--text);font-size:13px;padding:0 14px;min-height:44px;cursor:pointer;white-space:nowrap}
+.tab b{font-weight:400;color:var(--muted);margin-left:8px}
+.tab:hover{border-color:var(--c)}
+.tab[aria-pressed=true]{color:var(--bg);background:var(--c);border-color:var(--c)}
+.tab[aria-pressed=true] b{color:#0b3a44}
+
+.msg{color:var(--muted)}
+.msg:empty{position:absolute}   /* stays in the page for a screen reader, and takes no row of the grid */
+.msg.bad{color:var(--amber)}
+.blocks{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,470px),1fr));align-items:start}
+.blocks.one{grid-template-columns:1fr}
+.rows{list-style:none;padding:0}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;border-top:1px solid var(--c-faint)}
+.row:first-child{border-top:0}
+.go{display:grid;grid-template-columns:30px minmax(0,1fr) 16px;gap:10px;align-items:center;color:inherit;text-decoration:none;min-height:52px;padding:6px 2px}
+.src{font-size:10px;letter-spacing:.06em;color:var(--c);border:1px solid var(--c-dim);height:24px;display:grid;place-items:center}
+.name,.about{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.meta{display:flex;gap:10px;justify-content:space-between;font-size:12px;color:var(--muted)}
+.about{min-width:0}
+.when{flex:none}
+.go:hover .name,.go:focus-visible .name{color:var(--c)}
+.go svg{color:var(--c-mid)}
+.move select{width:118px;min-height:44px;padding:6px 8px;font-size:12px;color:var(--muted);border-color:var(--c-faint)}
+.more{background:none;border:1px solid var(--c-dim);color:var(--c);width:100%;min-height:44px;margin-top:8px;cursor:pointer;font-size:12px;letter-spacing:.12em}
+.more:hover{border-color:var(--c)}
+.how{display:grid;gap:8px;max-width:70ch}
+.how q{color:var(--c);quotes:'"' '"'}
+@media (max-width:520px){
+  .logo{font-size:15px;letter-spacing:.35em}
+  .move select{width:92px}
+  .name{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow-wrap:anywhere}
+  .field.small{flex:1 1 100%}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="logo" href="/" aria-label="Back to Shani's screen">SHANI<span class="sub">LIBRARY</span></a>
+    <span class="chip" id="total" hidden></span>
+  </header>
+  <main class="wrap" style="padding:0">
+    <h1 class="vh">My saved things</h1>
+    <form class="tools panel" id="tools" role="search" hidden>
+      <div class="field"><label for="q">Search</label><input id="q" type="search" placeholder="name, account or link" autocomplete="off" spellcheck="false" enterkeyhint="search"></div>
+      <div class="field small"><label for="src">From</label><select id="src"><option value="">Everywhere</option></select></div>
+    </form>
+    <nav class="shelves" id="shelves" aria-label="Shelves" hidden></nav>
+    <p class="msg" id="msg" role="status" aria-live="polite">Opening the library…</p>
+    <div class="blocks" id="blocks"></div>
+  </main>
+</div>
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const store = { get(k){ try { return localStorage.getItem(k) || "" } catch { return "" } }, set(k, v){ try { localStorage.setItem(k, v) } catch {} } };
+const SRC = { instagram: ["IG", "Instagram"], linkedin: ["IN", "LinkedIn"], bookmarks: ["BM", "Bookmarks"], songs: ["♪", "Songs"], said: ["+", "Added by you"] };
+const ARROW = "M7 17 17 7M9 7h8v8";   // the link sign on every row
+let token = store.get("shaniToken"), lib = { shelves: [], things: [] }, pick = "", open = new Set();
+
+async function call(path, body){
+  const r = await fetch(path, { method: body ? "POST" : "GET", cache: "no-store", body: body && JSON.stringify(body),
+                                headers: { "X-Token": token, ...(body && { "Content-Type": "application/json" }) } });
+  if (!r.ok) throw Object.assign(Error("http " + r.status), { status: r.status });
+  return r.json();
+}
+function el(tag, cls, text){ const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e }   // text only: a title is somebody else's words
+function say(text, bad){ $("#msg").textContent = text; $("#msg").classList.toggle("bad", !!bad) }
+function host(u){ try { return new URL(u).hostname.replace(/^www\./, "") } catch { return "" } }
+function day(t){ return t ? new Date(t * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "" }
+const count = n => n === 1 ? "1 item" : n + " items";
+
+function arrow(){
+  const ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns, "svg"), path = document.createElementNS(ns, "path");
+  for (const [k, v] of Object.entries({ viewBox: "0 0 24 24", width: 16, height: 16, fill: "none", stroke: "currentColor", "stroke-width": 2, "aria-hidden": "true" })) svg.setAttribute(k, v);
+  path.setAttribute("d", ARROW); svg.append(path); return svg;
+}
+function row(t){
+  const li = el("li", "row"), a = el("a", "go"), what = el("span"), move = el("label", "move"), sel = el("select");
+  if (/^https?:\/\//i.test(t.link)){ a.href = t.link; a.target = "_blank"; a.rel = "noopener noreferrer" }   // nothing but a web address becomes a link
+  const meta = el("span", "meta"), site = /instagram|linkedin/.test(t.source) ? "" : host(t.link);   // the tag in front already names those two
+  meta.append(el("span", "about", [site !== t.name && site, !t.name.includes(t.who) && t.who, t.folder].filter(Boolean).join(" · ")), el("span", "when", day(t.saved)));
+  what.append(el("span", "name", t.name), meta);
+  a.append(el("span", "src", (SRC[t.source] || ["?"])[0]), what, arrow());
+  a.title = t.name;
+  move.append(el("span", "vh", "Shelf of " + t.name), sel);
+  const fill = () => { if (sel.length < 2) sel.replaceChildren(...lib.shelves.map(s => { const o = el("option", "", s.name); o.value = s.key; o.selected = s.key === t.shelf; return o })) };
+  sel.append(el("option", "", (lib.shelves.find(s => s.key === t.shelf) || { name: t.shelf }).name));   // the other shelves only when he opens it
+  sel.addEventListener("focus", fill); sel.addEventListener("pointerdown", fill);
+  sel.addEventListener("change", async () => {
+    try { await call("/shelf/move", { url: t.url, shelf: sel.value }); await load() }
+    catch (e){ say("The shelf did not change. Try again.", true); fill(); sel.value = t.shelf }
+  });
+  li.append(a, move); return li;
+}
+function draw(){
+  const q = $("#q").value.trim().toLowerCase(), src = $("#src").value;
+  const seen = lib.things.filter(t => (!src || t.source === src) && (!q || [t.name, t.who, t.folder, t.url].join(" ").toLowerCase().includes(q)));
+  $("#shelves").replaceChildren(...[{ key: "", name: "All", n: seen.length }, ...lib.shelves.map(s => ({ ...s, n: seen.filter(t => t.shelf === s.key).length })).filter(s => s.n || s.key === pick)].map(s => {
+    const b = el("button", "tab", s.name); b.type = "button"; b.append(el("b", "", String(s.n))); b.setAttribute("aria-pressed", String(s.key === pick));
+    b.addEventListener("click", () => { pick = s.key; open.clear(); draw() }); return b;
+  }));
+  const blocks = lib.shelves.filter(s => !pick || s.key === pick).map(s => {
+    const all = seen.filter(t => t.shelf === s.key);
+    if (!all.length) return null;
+    const limit = open.has(s.key) ? Infinity : pick ? 200 : q ? 30 : 8;
+    const box = el("section", "panel"), h = el("h2", "", s.name), ul = el("ul", "rows");
+    h.append(el("i", "", String(all.length))); ul.append(...all.slice(0, limit).map(row)); box.append(h, ul);
+    if (all.length > limit){
+      const more = el("button", "more", "SHOW " + (all.length - limit) + " MORE"); more.type = "button";
+      more.addEventListener("click", () => { open.add(s.key); draw() }); box.append(more);
+    }
+    return box;
+  }).filter(Boolean);
+  $("#blocks").classList.toggle("one", !!pick || blocks.length < 2);
+  $("#blocks").replaceChildren(...blocks);
+  say(!lib.things.length ? "" : !seen.length ? "Nothing found." : q || src || pick ? count(seen.filter(t => !pick || t.shelf === pick).length) + " found." : "");
+}
+function empty(){
+  const box = el("section", "panel how"), h = el("h2", "", "The library is empty");
+  const line = (before, said, after) => { const p = el("p", "", before); p.append(el("q", "", said), after); return p };
+  box.append(h, line("For your saved Instagram reels, say to Shani: ", "how do I get my Instagram file", "."),   // test_library.py keeps these three what she takes
+             line("Once the file is in Downloads, say: ", "update the library", "."),
+             line("To keep one link now, type on Shani's screen: ", "save this", " and the link."));
+  $("#blocks").classList.add("one"); $("#blocks").replaceChildren(box);
+}
+async function load(){
+  try { lib = await call("/shelf/items") }
+  catch (e){
+    return say(e.status === 401 ? "Not signed in. Say or type on Shani's screen: open the library."
+             : e.status === 403 ? "This page opens only on the laptop or over Tailscale." : "No answer from Shani. Is she running?", true);
+  }
+  const has = lib.things.length > 0;
+  $("#tools").hidden = $("#shelves").hidden = !has; $("#total").hidden = !has; $("#total").textContent = count(lib.things.length).toUpperCase();
+  const from = [...new Set(lib.things.map(t => t.source))], src = $("#src"), was = src.value;
+  src.replaceChildren(el("option", "", "Everywhere"), ...from.map(k => { const o = el("option", "", (SRC[k] || [, k])[1]); o.value = k; return o }));
+  src.firstChild.value = ""; src.value = from.includes(was) ? was : "";
+  if (pick && !lib.shelves.some(s => s.key === pick)) pick = "";
+  has ? draw() : (say(""), empty());
+}
+$("#q").addEventListener("input", draw); $("#src").addEventListener("change", draw);
+$("#tools").addEventListener("submit", e => e.preventDefault());
+const code = location.hash.match(/^#in=([\w-]+)$/)?.[1];   // opened by "library kholo": a code that works once, as on her own screen
+if (code){
+  history.replaceState(null, "", location.pathname);
+  fetch("/signin", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code }) })
+    .then(r => r.ok ? r.json() : null).then(r => { if (r) store.set("shaniToken", token = r.token) }).catch(() => {}).finally(load);
+} else load();
+</script>
+</body>
+</html>

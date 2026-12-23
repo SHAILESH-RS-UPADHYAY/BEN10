@@ -22,6 +22,7 @@ Isse chalu nahi karna padta. Login pe server chalta hai, aur server hi sunne wal
 | "library me kya hai", "gym list do", "interview hacks list do" | saved reels, posts aur bookmarks: kis shelf pe kitna hai, ya ek shelf ki paanch sabse nayi cheezein ([EXTRAS.md](EXTRAS.md)) |
 | "mere songs me se 3 random batao" | us shelf se koi teen |
 | "library update karo" | Downloads me aayi Instagram, LinkedIn ya bookmarks ki file library me le leti hai |
+| "library kholo", "open the library" | poori library ek page pe khulti hai: har shelf ka block, khoj, aur kisi cheez ki shelf badalna |
 | "Instagram ki file kaise mangau" | page kholti hai aur batati hai ki wahan kya chunna hai |
 | "setup me kya baaki hai", "agla step" | jo kaam sirf tum kar sakte ho unme se agla ek batati hai, aur uske liye kya bolna hai |
 | "restart ho jao" | band hoke bees second me wapas aati hai, naye code ke saath, aur `setx` se jo naya set kiya ho uske saath |

@@ -47,9 +47,9 @@ def call(path: str, body: dict | None = None):
         return None
 
 
-def window(code: str) -> None:
-    """Her page in a window of its own. Chrome, because the page listens through Chrome's own speech recognition."""
-    url = f"http://localhost:{config.PORT}/#in={code}"
+def window(code: str, page: str = "") -> None:
+    """Her page in a window of its own, or another page of hers ("shelf"). Chrome, because the page listens through Chrome's own speech recognition."""
+    url = f"http://localhost:{config.PORT}/{page}#in={code}"
     chrome = next((c for c in CHROME if c.exists()), None)
     subprocess.Popen([str(chrome), f"--app={url}"]) if chrome else webbrowser.open(url)
 

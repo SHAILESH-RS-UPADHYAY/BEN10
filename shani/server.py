@@ -9,7 +9,7 @@ import atexit, datetime, io, ipaddress, json, os, pathlib, re, secrets, signal, 
 import psutil
 from fastapi import FastAPI, Header, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, Response, StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
 from pydantic import BaseModel, Field
 from PIL import ImageGrab
 
@@ -125,6 +125,12 @@ def signin(c: Code, request: Request):
     if CODES.pop(c.code, 0) < time.time() or not here(request):
         raise HTTPException(401, "bad code")
     return {"token": TOKEN}
+
+
+@app.get("/shelf")
+def shelf():
+    """The page alone, as "/" is: what he has saved comes from /shelf/items, with his token."""
+    return FileResponse(HERE / "web" / "shelf.html", headers=NO_CACHE)
 
 
 @app.get("/templates")
@@ -340,6 +346,9 @@ def _fast(q: "Ask", request: Request) -> str | None:
     if not q.locked and SCREEN.match(hindi.roman(q.text)):
         start.window(_code())
         return "Khol di."
+    if not q.locked and library.OPEN.match(hindi.roman(q.text)):
+        start.window(_code(), "shelf")
+        return "Library khol di."
     if not q.locked and RESTART.match(hindi.roman(q.text)):
         if not os.environ.get("SHANI_KEPT"):  # nobody would start her again
             return "Abhi khud ko dobara chalu nahi kar sakti. Desktop ka Shani icon ek baar setup karo: python shani/start.py --setup"
@@ -507,6 +516,25 @@ def owner(request, x_token):  # approvals and what is private, only from this la
     auth(x_token)
     if not trusted(request):
         raise HTTPException(403, "only from this laptop or over Tailscale")
+
+
+@app.get("/shelf/items")
+def shelf_items(request: Request, x_token: str = Header(None)):
+    owner(request, x_token)
+    return JSONResponse(library.page(DATA), headers={"Cache-Control": "no-store"})
+
+
+class Move(BaseModel):
+    url: str = Field(min_length=1, max_length=700)
+    shelf: str = Field(min_length=1, max_length=40)
+
+
+@app.post("/shelf/move")
+def shelf_move(m: Move, request: Request, x_token: str = Header(None)):
+    owner(request, x_token)
+    if not (shelf := library.move(DATA, m.url, m.shelf)):
+        raise HTTPException(404, "not in the library")
+    return {"shelf": shelf}
 
 
 @app.get("/approvals")

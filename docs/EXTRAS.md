@@ -206,11 +206,16 @@ Shelves saat hain: Gym, Interview hacks, Job apply hacks, AI, Coding, Side hustl
 | Ek platform ka | "Instagram ki saved reels dikhao", "LinkedIn ki saved posts dikhao", "bookmarks dikhao" |
 | Khoj | "library me docker dhoondho" |
 | Ek link rakhna | HUD me likho: "ye save karo", link, aur chaho to "gym me" |
-| Ek cheez ki shelf badalna | "ise coding me rakho" aur wahi link. Tumhari rakhi hui cheez agli file aane pe bhi wahin rehti hai |
+| Ek cheez ki shelf badalna | "ise coding me rakho" aur wahi link, ya page pe us cheez ke saamne wala menu. Tumhari rakhi hui cheez agli file aane pe bhi wahin rehti hai |
+| Poori list | "library kholo" ya "open the library" |
 
 - "Jobs dikhao" aur "interview ki list do" RADAR aur mail ke sawaal hain. Isliye in do shelves ka poora naam bolna hota hai ("job hacks", "interview hacks"), ya saath me "reels".
 - Instagram ki file me caption nahi hota. Jo reel kisi collection me nahi hai aur jiske account ke naam se kuch pata nahi chalta, wo "Baaki" me jaati hai. Use theek karne ke do raaste hain: Instagram me use collection me daalo aur file dobara mangao, ya link ke saath "ise gym me rakho" likho.
 - Format HTML chuna ho to sirf link padhe jaate hain, account aur collection nahi. JSON chuno.
-- Jawab me paanch sabse nayi cheezein aati hain. Poori list dekhne ka page abhi bana nahi hai.
+- Jawab me paanch sabse nayi cheezein aati hain. Poori list page pe hai.
+
+Page (`/shelf`, file `shani/web/shelf.html`): "library kholo" bolne pe Shani ki apni window me khulta hai, login apne aap. Har shelf ka ek block hai, aur har cheez pe uska naam, account ya folder, save ki tareekh aur link. Upar khoj hai (naam, account ya link se) aur ye chunna ki cheez kahan se aayi. Kisi cheez ke saamne wale menu se uski shelf badal sakte ho. Page ke rang aur font HUD wale hi hain, par file alag hai, HUD ko nahi chheda. Page English me hai, isliye uspe likhe vaakya English me bhi chalte hain: "open the library", "update the library", "how do I get my Instagram file", "save this" aur link, "what is in my library". Jawab wo waise hi deti hai jaise tum usse baat karte ho.
+
+Page khud khaali hai. List tumhare token ke saath aati hai aur sirf laptop pe ya Tailscale se. Reel ya bookmark ka naam page pe sirf text ki tarah rakha jaata hai, to usme likha code nahi chalta, aur link tabhi dabta hai jab wo http ya https ka ho.
 
 Kahan rehta hai: `shani/data/library.db`, sirf laptop pe. Claude ke paas ise padhne ka koi tool nahi hai aur guard is file ka naam lene wali call rok deta hai. Jis jawab me koi saved cheez ho wo "Library:" se shuru hota hai, log me nahi likha jaata, aur use laptop ki apni awaaz padhti hai. Nayi file ki khabar me sirf ginti hoti hai. Reel ya bookmark ka naam kisi aur ka likha hua hai, isliye wo sirf dikhaya jaata hai aur uspe amal nahi hota. Wo koi link nahi kholti.
