@@ -17,7 +17,7 @@ Isse chalu nahi karna padta. Login pe server chalta hai, aur server hi sunne wal
 | "sunna band karo" | laptop sunna band kar deta hai, restart ke baad bhi band rehta hai |
 | "sunna chalu karo" (HUD me likho) | phir se sunti hai |
 | "apni screen kholo" | uski window khulti hai, login ke saath |
-| "restart ho jao" | band hoke bees second me wapas aati hai, naye code ke saath |
+| "restart ho jao" | band hoke bees second me wapas aati hai, naye code ke saath, aur `setx` se jo naya set kiya ho uske saath |
 | "account 8 use karo" | us Claude account se sochti hai. Company wale account mana hain |
 
 Jab tak "Hey Shani" nahi bologe, wo kuch nahi bolti. Naya job mail, subah ka brief, achha client: sab bina awaaz ke box me aata hai. Bajte

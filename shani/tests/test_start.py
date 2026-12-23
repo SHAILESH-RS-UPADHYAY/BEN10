@@ -27,10 +27,31 @@ def test_the_keeper_brings_her_back(monkeypatch):
             raise Enough
         return {"on": True} if up.pop(0) else None
     monkeypatch.setattr(start, "call", call)
+    monkeypatch.setenv("SHANI_MODEL", "haiku")
+    said = iter([{}, {"SHANI_MODEL": "sonnet"}, {"SHANI_MODEL": "sonnet", "SHANI_KITE": "1"}])
+    monkeypatch.setattr(start, "_set", lambda: next(said))
     with pytest.raises(Enough):
         start.keep(run=lambda cmd, **k: runs.append((cmd, k)), sleep=naps.append)
     assert len(runs) == 3 and all(cmd[1].endswith("server.py") and k["env"]["SHANI_KEPT"] == "1" for cmd, k in runs)
+    assert [(k["env"]["SHANI_MODEL"], k["env"].get("SHANI_KITE")) for _, k in runs] == [("haiku", None), ("sonnet", None), ("sonnet", "1")]  # what he set since counts at each start
     assert naps == [6, 12, 30, 24]  # she ended at once each time, so it waits longer; 30: somebody else had started one
+
+
+def test_what_he_set_for_her_is_read_from_windows_itself(monkeypatch):
+    class Key:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            pass
+
+    rows = [("Path", r"C:\x", 2), ("shani_model", "sonnet", 1), ("SHANI_DRIVE_DIR", "%HOME%\\Drive", 2), ("CLAUDE_CONFIG_DIR", "x", 1)]
+    fake = type("winreg", (), {"HKEY_CURRENT_USER": 1, "REG_EXPAND_SZ": 2, "OpenKey": lambda root, name: Key(), "QueryInfoKey": lambda key: (0, len(rows), 0),
+                               "EnumValue": lambda key, i: rows[i], "ExpandEnvironmentStrings": lambda value: value.replace("%HOME%", "D:")})
+    monkeypatch.setitem(sys.modules, "winreg", fake)
+    assert start._set() == {"SHANI_MODEL": "sonnet", "SHANI_DRIVE_DIR": "D:\\Drive"}  # only what is hers
+    monkeypatch.setattr(fake, "OpenKey", lambda root, name: (_ for _ in ()).throw(OSError("no such key")))
+    assert start._set() == {}
 
 
 def test_the_icon_opens_her_and_starts_her_first(monkeypatch):

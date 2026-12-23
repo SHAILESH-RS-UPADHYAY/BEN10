@@ -81,6 +81,19 @@ def open_window() -> str:
     return ""
 
 
+def _set() -> dict[str, str]:
+    """What he has set for her with setx (SHANI_...), read now: Windows itself hands a new value only to what starts after the next login."""
+    try:
+        import winreg
+
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, "Environment") as key:
+            rows = [winreg.EnumValue(key, i) for i in range(winreg.QueryInfoKey(key)[1])]
+        return {name.upper(): winreg.ExpandEnvironmentStrings(value) if kind == winreg.REG_EXPAND_SZ else str(value)
+                for name, value, kind in rows if name.upper().startswith("SHANI_")}
+    except (ImportError, OSError):  # not Windows, or nothing set
+        return {}
+
+
 def keep(run=subprocess.run, sleep=time.sleep) -> None:
     """The server for as long as he is logged in. After a crash it is back in seconds; one that keeps crashing is tried less and less often."""
     wait = 3
@@ -92,7 +105,7 @@ def keep(run=subprocess.run, sleep=time.sleep) -> None:
         config.DATA.mkdir(exist_ok=True)
         file = config.DATA / "server.log"  # kept over a restart: the reason for the last crash is in it
         with file.open("w" if file.exists() and file.stat().st_size > 1_000_000 else "a", encoding="utf-8") as log:
-            run([_python("python.exe"), str(HERE / "server.py")], cwd=HERE.parent, env={**os.environ, "SHANI_KEPT": "1"}, stdin=subprocess.DEVNULL,
+            run([_python("python.exe"), str(HERE / "server.py")], cwd=HERE.parent, env={**os.environ, **_set(), "SHANI_KEPT": "1"}, stdin=subprocess.DEVNULL,
                 stdout=subprocess.DEVNULL, stderr=log, creationflags=HIDDEN)
         wait = 3 if time.monotonic() - began > 600 else min(300, wait * 2)
         sleep(wait)

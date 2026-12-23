@@ -850,3 +850,13 @@ Skills/MCP: ponytail, humanizer.
 Nahi jaancha: market khula ho tab ka jawab (shaam ko likha, test me nakli ghadi se jaancha), aur awaaz se poochna.
 Kharcha: ₹0.
 Commit (nigrani ka domain wala hissa): 181b7fc, GitHub pe Verified.
+
+### `setx` ke baad restart kaafi hai (23 Dec 2026)
+
+README kehta tha ki `setx SHANI_...` ke baad server restart karo. Icon wale setup ke baad ye sach nahi raha: Windows naya value sirf agle login ke baad shuru hone wale program ko deta hai, aur Shani ko chalu rakhne wala program login se chal raha hota hai. Ab wo har baar Shani ko chalu karte waqt `SHANI_` wale naam Windows se khud padhta hai, to "restart ho jao" kaafi hai. Sirf wahi naam liye jaate hain jo `SHANI_` se shuru hote hain.
+
+Test: 545 pass, ruff saaf. Is laptop pe padh ke dekha (sirf naam, value nahi).
+Nahi jaancha: asli `setx` ke baad asli restart, kyunki uski chalti Shani ko band nahi kiya.
+Laptop pe karna: chalu rakhne wala program khud purane code pe hai. Wo agle login pe naya hoga, ya `python shani/start.py --setup` dobara chalane pe.
+Kharcha: ₹0.
+Commit (market ke sawaal): e1f660f, GitHub pe Verified.

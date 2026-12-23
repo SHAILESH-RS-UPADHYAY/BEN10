@@ -127,8 +127,8 @@ hit its limit she says when it comes back and which other account you can name. 
 
 Her Claude starts with her own prompt, her tools and the guard. Your own Claude Code setup stays out of it: your skills, your
 plugins with their hooks, your CLAUDE.md rules for coding agents and Claude Code's memory folder. It runs on Haiku, and she starts
-to answer a plain question about three seconds after you stop talking. `setx SHANI_MODEL sonnet` picks another model from the
-next login.
+to answer a plain question about three seconds after you stop talking. `setx SHANI_MODEL sonnet` picks another model. A value
+set with `setx` counts from her next start: say or type "restart ho jao".
 
 **Check the setup:** `python shani/doctor.py` lists every secret, tool and service Shani needs, says OK or MISSING for
 each, and gives the next command for a missing one. It only checks that a secret is there and never prints it. The
@@ -138,7 +138,7 @@ same list is at `GET /doctor` from this laptop or Tailscale.
 
 ```powershell
 winget install astral-sh.uv
-setx SHANI_WINDOWS_MCP 1      # restart the server after this
+setx SHANI_WINDOWS_MCP 1      # then tell her: restart ho jao
 ```
 
 Claude in Chrome is on by default for laptop/Tailscale requests (`setx SHANI_CHROME 0` turns it off). It needs the
