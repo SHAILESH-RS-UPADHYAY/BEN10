@@ -18,6 +18,7 @@ import links  # Shani's own tools; the HUD's market ticker reuses its Yahoo char
 from guard import approvals, audit  # every tool call passes the guard hook; answers come back through here
 from redact import redact  # keys and tokens never reach the audit log
 import system  # "volume 40%", "Chrome kholo": done instantly, no tokens
+import pc  # "chrome band karo", "laptop ka haal", "laptop sula do": the rest of the laptop, also at once
 import hindi, remind  # commands in Hindi script; "10 minute baad yaad dilana"
 import runtime  # writes the shared configs
 import devices  # one token per phone, revocable
@@ -312,6 +313,46 @@ def _shiori(text: str) -> str | None:
 
 
 HARMLESS = ("volume", "media", "brightness", "tell")  # with an alarm, a reminder: all that a locked laptop does by voice
+ASKED: dict = {}  # the one question she waits on: {"act": what his yes does, "until": when she stops waiting}
+NEW = re.compile(r"\b(naya|nayi|new|ek aur|another|doosra)\b")  # "naya chrome kholo": a second window is what he wants
+
+
+def _did(q: "Ask", request: Request, act: pc.Act, reply: str, decision: str = "done") -> str:
+    said = f"[{act.kind}]" if act.private else q.text  # what he types or copies is his, and no log keeps it
+    savings.record(DATA, "fast")
+    audit.log(DATA / "audit.db", "fast", tool=f"pc:{act.kind}", level="yellow" if act.kind in ("kill", "power", "clean", "bin") else "green",
+              decision=decision, detail=said if act.private else f"{said} -> {act.arg or act.how}")
+    _log("full", request.client.host, said, reply)
+    return reply
+
+
+def _answered(q: "Ask", request: Request) -> str | None:
+    """His yes or no to the question she asked last. Any other sentence of his drops the question and is taken as it stands;
+    talk in the room neither answers it nor drops it."""
+    if not ASKED or not q.named:
+        return None
+    act, until, said = ASKED.pop("act"), ASKED.pop("until"), hindi.roman(q.text)
+    if time.time() > until or not (pc.YES.match(said) or pc.NO.match(said)):
+        return None
+    return _did(q, request, act, pc.run(act) or "Nahi ho paya.") if pc.YES.match(said) else "Theek hai, nahi karti."
+
+
+def _known(name: str) -> bool:
+    """Is that a program of this laptop? Then "X band karo" is about it also when it is not open."""
+    return name in pc.ALIAS or any(re.fullmatch(k, name) for k in system.APPS) or bool(system._app(APPS, f"{name} kholo"))
+
+
+def _pc(q: "Ask", request: Request) -> str | None:
+    """The rest of the laptop (pc.py), only for words that were meant for her: talk in the room closes no program. What ends
+    one by force, deletes or turns the laptop off is asked first."""
+    act = pc.match(q.text) if q.named else None
+    if not act:
+        return None
+    if ask := pc.question(act):
+        ASKED.update(act=act, until=time.time() + 60)
+        return _did(q, request, act, ask, "asked")
+    reply = pc.run(act, _known(act.arg))
+    return None if reply is None else _did(q, request, act, reply)
 
 
 def _fast(q: "Ask", request: Request) -> str | None:
@@ -321,6 +362,8 @@ def _fast(q: "Ask", request: Request) -> str | None:
         private = life.private(q.text) or ("Shiori:" if _shiori_said(q.text) else "Library:" if library.wants(q.text) else None)
         return f"{private} ye baat sirf laptop ya Tailscale se. Is Wi-Fi se nahi." if private else None
     q.locked = q.locked or here(request) and voice.locked()  # the HUD may still be listening behind the lock screen
+    if not q.locked and (reply := _answered(q, request)) is not None:
+        return reply
     if not q.locked and BRIEF_ASK.search(hindi.roman(q.text)):
         reply = brief.today(DATA, pathlib.Path(WORKDIR))
         savings.record(DATA, "fast")
@@ -369,8 +412,9 @@ def _fast(q: "Ask", request: Request) -> str | None:
     if q.locked and not (a and a.kind in HARMLESS):
         return "Laptop lock hai. Pehle kholo, phir bolo."
     if not a:
-        return None
-    reply = system.run(a, WORKDIR)
+        return _pc(q, request)
+    # open already: its window comes to the front, and no second one opens
+    reply = a.kind == "open" and not NEW.search(hindi.roman(q.text)) and pc.show(a.arg) or system.run(a, WORKDIR)
     savings.record(DATA, "fast")
     audit.log(DATA / "audit.db", "fast", tool=f"system:{a.kind}", level="green", decision="done", detail=f"{q.text} -> {a.arg}")
     _log("full", request.client.host, q.text, reply)

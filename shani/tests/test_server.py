@@ -48,6 +48,11 @@ def server(tmp_path_factory):
 
         assert server.DATA == config.DATA and runtime  # nothing here touches the real one
         m.setattr(system, "run", lambda a, workdir="": f"[{a.kind}]")
+        # no window, file or switch of the laptop that runs the tests is touched
+        m.setattr(server.pc, "show", lambda target: None)
+        m.setattr(server.pc, "run", lambda a, known=True: f"[pc:{' '.join(filter(None, (a.kind, a.arg, a.how)))}]")
+        m.setattr(server.pc, "_old_temp", lambda *a: (3, 5_000_000, []))
+        m.setattr(server.pc, "_bin", lambda: (2, 100))
         m.setattr(server.brief, "today", lambda *a: "[brief]")
         m.setattr(server.links, "chart", lambda *a: [{"regularMarketPrice": 1.0}])  # no network
         m.setattr(server.voice, "locked", lambda: False)  # the laptop that runs the tests may be locked
@@ -382,3 +387,45 @@ def test_an_interview_practice_by_voice(server, monkeypatch):
     assert _ask(server, "bas", answer=True).startswith("Practice khatam: 1 sawaal")
     log = server.LOG.read_text(encoding="utf-8")
     assert "[practice]" in log and "pieces" not in log and len(server.BRAINS["full"].asked) == before
+
+
+def test_the_rest_of_the_laptop_at_once_and_a_question_before_what_cannot_be_undone(server, monkeypatch):
+    brain = server.BRAINS["full"]
+    assert _ask(server, "chrome band karo") == _ask(server, "क्रोम बंद करो") == "[pc:close chrome]"
+    assert _ask(server, "laptop ka haal") == "[pc:report]" and _ask(server, "neeche scroll karo") == "[pc:keys pagedown]"
+    assert _ask(server, "notepad ko zabardasti band karo") == "Notepad ko zabardasti band kar dun? Jo save nahi hua wo chala jayega."
+    assert _ask(server, "haan") == "[pc:kill notepad]"
+    assert _ask(server, "haan") == "dimaag ne kaha"  # that question is answered: one more yes is a word like any other
+    assert _ask(server, "laptop sula do") == "Laptop sula dun?" and _ask(server, "nahi") == "Theek hai, nahi karti."
+    assert _ask(server, "temp files saaf karo") == "Temp folder me 3 purani files hain, 5 MB. Hata dun?"
+    assert _ask(server, "kitne baje hain") == "[tell]" and _ask(server, "haan") == "dimaag ne kaha"  # another sentence drops the question
+    assert "Hamesha ke liye" in _ask(server, "recycle bin khali karo") and _ask(server, "हां कर दो") == "[pc:bin]"
+    assert "restart kar dun" in _ask(server, "laptop restart karo")
+    server.ASKED["until"] -= 61
+    assert _ask(server, "haan") == "dimaag ne kaha"  # a minute later the yes is for nothing
+    # talk in the room, a locked laptop and plain Wi-Fi close nothing and turn nothing off
+    asked = len(brain.asked)
+    assert _ask(server, "chrome band karo", named=False) == server.UNSURE
+    assert "band kar dun" in _ask(server, "laptop band karo") and _ask(server, "haan", named=False) == server.UNSURE
+    assert _ask(server, "haan") == "[pc:power off]"  # what the room said neither answered nor dropped his question
+    assert _ask(server, "laptop band karo", locked=True) == _ask(server, "chrome band karo", locked=True) == "Laptop lock hai. Pehle kholo, phir bolo."
+    assert len(brain.asked) == asked and not server.ASKED
+    assert _ask(server, "chrome band karo", host="192.168.1.9") == "dimaag ne kaha" and not server.ASKED
+    # a name that is no program of this laptop and has no window is a sentence for the brain
+    monkeypatch.setattr(server.pc, "run", lambda a, known=True: "[band]" if known else None)
+    assert _ask(server, "chrome band karo") == _ask(server, "vs code band karo") == "[band]" and _ask(server, "machhar band karo") == "dimaag ne kaha"
+
+
+def test_what_he_types_or_copies_is_in_no_log(server, monkeypatch):
+    done = []
+    monkeypatch.setattr(server.pc, "run", lambda a, known=True: done.append(a.arg) or "Likh diya.")
+    assert _ask(server, "type karo: mera raaz Tota123") == _ask(server, "ye copy karo: Kal 10:30 pe, Raaz456") == "Likh diya."
+    assert done == ["mera raaz Tota123", "Kal 10:30 pe, Raaz456"]
+    kept = server.LOG.read_text(encoding="utf-8") + json.dumps(server.audit.recent(server.DATA / "audit.db", 20), ensure_ascii=False)
+    assert "[type]" in kept and "[copy]" in kept and "Tota123" not in kept and "Raaz456" not in kept
+
+
+def test_a_program_that_is_open_comes_to_the_front(server, monkeypatch):
+    monkeypatch.setattr(server.pc, "show", lambda target: f"<{target}>")
+    assert _ask(server, "chrome kholo") == "<chrome>" and _ask(server, "naya chrome kholo") == _ask(server, "ek aur notepad kholo") == "[open]"
+    assert _ask(server, "youtube kholo") == "<https://www.youtube.com>"  # show() itself knows which targets are programs

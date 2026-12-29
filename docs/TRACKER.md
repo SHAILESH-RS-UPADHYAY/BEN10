@@ -1012,3 +1012,24 @@ Skills/MCP: systematic-debugging, find-skills, Context7, humanizer.
 Nahi jaancha: uski apni awaaz se "Hey Shani".
 Kharcha: ₹0. Claude ke do chhote call, account 1 aur 2 pe.
 Laptop pe: `ollama list` chalane se Ollama chalu ho gaya, use chalta chhoda hai.
+
+### Poora laptop, ek vaakye me (30 Dec 2026)
+
+Shailesh: "poora computer ... sb kch analyze kre aur open krna band krna". Kholna pehle se tha. Baaki ab `shani/pc.py` karti hai, bina Claude ke.
+
+- App band karna ("chrome band karo"): window ko wahi sandesh jaata hai jo X button bhejta hai, to bina save ki file pe app khud poochta hai. Browser sirf apne naam se band hota hai, "youtube band karo" se poori Chrome window nahi jaati.
+- Window: "chrome saamne lao", "ye window chhoti karo", "window left karo". Doosre desktop pe khuli window bhi milti hai.
+- "Laptop ka haal" aur "laptop slow kyun hai": CPU, RAM, teen sabse bhaari program, disk, battery, aur jo gadbad ho wo sabse pehle. "Startup apps batao", "mera ip".
+- Keys aur likhna: "neeche scroll karo", "agla tab", "pichhe jao", "type karo: ..." (jaisa likha waisa, Hindi bhi), "ye copy karo: ..." phone se laptop ke clipboard me.
+- "Dark mode chalu karo".
+- Jo wapas nahi aata uske pehle sawaal: zabardasti band karna, temp folder aur recycle bin saaf karna, shutdown, restart, sleep, sign out. Jawab sirf haan ya nahi, ek minute tak. Koi aur vaakya aaye to sawaal gir jaata hai.
+- "Chrome kholo" ab khuli Chrome ko saamne laata hai. Doosri window ke liye "naya chrome kholo".
+- Ye sab sirf uske apne shabdon pe chalta hai: lock laptop, plain Wi-Fi aur bina naam ki kamre ki baat pe nahi. Shani ke Claude ke paas iska koi tool nahi. Type ya copy kiya hua text kisi log me nahi jaata.
+
+Asli laptop pe apni ek test window aur Character Map pe 18 jaanch chalayi, 17 pass. Ek meri test script ki galti thi, wahi kaam doosri jaanch me chala. Temp folder me 5,519 purani files (1.6 GB) aur recycle bin me 177 cheezein mili. Hatayi nahi, wo uske haan pe hi hoga.
+
+Test: 704 pass (106 naye), local aur UTC dono ghadi pe. Ruff saaf.
+Skills/MCP: ponytail, humanizer.
+Nahi jaancha: asli shutdown, sleep aur sign out; dark mode (poori screen ka rang palatta hai); temp aur recycle bin ki asli safai; uski apni awaaz.
+Kharcha: ₹0.
+Uska kaam: Shani ko ek baar dobara chalu karna ("restart ho jao").

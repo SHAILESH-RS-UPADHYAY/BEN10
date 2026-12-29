@@ -86,7 +86,7 @@ SEARCH = {
 START = r"\b(?:kholo|khol do|open|chalao|chala do|start|launch)\b"
 OPEN = rf"{START}|\b(?:dikhao|jao)\b"
 FILL = set("zara please mera ek baar shani app website site page ko ka ke ki pe par na to bhi abhi ab karo kar kardo do hai hey wapas jaldi "
-           "ben10 window tab naya settings folder".split())
+           "ben10 window tab naya nayi aur doosra new another settings folder".split())
 PLAY = r"(?P<play>chalao|bajao|lagao|sunao)"
 FIND = [re.compile(p) for p in (
     rf"^(?P<site>{'|'.join(SEARCH)}) (?:pe|par|me|mein) (?P<q>.+?) (?:search|dhoondho|dikhao|{PLAY})(?: karo| kar do| do)?$",

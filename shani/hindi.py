@@ -524,6 +524,64 @@ september सितंबर सितम्बर
 october अक्टूबर अक्तूबर
 november नवंबर नवम्बर
 december दिसंबर दिसम्बर
+zabardasti जबरदस्ती ज़बरदस्ती jabardasti
+saamne सामने
+lao लाओ
+chhoti छोटी छोटा chhota choti chota
+badi बड़ी बड़ा bada
+neeche नीचे niche
+upar ऊपर उपर
+tab टैब
+temp टेंप टेम्प
+saaf साफ
+sula सुला
+recycle रीसायकल रिसाइकल रीसाइकल
+bin बिन
+khali खाली
+dark डार्क
+mode मोड
+light लाइट
+aur और
+bolo बोलो
+startup स्टार्टअप
+apps ऐप्स एप्स
+slow स्लो
+haan हां हाँ
+type टाइप
+look लुक
+badlo बदलो
+phone फोन
+maximize मैक्सिमाइज
+close क्लोज
+force फोर्स
+shutdown शटडाउन
+sleep स्लीप
+refresh रिफ्रेश
+paste पेस्ट
+prompt प्रॉम्प्ट
+orb ऑर्ब
+sentinel सेंटिनल
+reactor रिएक्टर
+routine रूटीन
+pilot पायलट
+left लेफ्ट
+right राइट
+pichhe पीछे
+computer कंप्यूटर कम्प्यूटर
+system सिस्टम
+status स्टेटस
+health हेल्थ
+kachra कचरा
+junk जंक
+delete डिलीट
+ip आईपी
+address एड्रेस
+enter एंटर
+escape एस्केप
+undo अनडू
+select सिलेक्ट
+empty एम्प्टी
+kill किल
 """
 
 NUMBERS = {"aadhe": .5, "ek": 1, "do": 2, "teen": 3, "char": 4, "chaar": 4, "paanch": 5, "panch": 5, "chhe": 6, "saat": 7, "aath": 8,
