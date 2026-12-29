@@ -43,6 +43,11 @@ NEVER_CMD = _rx(
 HIS_FILE = re.compile(r"\b(hisaab|chores)(\.db|\*|\?\w)|\b(day|library)\.db\b|\bdata[\\/]+day[.*?]|\bshani[\\/]+data[\\/]+lib\w*[.*?]|\bshani[\\/]+data\b(?![\\/]+[\w.-])|[*?]\.db\b", re.I)
 HIS_CODE = re.compile(r"\b(import|from)\b[^\n;|&]*\b(money|life|daylog)\b|-m\s+(shani\.)?(money|life|daylog|library)\b"
                       r"|\bimport\s+(?:[\w.]+\s*,\s*)*library\b|\bfrom\s+library\s+import\b", re.I)  # "library" is also a plain word: only as the module
+# His Claude Code and its accounts. Only he starts it: coder.py runs his own launcher, on his own words. A model that could would pick an
+# account by itself, and an account's folder holds that account's login. The plain ways to write it; a shell knows more (README > Security).
+HIS_CLAUDE = re.compile(r"claude-pick|\.claude-launcher|\.claude-acc\d|\bclaude_config_dir\b|\.credentials\.json|\bclaude[1-9]\b", re.I)
+RUN_CLAUDE = re.compile(r"(?:^|[;&|(]\s*|\b(?:start-process|start|cmd(?:\.exe)?\s+/c|wt(?:\.exe)?|pwsh|powershell)\s+(?:-\w+\s+)*)"
+                        r"[\"']?(?:[\w:\\/.~$-]*[\\/])?claude(?:\.exe|\.cmd)?[\"']?(?=\s|$)", re.I)
 WRITTEN = ("content", "old_string", "new_string", "edits", "new_source")  # what goes into a file: it may speak of the folder, but no script may name the file
 NEVER_TOOL = _rx(r"(place|modify|cancel)_(order|gtt)", r"delete_gtt", r"(^|_)pay(ment)?($|_)", r"checkout",
                  r"__(send_money|transfer|upi)")
@@ -129,6 +134,8 @@ def _classify(tool: str, ti: dict, workdir: str) -> Verdict:
     given, written = [json.dumps({k: v for k, v in ti.items() if (k in WRITTEN) == w}, ensure_ascii=False, default=str) for w in (False, True)]
     if HIS_FILE.search(given) or re.search(r"\b(hisaab|day|library)\.db", written, re.I) or HIS_CODE.search(str(ti.get("command") or ti.get("cmd") or ti.get("script") or ti.get("code") or "")):
         return Verdict(NEVER, "his money, his diary and what he has saved stay on the laptop")
+    if HIS_CLAUDE.search(given) or RUN_CLAUDE.search(str(ti.get("command") or ti.get("cmd") or ti.get("script") or "")):
+        return Verdict(NEVER, "his Claude Code and its accounts are his to open")
 
     url = str(ti.get("url") or ti.get("href") or "")
     if url and PAY_URL.search(url):

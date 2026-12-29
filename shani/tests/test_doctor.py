@@ -228,6 +228,8 @@ def test_she_says_what_works_without_any_setup(tmp_path):
     import datetime
     import re
 
+    import coder
+
     import daylog
     import hindi
     import leads
@@ -248,8 +250,8 @@ def test_she_says_what_works_without_any_setup(tmp_path):
         assert not life.CAN.match(hindi.roman(other)), other
     now = datetime.datetime(2026, 12, 23, 18, 0)
     named = re.findall(r'"([^"]+)"', life.CAN_SAY)
-    assert len(named) == 15
+    assert len(named) == 16
     for said in named:
         r = hindi.roman(said)
-        assert (system.match(said, mine=True, apps={}) or pc.match(said) or remind.parse(said, now) or money.handle(said, None) or daylog.handle(said, None) or practice.wants(r)
+        assert (system.match(said, mine=True, apps={}) or pc.match(said) or coder.match(said) or remind.parse(said, now) or money.handle(said, None) or daylog.handle(said, None) or practice.wants(r)
                 or any(rx.match(r) for rx in (market.INDEX, world.WEATHER, world.NEWS, sites.ASK, leads.ASK, library.ASK, life.SETUP))), said

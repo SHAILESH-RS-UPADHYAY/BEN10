@@ -19,6 +19,7 @@ from guard import approvals, audit  # every tool call passes the guard hook; ans
 from redact import redact  # keys and tokens never reach the audit log
 import system  # "volume 40%", "Chrome kholo": done instantly, no tokens
 import pc  # "chrome band karo", "laptop ka haal", "laptop sula do": the rest of the laptop, also at once
+import coder  # "account 5 se claude code kholo radar me aur bolo: ...": his Claude Code, as the account he names
 import hindi, remind  # commands in Hindi script; "10 minute baad yaad dilana"
 import runtime  # writes the shared configs
 import devices  # one token per phone, revocable
@@ -355,11 +356,27 @@ def _pc(q: "Ask", request: Request) -> str | None:
     return None if reply is None else _did(q, request, act, reply)
 
 
+def _claude(q: "Ask", request: Request) -> str | None:
+    """His Claude Code as the account he names (coder.py). The prompt goes to that window alone: no log has it, and her own
+    Claude, which may be another account, never sees it."""
+    want = coder.match(q.text) if q.named else None
+    if not want:
+        return None
+    reply = coder.run(want, pathlib.Path(WORKDIR))
+    savings.record(DATA, "fast")
+    audit.log(DATA / "audit.db", "fast", tool="claude:open", level="yellow", decision="done" if "khol diya" in reply else "refused",
+              detail=f"account {want.n or '?'}, {want.project or '-'}, prompt {len(want.prompt.split())} words")
+    _log("full", request.client.host, "[claude code]", reply)
+    return reply
+
+
 def _fast(q: "Ask", request: Request) -> str | None:
     """Volume, apps, folders, settings, media, lock, "brief sunao": done at once without the model, only from laptop/Tailscale.
     Never None for q.locked, so nothing said to a locked laptop gets any further."""
     if not trusted(request):  # what is about his money or his day must not go on to Claude from there either
         private = life.private(q.text) or ("Shiori:" if _shiori_said(q.text) else "Library:" if library.wants(q.text) else None)
+        if not private and coder.match(q.text):  # a prompt for one of his accounts is not a sentence for her own Claude
+            return "Claude Code sirf laptop ya Tailscale se khulta hai. Is Wi-Fi se nahi."
         return f"{private} ye baat sirf laptop ya Tailscale se. Is Wi-Fi se nahi." if private else None
     q.locked = q.locked or here(request) and voice.locked()  # the HUD may still be listening behind the lock screen
     if not q.locked and (reply := _answered(q, request)) is not None:
@@ -412,7 +429,7 @@ def _fast(q: "Ask", request: Request) -> str | None:
     if q.locked and not (a and a.kind in HARMLESS):
         return "Laptop lock hai. Pehle kholo, phir bolo."
     if not a:
-        return _pc(q, request)
+        return _claude(q, request) or _pc(q, request)
     # open already: its window comes to the front, and no second one opens
     reply = a.kind == "open" and not NEW.search(hindi.roman(q.text)) and pc.show(a.arg) or system.run(a, WORKDIR)
     savings.record(DATA, "fast")

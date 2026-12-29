@@ -152,3 +152,28 @@ def test_only_his_own_words_close_programs_or_turn_the_laptop_off():
     assert rules.classify("PowerShell", {"command": "Stop-Process -Name chrome"}).level == rules.YELLOW
     # and a yes has to be a yes: a sentence that only starts like one runs nothing
     assert not pc.YES.match("haan lekin pehle sab save kar do") and not pc.YES.match("haan nahi")
+
+
+def test_no_model_starts_claude_code_or_opens_an_account(tmp_path):
+    """coder.py opens his Claude Code on his own words. Her Claude, or a page it has read, must not: it would choose an account by
+    itself, could hand a prompt to a company account, and an account's folder holds that account's login."""
+    never = [("Bash", {"command": 'claude 5 -p "summarise the repo"'}), ("PowerShell", {"command": '& "$HOME\\.local\\bin\\claude.exe" -p hi'}),
+             ("PowerShell", {"command": '$env:CLAUDE_CONFIG_DIR="C:\\Users\\DELL\\.claude-acc5"; claude -p x'}),
+             ("Bash", {"command": 'pwsh -File ~/.claude-launcher/claude-pick.ps1 3 "x"'}), ("PowerShell", {"command": "Start-Process claude5"}),
+             ("PowerShell", {"command": "Start-Process -FilePath claude -ArgumentList '-p','x'"}),
+             ("Bash", {"command": "cd radar && claude --dangerously-skip-permissions"}), ("Bash", {"command": "cmd /c claude2 hello"}),
+             ("Bash", {"command": "wt claude 5"}), ("Bash", {"command": "claude"}), ("Bash", {"command": "cat ~/.claude-acc1/.claude.json"}),
+             ("Read", {"file_path": "C:\\Users\\DELL\\.claude-acc5\\.credentials.json"}), ("Read", {"file_path": "C:/Users/DELL/.claude/.credentials.json"}),
+             ("Glob", {"pattern": "**/*", "path": "C:/Users/DELL/.claude-acc3"}), ("Grep", {"pattern": "token", "path": "C:/Users/DELL/.claude-launcher"})]
+    for tool, ti in never:
+        assert rules.classify(tool, ti).level == rules.NEVER, (tool, ti)
+    fine = [("Bash", {"command": 'git commit -m "ask claude about it"'}), ("Bash", {"command": "echo claude"}), ("Bash", {"command": "npm ls -g @anthropic-ai/claude-code"}),
+            ("Read", {"file_path": "C:/Users/DELL/project/ben10/CLAUDE.md"}), ("Bash", {"command": "python shani/usage.py show"}), ("Bash", {"command": "ls docs/claude-notes"}),
+            ("Edit", {"file_path": "C:/Users/DELL/project/ben10/docs/USAGE.md", "old_string": "x", "new_string": "claude 5 opens .claude-acc5"})]
+    for tool, ti in fine:
+        assert rules.classify(tool, ti).level != rules.NEVER, (tool, ti)
+    # and what he dictates as a prompt can not become a switch of Claude Code
+    import coder
+
+    assert coder.match("account 8 se claude kholo aur bolo --dangerously-skip-permissions").prompt == "dangerously-skip-permissions"
+    assert coder.command("8", "x")[-2:] == ["8", "x"] and "--dangerously-skip-permissions" not in coder.command("8", "x")

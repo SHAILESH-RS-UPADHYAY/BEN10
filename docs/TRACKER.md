@@ -1033,3 +1033,24 @@ Skills/MCP: ponytail, humanizer.
 Nahi jaancha: asli shutdown, sleep aur sign out; dark mode (poori screen ka rang palatta hai); temp aur recycle bin ki asli safai; uski apni awaaz.
 Kharcha: ₹0.
 Uska kaam: Shani ko ek baar dobara chalu karna ("restart ho jao").
+
+### Claude Code, jis account se bolo (30 Dec 2026)
+
+Shailesh: "claude code jis account se bolu open krne ko open krke prompt bhi de de".
+
+- "account 5 se claude code kholo radar me aur bolo: login page ka bug theek karo". Laptop pe ek nayi window khulti hai, us project ke folder me, aur prompt usme chala jaata hai. Project na bolo to projects wala folder, prompt na bolo to khaali session.
+- Shani uska apna launcher chalati hai (`~/.claude-launcher/claude-pick.ps1`), wahi jo `claude 5` likhne pe chalta hai. Company accounts (3 se 7) pe uske lagaye rok is raaste bhi lagte hain.
+- Account Shani nahi chunti. Number na ho to poochti hai.
+- Prompt sirf us window tak jaata hai. Shani ke apne Claude tak nahi (wo alag account ho sakta hai), aur kisi log me nahi: log me sirf account, folder aur shabdon ki ginti.
+- Prompt ka har hissa alag argument ban ke jaata hai, beech me koi shell nahi. Quotes, `&`, `%`, nayi line aur Hindi wale paanch prompt asli PowerShell se guzaar ke dekhe, sab waise ke waise pahunche. `--` se shuru hone wala prompt switch nahi ban sakta.
+- Guard me naya niyam: Shani ka Claude khud Claude Code nahi chala sakta, na kisi account ka folder ya `.credentials.json` khol sakta hai. Red-team me 15 tareeke likhe, sab band.
+- Lock laptop, plain Wi-Fi aur bina naam ki baat pe kuch nahi khulta, aur aisa vaakya Shani ke Claude ko bhi nahi jaata.
+
+Asli jaanch: account 2 pe chhupi window me ek chhota prompt, Haiku pe. 6 second me jawab aaya, phir wo session band kar diya. Account 2 ki history me ek "pong-7391" wala session dikhega.
+
+Test: 734 pass (30 naye). Ruff saaf.
+Skills/MCP: `claude --help` (laptop pe wahi version hai), ponytail, humanizer. Security ki jaanch khud diff padh ke.
+Nahi jaancha: dikhne wali window (chhupi me chalaya), company account pe asli session, phone se.
+Jo nahi hota: pehle se khule Claude Code session ko prompt bhejna. Har baar naya session khulta hai.
+Kharcha: ₹0. Account 2 pe ek chhota Haiku call.
+Uska kaam: Shani ko dobara chalu karna.

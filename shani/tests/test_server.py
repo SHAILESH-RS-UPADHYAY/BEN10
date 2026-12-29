@@ -429,3 +429,20 @@ def test_a_program_that_is_open_comes_to_the_front(server, monkeypatch):
     monkeypatch.setattr(server.pc, "show", lambda target: f"<{target}>")
     assert _ask(server, "chrome kholo") == "<chrome>" and _ask(server, "naya chrome kholo") == _ask(server, "ek aur notepad kholo") == "[open]"
     assert _ask(server, "youtube kholo") == "<https://www.youtube.com>"  # show() itself knows which targets are programs
+
+
+def test_claude_code_opens_as_the_account_he_names_and_his_prompt_goes_nowhere_else(server, monkeypatch):
+    opened = []
+    monkeypatch.setattr(server.coder, "run", lambda want, root: opened.append(want) or f"Account {want.n} se Claude Code khol diya.")
+    asked = sum(len(b.asked) for b in server.BRAINS.values())
+    assert _ask(server, "account 5 se claude code kholo radar me aur bolo: client ka raaz Tota999 theek karo") == "Account 5 se Claude Code khol diya."
+    assert (opened[0].n, opened[0].project, opened[0].prompt) == ("5", "radar", "client ka raaz Tota999 theek karo")
+    assert _ask(server, "अकाउंट दो से क्लॉड कोड खोलो") == "Account 2 se Claude Code khol diya." and opened[1].n == "2"
+    # plain Wi-Fi, a locked laptop and talk in the room open nothing, and none of these goes on to her own Claude
+    assert "Is Wi-Fi se nahi" in _ask(server, "account 5 se claude code kholo aur bolo: raaz Tota999", host="192.168.1.9")
+    assert _ask(server, "account 5 se claude code kholo", locked=True) == "Laptop lock hai. Pehle kholo, phir bolo."
+    assert _ask(server, "account 5 se claude code kholo aur bolo: raaz Tota999", named=False) == server.UNSURE
+    assert len(opened) == 2 and sum(len(b.asked) for b in server.BRAINS.values()) == asked
+    kept = server.LOG.read_text(encoding="utf-8") + json.dumps(server.audit.recent(server.DATA / "audit.db", 20), ensure_ascii=False)
+    assert "[claude code]" in kept and "account 5, radar, prompt 6 words" in kept and "Tota999" not in kept
+    assert _ask(server, "claude kholo") == "[open]"  # the site, as before
