@@ -510,6 +510,40 @@ def test_keeper_starts_it_again_and_stops_with_the_server(tmp_path):
     assert len(made) == 3 and k.fails <= 1
 
 
+def test_a_listener_that_keeps_ending_says_why_once(tmp_path):
+    """25 Dec 2026: a package of hers was gone, she ended at every start, and all he saw was "chalu ho rahi hai"."""
+    made, told = [], []
+
+    class Child:
+        def __init__(self, cmd, **k):
+            self.code, self.stdin = None, self
+            made.append(self)
+
+        def poll(self):
+            return self.code
+
+    def ends():
+        k.log.write_text("model load ho raha hai\nPackage nahi hai: sklearn.metrics._x. Setup: docs/VOICE.md > Laptop pe lagana\n", encoding="utf-8")
+        made[-1].code = 1
+    py = tmp_path / "python.exe"
+    py.touch()
+    k = voice.Keeper(tmp_path, "t", python=py, popen=Child, tell=told.append)
+    k.check()
+    ends()
+    k.check()
+    assert not told and k.state() == "chalu ho rahi hai"  # once may be a slow start
+    ends()
+    k.check()
+    assert told == ["Hey Shani abhi chal nahi pa rahi (Package nahi hai: sklearn). Theek karne ka kadam: python shani/doctor.py"]
+    ends()
+    assert k.state() == "chal nahi pa rahi (Package nahi hai: sklearn)"
+    k.check()
+    assert len(told) == 1 and len(made) == 4  # she keeps trying, and says it only once
+    k.log.write_text("Traceback (most recent call last):\nRuntimeError: no mic\n", encoding="utf-8")
+    made[-1].code = 1
+    assert k.state() == "chal nahi pa rahi (wajah voice.log me)"
+
+
 def test_the_20_lines_can_be_heard():
     lines = voice.check_lines()
     assert len(lines) == 20

@@ -206,7 +206,7 @@ if os.environ.get("SHANI_CHORES", "1") == "1":
     atexit.register(CHORES.stop)
 
 
-EARS = voice.Keeper(DATA, TOKEN)  # "Hey Shani" on the laptop, for as long as this server runs
+EARS = voice.Keeper(DATA, TOKEN, tell=chores.show)  # "Hey Shani" on the laptop, for as long as this server runs
 if os.environ.get("SHANI_LISTEN", "1") == "1":
     EARS.start()
 HUD = {"mic": 0.0, "talk": 0.0}  # when an open HUD last said that it listens itself; until when it talked

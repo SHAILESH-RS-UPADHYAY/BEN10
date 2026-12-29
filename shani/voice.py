@@ -788,17 +788,26 @@ def listen(tell: Callable[[str], None] = print, child: bool = False) -> None:
 # ── the server's side ──
 
 STATES = ("model load ho raha hai", "sun rahi hai", "mic nahi mil raha", "mic se bilkul awaaz nahi aa rahi (mute hai, ya Windows ne roka hai)")
+REPAIR = r"uv pip install --python .venv\Scripts\python.exe --reinstall -r shani\requirements-voice.txt"  # puts her packages back as they were
 
 
 def last_state(said: list[str]) -> str:
     return next((x for x in reversed(said) if x in STATES), "")
 
 
-class Keeper:
-    """Runs the listener beside the server: hidden, started again when it stops, gone when the server goes (its stdin closes)."""
+def why_ended(said: list[str]) -> str:
+    """Why a listener that is gone could not listen, in its own last words: "Package nahi hai: sklearn". "" when it doesn't say."""
+    last = next((x.strip() for x in reversed(said) if x.strip()), "")
+    return last.split(".")[0] if last.startswith("Package nahi hai") else ""
 
-    def __init__(self, data: pathlib.Path, token: str = "", python: pathlib.Path = PYTHON, popen=subprocess.Popen):
-        self.off, self.log, self.token, self.python, self.popen = data / "voice.off", data / "voice.log", token, python, popen
+
+class Keeper:
+    """Runs the listener beside the server: hidden, started again when it stops, gone when the server goes (its stdin closes).
+    tell(line): a listener that ends again and again is no "Hey Shani" at all, and he would wait for an answer that never comes."""
+
+    def __init__(self, data: pathlib.Path, token: str = "", python: pathlib.Path = PYTHON, popen=subprocess.Popen,
+                 tell: Callable[[str], None] = lambda line: None):
+        self.off, self.log, self.token, self.python, self.popen, self.tell = data / "voice.off", data / "voice.log", token, python, popen, tell
         self.p, self.since, self.fails, self.wait = None, 0.0, 0, threading.Event()
 
     def on(self) -> bool:
@@ -823,9 +832,15 @@ class Keeper:
         if not self.python.exists():
             return "setup baaki hai"
         if not self.p or self.p.poll() is not None:
-            return "chalu ho rahi hai"
-        said = self.log.read_text(encoding="utf-8", errors="replace").splitlines() if self.log.exists() else []
-        return last_state(said) or "chalu ho rahi hai"
+            return self.broken() or "chalu ho rahi hai"
+        return last_state(self._said()) or "chalu ho rahi hai"
+
+    def _said(self) -> list[str]:
+        return self.log.read_text(encoding="utf-8", errors="replace").splitlines() if self.log.exists() else []
+
+    def broken(self) -> str:
+        """What is wrong when it has ended twice in a row, "" as long as that may still be a slow start."""
+        return f"chal nahi pa rahi ({why_ended(self._said()) or 'wajah voice.log me'})" if self.fails >= 2 else ""
 
     def check(self) -> None:
         """Start it if it should run and doesn't."""
@@ -833,6 +848,8 @@ class Keeper:
             return
         if self.p:  # it stopped: try again soon if it had been fine for a while, else less and less often
             self.fails = 0 if time.monotonic() - self.since > 600 else self.fails + 1
+            if self.fails == 2:  # once: on the screen, without a sound
+                self.tell(f"Hey Shani abhi {self.broken()}. Theek karne ka kadam: python shani/doctor.py")
         self.since = time.monotonic()
         with self.log.open("w", encoding="utf-8") as log:
             self.p = self.popen([str(self.python), "-X", "utf8", "-u", str(HERE / "voice.py"), "--child"], stdin=subprocess.PIPE, stdout=log,

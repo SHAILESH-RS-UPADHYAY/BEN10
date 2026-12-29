@@ -167,8 +167,8 @@ def check_voice(data: pathlib.Path, python: pathlib.Path = voice.PYTHON, big: pa
     model = "bada Hinglish model" if big.is_dir() else "chhota model (bada: docs/VOICE.md)"
     log = data / "voice.log"
     said = log.read_text(encoding="utf-8", errors="replace").splitlines() if log.exists() else []
-    if said and said[-1].startswith("Package nahi hai"):
-        return row("Hey Shani", "missing", said[-1].split(".")[0], "docs/VOICE.md > Laptop pe lagana")
+    if why := voice.why_ended(said):  # a package of hers is gone or broken: the same ones go in again
+        return row("Hey Shani", "missing", why, voice.REPAIR)
     return row("Hey Shani", "ok", f"{model}; {voice.last_state(said) or 'server chalu hote hi sunna shuru karegi'}")
 
 
@@ -244,6 +244,8 @@ def checks(data: pathlib.Path = config.DATA) -> list[dict]:
 def steps(data: pathlib.Path, stored=stored, radar=check_radar) -> list[str]:
     """What only he can do, the most useful first, each with the one thing to say, type or run."""
     todo = []
+    if (ears := check_voice(data))["detail"].startswith("Package nahi hai"):  # before all else: she hears nothing he says
+        todo.append(f"Hey Shani abhi sun nahi pa rahi ({ears['detail']}). BEN10 ke folder me ek baar chalao: {ears['fix']}")
     if not library.things(data, source="instagram", limit=1) and not library.asked(data):  # first, because Instagram takes its time
         todo.append("Instagram se apni saved reels ki file maangna, wo aane me kuch ghante le sakti hai. Bolo: Instagram ki file kaise mangau.")
     if check_shiori(data)["status"] == "missing":

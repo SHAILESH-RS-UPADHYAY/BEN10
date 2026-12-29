@@ -127,7 +127,8 @@ def test_voice(tmp_path):
     r = doctor.check_voice(tmp_path, py, tmp_path / "no model")
     assert r["status"] == "ok" and r["detail"].startswith("chhota model") and r["detail"].endswith("sun rahi hai")
     (tmp_path / "voice.log").write_text("Package nahi hai: av. Setup: docs/VOICE.md\n", encoding="utf-8")
-    assert doctor.check_voice(tmp_path, py, tmp_path)["status"] == "missing"
+    r = doctor.check_voice(tmp_path, py, tmp_path)
+    assert r["status"] == "missing" and r["detail"] == "Package nahi hai: av" and r["fix"].startswith("uv pip install") and "--reinstall" in r["fix"]
     (tmp_path / "voice.off").touch()
     assert "band rakha" in doctor.check_voice(tmp_path, py, tmp_path)["detail"]
 
@@ -213,6 +214,8 @@ def test_she_names_the_one_next_step_that_only_he_can_do(tmp_path, monkeypatch):
     assert say() == "Bas ek cheez baaki hai: Telegram jodna, phone pe khabar ke liye. Bolo: Telegram jodo."
     have.add("TELEGRAM_BOT_TOKEN")
     assert say() == "Tumhare karne wala sab ho chuka hai. Poori jaanch ke liye: python shani/doctor.py"
+    monkeypatch.setattr(doctor, "check_voice", lambda data: doctor.row("Hey Shani", "missing", "Package nahi hai: sklearn", "uv pip install x"))
+    assert say() == "Bas ek cheez baaki hai: Hey Shani abhi sun nahi pa rahi (Package nahi hai: sklearn). BEN10 ke folder me ek baar chalao: uv pip install x"
     monkeypatch.setattr(doctor, "guide", lambda data: "agla kadam")
     for said in ("setup me kya baaki hai", "सेटअप में क्या बाकी है", "kya baaki hai", "अगला कदम बताओ", "agla step", "आगे क्या करना है", "setup ka haal batao"):
         assert life.handle(said, tmp_path) == "agla kadam", said

@@ -995,3 +995,20 @@ Skills/MCP: WebSearch, ek page padhne ke liye web-fetch.
 Kharcha: ₹0.
 Uska kaam: kuch nahi.
 Commit (dashboard English me): 46003a0, GitHub pe Verified.
+
+### "Hey Shani" chaar din se sun nahi rahi thi (29 Dec 2026)
+
+Shailesh ne likha ki Shani sahi se kaam nahi karti aur jawab bhi nahi deti. Server chal raha tha, par "Hey Shani" sunne wala hissa 25 Dec se har baar chalu hote hi band ho raha tha.
+
+- 25 Dec raat 8:34 pe BEN10 ke folder me har wo folder delete ho gaya jiske naam me "dist" tha. Kisne kiya, ye pata nahi chala. Listener ke `.venv` me se scikit-learn ka ek folder aur saare packages ki jaankari wale folder isi me gaye. openWakeWord scikit-learn ke bina load nahi hota.
+- Wahi packages 23 Dec wale version pe dobara daale. `voice.log` me ab "sun rahi hai" aata hai.
+- Server is haal me "chalu ho rahi hai" dikhata rehta tha. Ab listener lagataar do baar gire to screen pe ek line aati hai, aur "agla step" ya `python shani/doctor.py` theek karne ka command deta hai.
+- Claude account 1 aur 2 se ek ek chhota sawaal poocha, dono ka jawab 2 second ke andar aaya.
+
+Isi din do repos (OpenUltron aur Ultron) padhe aur unke features aur look ka plan likha: `docs/ULTRON_PLAN.md`.
+
+Test: 598 pass, ruff saaf.
+Skills/MCP: systematic-debugging, find-skills, Context7, humanizer.
+Nahi jaancha: uski apni awaaz se "Hey Shani".
+Kharcha: ₹0. Claude ke do chhote call, account 1 aur 2 pe.
+Laptop pe: `ollama list` chalane se Ollama chalu ho gaya, use chalta chhoda hai.
