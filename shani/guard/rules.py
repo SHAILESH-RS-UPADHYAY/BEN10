@@ -40,9 +40,12 @@ NEVER_CMD = _rx(
 )
 # money.py, daylog.py and library.py: for his own voice and hands only, never for a model. Their files and the reminders by name, by a wildcard or with the whole folder,
 # and the code that opens them. A shell can spell a name in many ways: this stops the plain ones (README > Security says so).
-HIS_FILE = re.compile(r"\b(hisaab|chores)(\.db|\*|\?\w)|\b(day|library)\.db\b|\bdata[\\/]+day[.*?]|\bshani[\\/]+data[\\/]+lib\w*[.*?]|\bshani[\\/]+data\b(?![\\/]+[\w.-])|[*?]\.db\b", re.I)
+HIS_FILE = re.compile(r"\b(hisaab|chores)(\.db|\*|\?\w)|\b(day|library)\.db\b|\bdata[\\/]+day[.*?]|\bshani[\\/]+data[\\/]+lib\w*[.*?]|\bshani[\\/]+data\b(?![\\/]+[\w.-])|[*?]\.db\b"
+                      # what runs later as his own words, who may come in, and what others wrote to him (routines.py, devices.py, alerts.py)
+                      r"|\b(routines|devices)\.json\b|\bshani[\\/]+data[\\/]+(pilot|account|pair)\b|\bwpndatabase\b|\bwindows[\\/]+notifications\b", re.I)
 HIS_CODE = re.compile(r"\b(import|from)\b[^\n;|&]*\b(money|life|daylog)\b|-m\s+(shani\.)?(money|life|daylog|library)\b"
-                      r"|\bimport\s+(?:[\w.]+\s*,\s*)*library\b|\bfrom\s+library\s+import\b", re.I)  # "library" is also a plain word: only as the module
+                      r"|\bimport\s+(?:[\w.]+\s*,\s*)*(?:library|alerts|routines)\b|\bfrom\s+(?:library|alerts|routines)\s+import\b"
+                      r"|-m\s+(shani\.)?(alerts|routines)\b", re.I)  # "library" and "alerts" are also plain words: only as the module
 # His Claude Code and its accounts. Only he starts it: coder.py runs his own launcher, on his own words. A model that could would pick an
 # account by itself, and an account's folder holds that account's login. The plain ways to write it; a shell knows more (README > Security).
 HIS_CLAUDE = re.compile(r"claude-pick|\.claude-launcher|\.claude-acc\d|\bclaude_config_dir\b|\.credentials\.json|\bclaude[1-9]\b", re.I)
@@ -133,7 +136,7 @@ def _classify(tool: str, ti: dict, workdir: str) -> Verdict:
         return Verdict(NEVER, "payments and trade orders are never allowed")
     given, written = [json.dumps({k: v for k, v in ti.items() if (k in WRITTEN) == w}, ensure_ascii=False, default=str) for w in (False, True)]
     if HIS_FILE.search(given) or re.search(r"\b(hisaab|day|library)\.db", written, re.I) or HIS_CODE.search(str(ti.get("command") or ti.get("cmd") or ti.get("script") or ti.get("code") or "")):
-        return Verdict(NEVER, "his money, his diary and what he has saved stay on the laptop")
+        return Verdict(NEVER, "his money, his diary, his alerts and what he has saved stay on the laptop, and her own state is not a model's to touch")
     if HIS_CLAUDE.search(given) or RUN_CLAUDE.search(str(ti.get("command") or ti.get("cmd") or ti.get("script") or "")):
         return Verdict(NEVER, "his Claude Code and its accounts are his to open")
 

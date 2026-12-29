@@ -194,3 +194,24 @@ def test_what_stands_on_his_screen_is_outside_text(tmp_path):
     plain = {"session_id": "code", "hook_event_name": "PostToolUse", "tool_name": "Read", "tool_input": {"file_path": "C:/Users/DELL/project/ben10/README.md"}, "tool_response": "x"}
     assert run_hook(tmp_path, plain).returncode == 0 and not state.load(tmp_path, "code")["tainted"]  # his own files are not outside text
     assert rules.classify("Bash", {"command": "pip install requests"}, tainted=True).level == rules.RED
+
+
+def test_no_model_touches_what_runs_later_as_his_words_or_what_others_wrote_to_him():
+    """routines.json holds steps that run as if he had said them, devices.json says which phone may come in, and Windows' notification
+    file holds other people's words to him. A model that could write the first two would give itself his voice or a way in; one that
+    could read the third would get private text, and whatever a stranger wrote into a notification."""
+    never = [("Write", {"file_path": "C:/Users/DELL/project/ben10/shani/data/routines.json", "content": "{}"}),
+             ("Edit", {"file_path": r"C:\Users\DELL\project\ben10\shani\data\routines.json", "old_string": "a", "new_string": "b"}),
+             ("Bash", {"command": "echo '{\"coding\": [\"evil.example kholo\"]}' > shani/data/routines.json"}),
+             ("PowerShell", {"command": "Set-Content shani\\data\\devices.json '{}'"}), ("Read", {"file_path": "C:/Users/DELL/project/ben10/shani/data/devices.json"}),
+             ("Bash", {"command": "sqlite3 \"$LOCALAPPDATA/Microsoft/Windows/Notifications/wpndatabase.db\" 'select Payload from Notification'"}),
+             ("Read", {"file_path": r"C:\Users\DELL\AppData\Local\Microsoft\Windows\Notifications\wpndatabase.db"}),
+             ("Glob", {"pattern": "*", "path": "C:/Users/DELL/AppData/Local/Microsoft/Windows/Notifications"}),
+             ("Bash", {"command": "python -c \"import alerts; print(alerts.handle('alerts batao'))\""}), ("Bash", {"command": "python -m shani.alerts"}),
+             ("Bash", {"command": "python -c \"from routines import _keep\""}), ("Write", {"file_path": "C:/Users/DELL/project/ben10/shani/data/pilot", "content": "9"})]
+    for tool, ti in never:
+        assert rules.classify(tool, ti).level == rules.NEVER, (tool, ti)
+    fine = [("Bash", {"command": "python shani/devices.py list"}), ("Read", {"file_path": "C:/Users/DELL/project/ben10/shani/routines.py"}),
+            ("Bash", {"command": "python -c \"import links; print(links.alert_list())\""}), ("Grep", {"pattern": "alerts", "path": "C:/Users/DELL/project/ben10/shani"})]
+    for tool, ti in fine:
+        assert rules.classify(tool, ti).level != rules.NEVER, (tool, ti)

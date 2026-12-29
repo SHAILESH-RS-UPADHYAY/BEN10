@@ -5,8 +5,9 @@
     "routines batao", "coding routine hatao"
 
 A step is one of the commands she does at once and by herself (system.py, pc.py), in his own words. What asks a question first
-(a force close, a cleanup, shutting down) can't be a step, and neither can typing. server.py runs the steps, only for his own words
-from the laptop or Tailscale. No model can make or change a routine: there is no tool for it.
+(a force close, a cleanup, shutting down) can't be a step, and neither can typing, pasting or Enter. server.py checks every step
+again when it runs them, only for his own words from the laptop or Tailscale. No model can make or change a routine: there is no
+tool for it, and the guard lets no tool name routines.json (rules.HIS_FILE), because what stands in it runs later as if he said it.
 """
 import json
 import pathlib
@@ -51,8 +52,9 @@ def handle(text: str, data: pathlib.Path, step_ok) -> str | Run | None:
     if rest.strip() and (m := MAKE.match(hindi.roman(head))):
         name, steps = m["name"], [s.strip(" .") for s in STEPS.split(rest.strip()) if s.strip(" .")]
         bad = [s for s in steps if not step_ok(s)]
-        if bad:
-            return f"Ye step routine me nahi ja sakta: {bad[0]}. Routine me sirf wo kaam jaate hain jo main turant aur bina pooche karti hoon."
+        if bad:  # what he wanted typed or copied is not said back: it may be a password
+            shown = "likhne ya copy karne wala step" if re.match(r"(?:ye |yeh )?(?:type|copy)\b", hindi.roman(bad[0])) else bad[0][:60]
+            return f"Ye step routine me nahi ja sakta: {shown}. Routine me sirf wo kaam jaate hain jo main turant aur bina pooche karti hoon."
         if not steps or len(steps) > LONGEST:
             return f"Ek routine me 1 se {LONGEST} kaam ho sakte hain."
         if step_ok(f"{name} mode") or name not in routines and len(routines) >= MOST:

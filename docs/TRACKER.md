@@ -1125,3 +1125,9 @@ Skills/MCP: ponytail, humanizer. Security ki jaanch khud diff padh ke aur red-te
 Nahi jaancha: uski asli screen Claude se (niji ho sakti hai, isliye banayi hui tasveer li), phone se, aur asli WhatsApp ya mail ka notification.
 Kharcha: ₹0. Account 2 pe ek chhota call.
 Uska kaam: Shani restart ho chuki hai. Bolo ya likho "koi alert aaya", "meri screen pe kya hai".
+
+Usi raat, Phase 5 ke commit pe security jaanch ne teen cheezein pakdi, teeno band ki:
+- `routines.json` ko Shani ka apna Claude likh sakta tha, aur phir "coding mode" bolne pe uske chune kaam Shailesh ke shabd ban ke chalte. Ab guard kisi tool ko `routines.json`, `devices.json` (kaun sa phone andar aa sakta hai) ya `shani/data/pilot` ka naam nahi lene deta. Routine me paste aur Enter bhi nahi jaate.
+- Windows ki notification file (`wpndatabase.db`) aur `alerts` module guard me nahi the. Ab hain, jaise paisa aur diary.
+- Routine ka poora vaakya log me jaata tha, aur mana karte waqt type wala text wapas bol diya jaata tha. Ab log me sirf "[routine]" aur naam, aur type wala text dohraya nahi jaata.
+Red-team me 12 naye tareeke likhe, sab band. Test 754 pass.

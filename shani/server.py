@@ -409,8 +409,8 @@ def _step(said: str) -> bool:
     """Can this be a step of a routine: something she does at once, by herself and without a question, and no typing?"""
     if system.match(said, mine=True, apps=APPS):
         return True
-    act = pc.match(said)
-    return bool(act) and not act.private and act.kind not in ("kill", "power", "clean", "bin")
+    act = pc.match(said)  # no typing, and no paste or Enter either: what the clipboard holds is not always his
+    return bool(act) and not act.private and act.kind not in ("kill", "power", "clean", "bin") and act.arg not in ("ctrl+v", "enter")
 
 
 def _routine(run: routines.Run) -> str:
@@ -470,8 +470,9 @@ def _fast(q: "Ask", request: Request) -> str | None:
     if not q.locked and q.named and (did := routines.handle(q.text, DATA, _step)) is not None:
         reply = did if isinstance(did, str) else _routine(did)
         savings.record(DATA, "fast")
-        audit.log(DATA / "audit.db", "fast", tool="routine", level="green", decision="done", detail=q.text[:200])
-        _log("full", request.client.host, q.text, reply)
+        what = "ran " + did.name if not isinstance(did, str) else "refused" if "nahi" in did.split(".")[0] else "kept"  # never his sentence: a step may hold what is his alone
+        audit.log(DATA / "audit.db", "fast", tool="routine", level="green", decision=what.split()[0], detail=what)
+        _log("full", request.client.host, "[routine]", reply)
         return reply
     if not q.locked and SCREEN.match(hindi.roman(q.text)):
         start.window(_code())
