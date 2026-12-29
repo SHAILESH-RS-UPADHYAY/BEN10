@@ -115,7 +115,7 @@ python shani/start.py --setup
 The second line makes a token, puts a "Shani" icon on the desktop and in the Start menu, and opens her window, already signed
 in. From then on she starts at every login, and again when she has crashed. `python shani/start.py --remove` undoes it.
 
-Click the icon or say "Hey Shani". Ctrl+Alt+S makes her listen without her name. A small sign at the bottom of the screen shows
+Click the icon or say "Hey Shani". Ctrl+Alt+S makes her listen without her name. While she talks, "stop", "ruko", "chup" or "bas" makes her quiet within half a second, and so do Ctrl+Alt+X and the Stop button beside the sign. A small sign at the bottom of the screen shows
 what she heard and what she answers, also when the laptop is muted, and then it says that the speaker is off. It never takes the
 keyboard, and screen sharing leaves it out. She says nothing out loud until you call her, except the reminders and alarms you have set.
 If her name is not in the words she wrote down, she does only what she can do herself (apps, volume, reminders) and asks Claude

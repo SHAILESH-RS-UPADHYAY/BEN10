@@ -14,7 +14,7 @@ from redact import redact
 BG, TEXT, MUTED = "#02070c", "#c8fbff", "#5c8fa3"  # the colours of her page (web/hud.html)
 DOT = {"listening": "#5ff6ff", "thinking": "#ffb547", "speaking": "#5dffa8"}
 LINE = {"listening": "Sun rahi hoon...", "thinking": "Soch rahi hoon..."}
-KEY = "Ctrl+Alt+S"
+KEY, STOP_KEY = "Ctrl+Alt+S", "Ctrl+Alt+X"
 
 
 def short(text: str, most: int) -> str:
@@ -28,14 +28,15 @@ def plain(dot: str, heard: str, line: str) -> tuple[str, str, str]:
 
 
 class Bubble:
-    def __init__(self, run=None):
+    def __init__(self, run=None, stop=None):
+        self.stop = stop  # what the Stop button beside the sign does while she talks; None: no button
         self.q: queue.Queue = queue.Queue()
         self.until, self.state = 0.0, ""  # when it goes away by itself; what it shows
         threading.Thread(target=run or self._run, daemon=True).start()
 
-    def show(self, state: str, heard: str = "", line: str = "", for_s: float = 3) -> None:
+    def show(self, state: str, heard: str = "", line: str = "", for_s: float = 3, most: int = 230) -> None:
         self.state, self.until = state, time.monotonic() + for_s
-        self.q.put((DOT[state], short(heard, 70), short(line or LINE.get(state, ""), 230)))
+        self.q.put((DOT[state], short(heard, 70), short(line or LINE.get(state, ""), most)))
 
     def stay(self, for_s: float = 1.5) -> None:
         """It is still wanted: he is talking."""
@@ -73,10 +74,22 @@ class Bubble:
         user.SetWindowLongW(hwnd, -20, user.GetWindowLongW(hwnd, -20) | 0x08000000 | 0x80000 | 0x80 | 0x20)  # no focus, see-through for clicks, not in the taskbar
         alone = user.SetWindowDisplayAffinity(hwnd, 0x11)  # only on his own screen: it may say something private while he shares it in a call
         ctypes.windll.dwmapi.DwmSetWindowAttribute(hwnd, 33, ctypes.byref(ctypes.c_int(2)), 4)  # Windows 11 rounds the corners
-        alpha, beat = 0.0, 0
+        # the Stop button: a window of its own beside the sign, because the sign lets every click through. It takes a click, never the keyboard
+        button = tkinter.Toplevel(root)
+        button.overrideredirect(True)
+        button.attributes("-topmost", True, "-alpha", 0.0)
+        button.geometry("+0+-2000")
+        press = tkinter.Label(button, text=f"\u25a0  Stop   {STOP_KEY}", bg="#2a0a10", fg="#ff8a96", font=("Segoe UI", 11, "bold"), padx=int(16 * px), pady=int(11 * px), cursor="hand2")
+        press.pack()
+        press.bind("<Button-1>", lambda e: self.stop and threading.Thread(target=self.stop, daemon=True).start())
+        button.update_idletasks()
+        hwnd2 = user.GetParent(button.winfo_id())
+        user.SetWindowLongW(hwnd2, -20, user.GetWindowLongW(hwnd2, -20) | 0x08000000 | 0x80000 | 0x80)
+        ctypes.windll.dwmapi.DwmSetWindowAttribute(hwnd2, 33, ctypes.byref(ctypes.c_int(2)), 4)
+        alpha, beat, place, shown = 0.0, 0, (0, -2000), (0, -2000)  # where the button belongs, and where it is
 
         def tick() -> None:
-            nonlocal alpha, beat
+            nonlocal alpha, beat, place, shown
             new = None
             while not self.q.empty():
                 new = self.q.get()
@@ -88,11 +101,19 @@ class Bubble:
                 line.configure(text=new[2])
                 root.update_idletasks()
                 w, h = root.winfo_reqwidth(), root.winfo_reqheight()
-                root.geometry(f"+{(root.winfo_screenwidth() - w) // 2}+{int(root.winfo_screenheight() - h - 84 * px)}")  # above the taskbar
+                x, y = (root.winfo_screenwidth() - w) // 2, int(root.winfo_screenheight() - h - 84 * px)
+                root.geometry(f"+{x}+{y}")  # above the taskbar
+                place = (int(x + w + 10 * px), int(y + (h - button.winfo_reqheight()) / 2))
             want = .97 if time.monotonic() < self.until else 0.0
             if alpha != want:
                 alpha = min(want, alpha + .2) if want > alpha else max(want, alpha - .12)
                 root.attributes("-alpha", alpha)
+            on = bool(self.stop) and self.state == "speaking" and alpha > .5  # only while she talks is there something to stop
+            spot = place if on else (0, -2000)
+            if spot != shown:  # it follows the sign, which grows with every line
+                shown = spot
+                button.geometry(f"+{spot[0]}+{spot[1]}")
+                button.attributes("-alpha", .97 if on else 0.0)
             beat += 1
             grow = (0, .6, 1.2, .6)[beat // 5 % 4] * px if self.state == "listening" else 0
             dot.coords(light, 2 * px - grow, 2 * px - grow, 12 * px + grow, 12 * px + grow)
@@ -101,18 +122,21 @@ class Bubble:
         root.mainloop()
 
 
-def on_key(job) -> None:
-    """Ctrl+Alt+S: she listens at once, without her name. For a loud room, or when he doesn't want to call out."""
+def on_keys(jobs: dict) -> None:
+    """Ctrl+Alt+S: she listens at once, without her name (a loud room, or he doesn't want to call out). Ctrl+Alt+X: she is quiet
+    at once. jobs: {"S": what that key does, "X": ...}."""
     from ctypes import wintypes
 
-    user = ctypes.windll.user32
-    if not user.RegisterHotKey(None, 1, 0x4003, ord("S")):  # Ctrl, Alt, and once however long it is held
-        print(f"key: {KEY} belongs to another program", flush=True)
-        return
+    user, mine = ctypes.windll.user32, {}
+    for n, (key, job) in enumerate(jobs.items(), 1):
+        if user.RegisterHotKey(None, n, 0x4003, ord(key)):  # Ctrl, Alt, and once however long it is held
+            mine[n] = job
+        else:
+            print(f"key: Ctrl+Alt+{key} belongs to another program", flush=True)
     msg = wintypes.MSG()
-    while user.GetMessageW(ctypes.byref(msg), None, 0, 0) > 0:
-        if msg.message == 0x0312:
-            job()
+    while mine and user.GetMessageW(ctypes.byref(msg), None, 0, 0) > 0:
+        if msg.message == 0x0312 and msg.wParam in mine:
+            mine[msg.wParam]()
 
 
 if __name__ == "__main__":

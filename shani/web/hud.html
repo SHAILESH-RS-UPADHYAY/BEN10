@@ -430,6 +430,8 @@ function hush(){ if (talking) talks(0); expects = false; talk = []; talking = fa
 // The reply streams from /ask/stream: the log fills in as it comes and each finished sentence is spoken at once.
 // If streaming isn't there (an older server), the old one-shot /ask is used.
 const sentenceEnd = t => { let k = -1; for (const m of t.matchAll(/[.!?।]+["')\]]?\s+/g)) k = m.index + m[0].length; return k };
+// Two sentences are for his ears, the rest only for the screen. All of it when he asked to hear something ("brief sunao"), and a question of a practice.
+const READ = /(?<![\p{L}\p{M}])(sunao|suna do|padho|padh ke|padh do|read|सुनाओ|सुना दो|पढ़ो)(?![\p{L}\p{M}])/iu;
 async function ask(text, how = {}){   // how: { answer, secs }, when it was spoken
   if (long) answerEnd();
   log("you", text); setState("thinking"); hush();
@@ -439,7 +441,14 @@ async function ask(text, how = {}){   // how: { answer, secs }, when it was spok
     if (r.status === 409){ log("sys", "A task is already running. Wait or press STOP."); return setState(rest()); }
     if (!r.ok || !r.body) throw Error("nostream");
     const reader = r.body.getReader(), dec = new TextDecoder();
-    let buf = "", all = "", spoken = 0, final = null, mode, listen;
+    let buf = "", all = "", spoken = 0, final = null, mode, listen, used = 0, held = "";
+    const whole = READ.test(text) || how.secs != null;
+    const few = t => {   // what of it may still be said
+      if (whole) return t;
+      const parts = t.match(/[^.!?।]+[.!?।]*["')\]]?\s*/g) || [], now = parts.slice(0, Math.max(0, 2 - used));
+      used += now.length; held += parts.slice(now.length).join("");
+      return now.join("");
+    };
     for (;;){
       const { value, done } = await reader.read();
       if (done) break;
@@ -452,14 +461,15 @@ async function ask(text, how = {}){   // how: { answer, secs }, when it was spok
         if (ev.type === "delta"){
           all += ev.text; $("#live").textContent = all;
           const cut = sentenceEnd(all);
-          if (cut > spoken){ say(all.slice(spoken, cut)); spoken = cut }
+          if (cut > spoken){ say(few(all.slice(spoken, cut))); spoken = cut }
         } else if (ev.type === "done"){ final = ev.text; listen = ev.listen }
       }
     }
     const reply = final ?? all;
     showMode(mode); log("shani", reply, true);
-    if (reply.startsWith(all) && spoken > 0) say(reply.slice(spoken));   // the rest of what streamed
-    else speak(reply);                                                 // nothing streamed, or the final text differs
+    if (reply.startsWith(all) && spoken > 0) say(few(reply.slice(spoken)));   // the rest of what streamed
+    else { used = 0; held = ""; speak(few(reply)) }                           // nothing streamed, or the final text differs
+    if (listen && held) say(held);
     expects = !!listen;
     if (!talking){ setState(rest()); answerNow() }
   }catch(e){
@@ -555,6 +565,9 @@ $("#cmd").onsubmit = e => {
   heard(v, true);
 };
 $("#stop").onclick = stop;
+addEventListener("keydown", e => {   // Esc stops her as the button does, unless a panel is open that Esc belongs to
+  if (e.key === "Escape" && (talking || state === "thinking") && $("#setup").hidden && $("#screenBox").hidden && !$("#ask").open) stop();
+});
 
 // ── telemetry ──
 const cpuHist = [];

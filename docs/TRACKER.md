@@ -1054,3 +1054,30 @@ Nahi jaancha: dikhne wali window (chhupi me chalaya), company account pe asli se
 Jo nahi hota: pehle se khule Claude Code session ko prompt bhejna. Har baar naya session khulta hai.
 Kharcha: ₹0. Account 2 pe ek chhota Haiku call.
 Uska kaam: Shani ko dobara chalu karna.
+
+### Awaaz ke do bug: jaagne ke baad chup, aur stop pe na rukna (30 Dec 2026)
+
+Shailesh: "Hey Shani often does not hear me, and when it does it only shows Sun rahi hoon", aur "Shani stop does not stop her".
+
+Pehle naapa, phir badla:
+- Wake word ka model uski awaaz pe kamzor hai. 18 pukaar me score 0.05 se 0.37 raha (do baar 0.43 aur 0.67). Jaagne ki hadd 0.5 thi, aur shabd 0.175 se padhe jaate the. Banayi hui saaf awaaz pe bhi 0.4 se 0.78 hi aata hai. Score awaaz ki tezi se nahi badalta.
+- "Shani stop" aur "stop" pe score 0.00 hai. Stop ke liye pehle jaagna zaroori tha, isliye wo rukti nahi thi. "Stop stop bas karo" jaisa vaakya naya sawaal ban jaata tha: do jawab 46 aur 51 second bole gaye.
+- Is laptop ka mic speaker ki awaaz khud kaat deta hai. Uski 9 second ki line 100% volume pe bajayi, mic me aayi hi nahi. To uske bolte waqt mic me sirf Shailesh ki awaaz hoti hai.
+- Chhota speech model ek shabd 0.08 second me padhta hai, bada 0.6 me.
+
+Kiya:
+- 0.05 se upar ke har score pe shabd padhe jaate hain. "Hey Shani ..." ho, ya baat hi "Shani ..." se shuru ho, to wo jaagti hai. Chalti baat ke beech "sunny" ab bhi sirf ek shabd hai.
+- Jaagne ke baad wo hamesha bolti hai: jawab, ya paanch second baad "Haan, bolo." aur ek baar aur sunna, ya "Samajh nahi aaya, phir se bolo."
+- Uske bolte waqt "stop", "ruko", "chup" aur "bas" bina naam ke use rokte hain, chhote model se. Uske apne shabd nahi gine jaate. "Stop stop" aur "bas karo yaar" bhi stop hain.
+- Ctrl+Alt+X, sign ke paas "Stop" button, HUD ka STOP aur Esc bhi rokte hain. HUD ka STOP pehle laptop ki awaaz tak pahunchta hi nahi tha.
+- Bola hua jawab do vaakya ka, baaki sign pe. Bole hue sawaal pe Claude se bhi chhota jawab maanga jaata hai. "Brief sunao" jaisa bolo to poora padhti hai.
+- "Laptop band kar dun? Jo save nahi hua wo chala jayega." ke baad ab bina naam ka "haan" suna jaata hai.
+- `voice.log` me nayi lines: "jaagi, naam padh ke", "naam nahi padha, N shabd: ..." (sirf naam jaise shabd, baaki ki jagah bindu), "bola: ready" ya "bola: lost", "ruki: stop suna", "roka: ...".
+
+Jaancha: 742 test pass, local aur UTC dono ghadi pe. Asli listener ko banayi hui awaaz khilayi, bina speaker ke: "stop" ke 0.19 second baad chup, "ruko" pe turant, Ctrl+Alt+X pe 0.02 second, 6 me se 2 vaakya bole gaye, khaali "Hey Shani" pe "Haan, bolo.".
+
+Jo abhi sach nahi hua: uski apni awaaz. 01:55 ke restart ke baad `voice.log` me pukaar jaisi teen hi awaazein aayi (score 0.10, 0.05, 0.06). Teeno me ek hi shabd padha gaya aur wo naam jaisa nahi tha. Wo ek baar bhi nahi jaagi, to stop bhi uski awaaz se nahi jaancha ja saka. Isliye ye bug band nahi maana gaya. Agla kadam uski "Hey Shani" ke das namoone hain (`voice.py --record-samples 10`): unse pata chalega ki mic shuru ka hissa kaat raha hai ya model naam kuch aur likh raha hai.
+
+Skills/MCP: systematic-debugging, Context7 (faster-whisper, openWakeWord), ponytail, humanizer. Code review khud diff padh ke.
+Laptop pe: Shani do baar aur listener ek baar restart hua. Naap ke liye ek baar speaker se uski ek line baji.
+Kharcha: ₹0.

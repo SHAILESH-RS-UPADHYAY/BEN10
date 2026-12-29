@@ -52,9 +52,11 @@ class Room:
         self.text, self.speech, self.replies = text, list(spans), list(replies)
         self.log, self.secs, self.named, self.level, self.hud = [], [], [], 0.0, False
         self.talks, self.stopped, self.deaf = False, -99.0, False  # is she talking, when did she stop, can't be cut (an open HUD)
+        self.says = ""  # the line she is saying while she talks
         self.ears = voice.Listener(lambda f: self.level, lambda sound: self.text, self.spans, self.answer,
                                    lambda up: self.log.append("ting" if up else "tung"), self.quiet,
-                                   lambda: self.hud, start=lambda job, *a: job(*a))
+                                   lambda: self.hud, start=lambda job, *a: job(*a),
+                                   talking=lambda: self.says if self.talks else "", tell=self.log.append)
 
     def quiet(self, cut):
         ago = 0.0 if self.talks else self.ears.clock - self.stopped
@@ -122,12 +124,23 @@ def test_the_text_is_ready_when_he_has_finished():
     assert r.log == ["hush", "ting", "tung", "Chrome kholo."]
 
 
-def test_called_by_mistake_ends_without_a_sound():
+def test_after_a_wake_she_always_says_something():
+    """30 Dec 2026: "it only shows Sun rahi hoon with no proper spoken reply". Called and nothing she can use: he hears it."""
     r = Room("Hey Shani.", [(1.4, 1.9)])
     r.hear(3)
     r.hear(.08, .9)
     r.hear(6)
-    assert r.log == ["hush", "ting"] and r.ears.turn is None
+    assert r.log == ["hush", "ting", "ready", "ting"] and r.ears.turn.asked  # she says that she waits, and listens once more without her name
+    r.text, r.speech = "", []
+    r.hear(6)
+    assert r.log[4:] == ["lost"] and r.ears.turn is None  # still nothing: she says so, and waits for her name
+    r = Room("Hey Shani.", [(1.4, 1.9)])
+    r.hear(3)
+    r.hear(.08, .9)
+    r.hear(6)
+    r.text, r.speech = "Chrome kholo.", [(.6, 1.5)]
+    r.hear(3)
+    assert r.log[4:] == ["tung", "Chrome kholo."] and r.named == [True]
 
 
 def test_a_word_like_her_name_makes_no_sound():
@@ -159,7 +172,7 @@ def test_talk_that_only_sounds_like_her_name_does_nothing():
     r.hear(3)
     r.hear(.08, .9)
     r.hear(8)
-    assert r.log == ["hush", "ting"] and r.ears.turn is None
+    assert r.log == ["hush", "ting", "lost"] and r.ears.turn is None  # one line, and no open microphone for what they say next
     r = Room("E. Kal Delhi me mausam kaisa rahega", [(1.3, 5.0)])  # nobody was: it goes on, marked, and the server asks Claude nothing
     r.hear(3)
     r.hear(.08, .9)
@@ -193,12 +206,20 @@ def test_she_asks_back_and_listens_without_the_wake_word():
     r.ears.ask()
     r.hear(3)
     assert r.log == ["ting", "tung", "Chrome kholo."]
-    r = Room("", [(.5, 1.5)])  # a noise that is no words: she doesn't ask again
+    r = Room("", [(.5, 1.5)])  # a noise that is no words: she says that she waits, once
     r.ears.ask()
     r.hear(3)
-    assert r.log == ["ting"] and r.ears.turn is None
+    assert r.log == ["ting", "ready", "ting"]
+    r.hear(6)
+    assert r.log[3:] == ["lost"] and r.ears.turn is None
     r = Room("Screenshot lo.", [])  # nobody answers: Whisper can read anything into noise, so it isn't asked
     r.ears.ask()
+    r.hear(6)
+    assert r.log == ["ting", "ready", "ting"]
+    r.hear(6)
+    assert r.log[3:] == ["lost"] and r.ears.turn is None
+    r = Room("", [], replies=[])  # her own question stays without an answer: she doesn't nag
+    r.ears.ask(hers=True)
     r.hear(8)
     assert r.log == ["ting"] and r.ears.turn is None
 
@@ -258,7 +279,9 @@ def test_her_own_voice_is_never_a_command():
     assert r.log == ["hush", "ting", "ting"]  # the second ting: if somebody did call, he may say it now
     r.speech = []
     r.hear(6)
-    assert len(r.log) == 3 and r.ears.turn is None
+    assert r.log[3:] == ["ready", "ting"]  # nobody did: she says that she waits, and then that she got nothing. No command comes of it
+    r.hear(6)
+    assert r.log[5:] == ["lost"] and r.ears.turn is None
     r = Room(trick, [(0.0, 9.0)])
     r.talks = r.deaf = True  # an open HUD goes on reading
     r.hear(3)
@@ -641,3 +664,126 @@ def test_the_log_gets_a_line_each_time_her_name_was_nearly_heard():
     for _ in range(30):  # a quiet room writes nothing
         s.feed(.01)
     assert len(lines) == 4
+
+
+def test_stop_cuts_her_while_she_talks_and_needs_no_name():
+    """30 Dec 2026: "Shani stop" did not stop her. The wake word scores "stop" at 0.00, so while she talks his word itself is read."""
+    for word in ("Stop.", "Ruko!", "chup", "Bas.", "Shani stop", "रुको", "ruk jao", "stop stop stop"):
+        r = Room()
+        r.talks, r.says = True, "Laptop theek chal raha hai. CPU teis percent pe hai."
+        r.hear(3)  # she talks, he listens
+        assert r.log == []
+        r.text, r.speech = word, [(1.2, 1.6)]  # his word, over 0.4 s before the end of the two seconds her ears keep
+        r.hear(1)  # within a second
+        assert r.log == ["hush", "tung"] and not r.talks, word
+    r = Room("Bas itna hi. Stop loss lagao.", [(0.2, 1.8)])  # her own words come back through the microphone
+    r.talks = True
+    r.says = r.text
+    r.hear(4)
+    assert r.log == [] and r.talks
+    r.text = "Bas itna hi ruko"  # and he says "ruko" over them
+    r.hear(1)
+    assert r.log == ["hush", "tung"]
+    r = Room("Stop.", [(1.2, 1.6)])  # she is not talking: a "stop" somewhere in the room is nothing
+    r.hear(4)
+    assert r.log == []
+    r = Room("Chrome band kar do yaar", [(1.2, 1.6)])  # he talks to somebody while she does: she goes on
+    r.talks, r.says = True, "Aaj teen kaam hain."
+    r.hear(4)
+    assert r.log == [] and r.talks
+    assert voice.stops("Sharni stock.") and voice.stops("Shup.") and voice.stops("Rook jao.") and not voice.stops("stock price kya hai")  # as the model wrote them
+
+
+def test_she_learns_whether_the_microphone_hears_her():
+    """His laptop's microphone takes the speaker's sound out by itself. Then what he says while she talks is his, also in one breath."""
+    r = Room("", [])
+    r.talks, r.says = True, "Aaj teen kaam hain, pehla Radar ka."
+    assert r.ears.hears_her
+    r.hear(3)  # she talks, and the microphone has no speech in it
+    assert not r.ears.hears_her
+    r.text, r.speech = "Hey Shani, volume kam karo.", [(.2, 2.6)]
+    r.hear(.08, .9)
+    r.hear(2.2)
+    assert r.log == ["hush", "ting", "tung", "volume kam karo."]  # no second ting, no "once more"
+    r = Room("Aaj teen kaam hain pehla", [(.1, 1.9)])
+    r.talks, r.says = True, "Aaj teen kaam hain, pehla Radar ka."
+    r.ears.hears_her = False
+    r.hear(3)  # her own words come back: then they are hers again
+    assert r.ears.hears_her and r.log == []
+
+
+def test_a_stop_said_twice_or_with_small_words_is_still_a_stop():
+    """His "stop stop, bas karo" became a new question, and she talked for 51 seconds more."""
+    for said in ("stop", "Stop stop", "bas karo yaar", "Hey Shani chup ho jao", "ruko ruko ruko", "Shani stop please", "रुको", "बस करो", "roko", "Hey Shani, bas"):
+        assert voice.STOP.match(voice.hindi.roman(said)), said
+    for said in ("stop loss kya hota hai", "bas ek minute me batao", "chup rehne se kya hoga", "ruko mat bolte raho", "bus kab aayegi"):
+        assert not voice.STOP.match(voice.hindi.roman(said)), said
+
+
+def test_a_quiet_call_is_read_for_her_name():
+    """His own voice scored 0.06 to 0.24 on the wake word (30 Dec 2026), and it takes 0.5 to wake her. From 0.05 on the words decide."""
+    r = Room("Hey Shani, Chrome kholo.", [(1.2, 3.6)])
+    r.hear(3)
+    r.hear(.08, .08)
+    r.hear(3)
+    assert r.log == ["hush", "ting", "tung", "Chrome kholo."]
+    r = Room("ye shaadi ki kahani hai", [(0.5, 3.5)])  # and without her name in them nothing happens, not even a sign
+    r.hear(3)
+    r.hear(.08, .08)
+    r.hear(6)
+    assert r.log == [] and r.ears.turn is None
+
+
+def test_two_sentences_for_his_ears_the_rest_for_the_screen():
+    """Two answers were spoken for 46 and 51 seconds."""
+    more, end = [], {}
+    assert list(voice.few(iter(["Ek.", "Do.", "Teen.", "Chaar."]), end, more)) == ["Ek.", "Do."] and more == ["Teen.", "Chaar."]
+    more, end = [], {"listen": True}  # a question of an interview practice is said whole
+    assert list(voice.few(iter(["Ek.", "Do.", "Teen."]), end, more)) == ["Ek.", "Do.", "Teen."] and not more
+    assert list(voice.few(iter(["Ek."]), {}, more)) == ["Ek."] and not more
+    for said in ("brief sunao", "aaj ki khabar sunao", "ye mail padh ke sunao", "poora padho", "read it out"):
+        assert voice.READ.search(voice.hindi.roman(said)), said  # he asked to hear it: then all of it
+    for said in ("nifty ka haal batao", "laptop ka haal", "chrome kholo", "mausam kaisa hai"):
+        assert not voice.READ.search(voice.hindi.roman(said)), said
+
+
+def test_her_question_may_stand_before_a_last_remark():
+    assert voice.asked_back(["Notepad ko zabardasti band kar dun?", "Jo save nahi hua wo chala jayega."]) and voice.asked_back(["Laptop sula dun?"])
+    assert not voice.asked_back(["Kya hua?", "Chrome khol diya.", "Aur volume 40 pe hai."]) and not voice.asked_back([])
+    assert voice.stops("Stop!") and voice.stops("अरे रुको") and voice.stops("bas bas") and not voice.stops("bus aa gayi") and not voice.stops("")
+    assert not voice.stops("bas itna hi", hers="Bas itna hi tha.") and voice.stops("bas itna hi ruko", hers="Bas itna hi tha.")
+
+
+def test_her_name_alone_is_a_call_when_he_began_with_it():
+    """30 Dec 2026, after the first fix: seven calls of his were read and none woke her. The speech model drops his "Hey" often."""
+    assert voice.command("Shani kitne baje ho rahe hain", sure=False, fresh=True) == "kitne baje ho rahe hain"
+    assert voice.command("A sunny, Chrome kholo", sure=False, fresh=True) == "Chrome kholo" and voice.command("Sharni stop", sure=False, fresh=True) == "stop"
+    for talk in ("ye shaadi ki kahani hai", "Mumbai sunny rahega", "Shanti se baitho", "Ek chai lana"):  # no name at the start: no call
+        assert voice.command(talk, sure=False, fresh=True) is None, talk
+    assert voice.command("Shani kitne baje hain", sure=False) is None  # in the middle of a talk her name alone is just a word
+    r = Room("Shani, Chrome kholo.", [(1.6, 3.6)])  # he began just before the wake word, which only came close
+    r.hear(3)
+    r.hear(.08, .08)
+    r.hear(3)
+    assert r.log == ["hush", "ting", "tung", "Chrome kholo."] and r.named == [True]
+    r = Room("Shani.", [(1.9, 2.5)])  # only her name, said so softly that the wake word was not sure: she says that she waits
+    r.ears._look = lambda *a: None  # and the words are read only when he has finished
+    r.hear(2)
+    r.hear(.08, .08)
+    r.speech, r.ears.turn.text = [(1.9, 2.5)], "Shani."
+    r.ears.hear = lambda sound: "Shani."
+    r.hear(3)
+    assert r.log[:2] == ["ready", "ting"] and r.ears.turn.asked
+    r = Room("Sunny ne kaha tha ki kal aayega", [(0.1, 4.0)])  # they had been talking for a while: nothing
+    r.hear(3)
+    r.hear(.08, .08)
+    r.hear(6)
+    assert r.log == [] and r.ears.turn is None
+    seen = []
+    r = Room("Chani chrome kholo", [(1.6, 3.6)])  # written in a way she doesn't know: the log gets the word that sounds like her name, and no other
+    r.ears.log = seen.append
+    r.hear(3)
+    r.hear(.08, .08)
+    r.hear(4)
+    assert r.log == [] and seen == ["naam nahi padha, 3 shabd: chani . ."]
+    assert voice.shape("Honey kya kar rahi ho") == ". . . . ." and voice.shape("are shani sun") == "are shani sun"

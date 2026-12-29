@@ -3,6 +3,10 @@
 "Hey Shani, Chrome kholo" ek saans me bolo. Ya sirf "Hey Shani" bolo, ting ka intezaar karo, phir kaam bolo. Chup hote hi doosri
 halki awaaz aati hai (sun liya) aur kaam shuru.
 
+Sirf "Hey Shani" bolke ruk jao to paanch second baad wo "Haan, bolo." kehti hai aur ek baar aur sunti hai. Tab bhi kuch na samjhe to
+"Samajh nahi aaya, phir se bolo." Jaagne ke baad wo chup nahi rehti. Bola hua jawab do vaakya ka hota hai, baaki box me likha aata hai.
+"Brief sunao" jaisa kuch padhne ko bolo to poora padhti hai.
+
 Screen ke neeche ek chhota box dikhata hai ki usne kya suna aur kya jawab de rahi hai. Speaker band ho tab bhi pata chalta hai. Box keyboard
 ya click nahi rokta, aur screen share karo to doosron ko nahi dikhta.
 
@@ -11,8 +15,10 @@ Isse chalu nahi karna padta. Login pe server chalta hai, aur server hi sunne wal
 | Bolo ya likho | Hota hai |
 |---|---|
 | Ctrl+Alt+S dabao | naam liye bina sunti hai, shor me kaam aata hai |
+| "stop", "ruko", "chup" ya "bas", jab wo bol rahi ho | aadhe second me chup. Naam lene ki zaroorat nahi |
+| Ctrl+Alt+X, ya box ke paas wala "Stop" button, ya HUD ka STOP | turant chup, aur jo kaam chal raha tha wo bhi rukta hai |
 | "Hey Shani, ruko" | jo bol rahi hai ya kar rahi hai, wahin ruk jaati hai |
-| "Hey Shani" jab wo bol rahi ho | chup hokar ting bajati hai, phir naya kaam bolo. Ek saans me bol diya to ek aur ting: kaam dobara bolo |
+| "Hey Shani" jab wo bol rahi ho | chup hokar ting bajati hai, phir naya kaam bolo. Is laptop ka mic speaker ki awaaz khud kaat deta hai, isliye ek saans me bola hua kaam bhi chal jaata hai |
 | "interview practice" | sawaal puchti hai aur tumhara lamba jawab sunti hai ([PRACTICE.md](PRACTICE.md)) |
 | "sunna band karo" | laptop sunna band kar deta hai, restart ke baad bhi band rehta hai |
 | "sunna chalu karo" (HUD me likho) | phir se sunti hai |
@@ -70,6 +76,9 @@ Phir server ek baar band karke chalu karo. Haal dekhne ke liye `python shani\doc
 | Sunna | [Whisper-Hindi2Hinglish-Apex](https://huggingface.co/Oriserve/Whisper-Hindi2Hinglish-Apex) card pe, [Swift](https://huggingface.co/MSpider3/whisper-hindi2hinglish-swift-ct2) processor pe, dono faster-whisper se | Apache-2.0; faster-whisper MIT |
 | Bolna | Swara, edge-tts se (`SHANI_VOICE`) | free, bina key; bola hua text Microsoft ko jaata hai |
 | Job mail ki line, ya net na ho | Windows ki apni voice | laptop pe hi |
+
+Wake word ka score 0.5 ya upar ho to wo seedha jaagti hai. 0.05 se 0.5 ke beech wo pehle shabd padhti hai aur tabhi jaagti hai jab unme "Hey Shani" likha ho.
+Shailesh ki apni awaaz ka score 30 Dec ko 0.06 se 0.24 ke beech aaya, isliye ye neeche wali hadd 0.175 se 0.05 ki gayi.
 
 Badalna ho to: `SHANI_WAKE_THRESHOLD` (0.5; zyada karo to kam jaagegi), `SHANI_WAKE_MODEL`, `SHANI_WHISPER`, `SHANI_LISTEN=0` (server sunna chalu hi na kare).
 

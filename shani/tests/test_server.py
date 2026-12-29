@@ -446,3 +446,16 @@ def test_claude_code_opens_as_the_account_he_names_and_his_prompt_goes_nowhere_e
     kept = server.LOG.read_text(encoding="utf-8") + json.dumps(server.audit.recent(server.DATA / "audit.db", 20), ensure_ascii=False)
     assert "[claude code]" in kept and "account 5, radar, prompt 6 words" in kept and "Tota999" not in kept
     assert _ask(server, "claude kholo") == "[open]"  # the site, as before
+
+
+def test_what_he_said_out_loud_gets_a_short_answer_and_stop_reaches_her_voice(server, monkeypatch):
+    """30 Dec 2026: two spoken answers went on for 46 and 51 seconds, and nothing stopped them."""
+    brain = server.BRAINS["full"]
+    _ask(server, "RAG kya hota hai", answer=False)  # by voice, her name in it
+    assert brain.asked[-1] == "RAG kya hota hai" + server.SPOKEN and "do chhote vaakya" in server.SPOKEN
+    _ask(server, "RAG kya hota hai")  # typed: the page shows all of it
+    assert brain.asked[-1] == "RAG kya hota hai"
+    (server.DATA / "voice.hush").unlink(missing_ok=True)
+    assert _client(server).post("/stop").json() == {"stopped": True} and (server.DATA / "voice.hush").exists()  # her voice on the laptop looks at this file
+    hud = (pathlib.Path(server.HERE) / "web" / "hud.html").read_text(encoding="utf-8")
+    assert 'e.key === "Escape"' in hud and "2 - used" in hud  # the page: Esc stops her, and two sentences are said

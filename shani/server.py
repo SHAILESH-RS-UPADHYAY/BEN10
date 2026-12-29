@@ -258,7 +258,9 @@ def _reply(text: str, err: str | None) -> str:
     return err == "error" and _cant(text) or text.strip() or _why(err)
 
 
-UNSURE = "Naam saaf nahi suna. Phir se bolo: Hey Shani, aur apni baat."  # shown, never said: it may not have been for her
+UNSURE = "Naam saaf nahi suna. Phir se bolo: Hey Shani, aur apni baat."  # she was called and can't tell what for: he hears that too
+# what he said out loud gets a short answer: two answers of hers were spoken for 46 and 51 seconds (30 Dec 2026)
+SPOKEN = "\n\n(Ye bolkar poocha gaya hai. Jawab zyada se zyada do chhote vaakya me do, bina list ke.)"
 
 
 def _why(err: str | None) -> str:
@@ -513,7 +515,7 @@ def ask(q: Ask, request: Request, x_token: str = Header(None)):
     if b.busy:
         raise HTTPException(409, "Ek kaam pehle se chal raha hai. Ruko ya STOP dabao.")
     try:
-        text, err = b.ask_text(q.text)
+        text, err = b.ask_text(q.text + (SPOKEN if q.answer is not None else ""))
     except OSError:  # Claude Code missing or won't start
         text, err = "", "stopped"
     if (backup := _fallback(err, text, q.text)) is not None:
@@ -550,7 +552,7 @@ def ask_stream(q: Ask, request: Request, x_token: str = Header(None)):
 
     def events():
         try:
-            stream = b.ask(q.text)
+            stream = b.ask(q.text + (SPOKEN if q.answer is not None else ""))
             for ev in stream:
                 m = mode
                 if ev["type"] == "done":
@@ -625,6 +627,7 @@ def audit_recent(request: Request, x_token: str = Header(None), limit: int = 50)
 def stop(x_token: str = Header(None)):
     auth(x_token)
     LAST_STOP["at"] = time.time()
+    (DATA / voice.HUSH.name).touch()  # her voice on the laptop is another program (voice.py): it looks at this file four times a second
     chores.hush()
     for b in BRAINS.values():
         b.stop()
