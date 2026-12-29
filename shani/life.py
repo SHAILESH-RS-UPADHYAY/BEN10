@@ -33,7 +33,7 @@ SETUP = re.compile(r"^(?:(?:shani )?(?:ke )?setup (?:me |mein )?)?(?:aur |abhi )
 CAN = re.compile(r"^(?:tum |aap )?(?:mere liye )?kya(?: kya)? kar (?:sakt[ei]|let[ei]) ho$|^(?:tumhe |tumko )?kya(?: kya)? aata hai$|^(?:main |mai )?(?:tumse )?kya(?: kya)? (?:bol|pooch|puch|karwa) sakta (?:hoon|hun|hu)$"
                  r"|^(?:help|madad)(?: karo| chahiye)?$")
 CAN_SAY = ("Ye sab abhi chalta hai, bina kisi setup ke. Bolo ya likho: \"Nifty ka haal\", \"mausam kaisa hai\", \"aaj ki khabar\", \"meri sites ka haal\", "
-           "\"chrome kholo\", \"chrome band karo\", \"laptop ka haal\", \"account 2 se claude code kholo\", \"volume kam karo\", \"kal subah 9 baje yaad dilana doctor ko call\", \"gym gaya\" diary ke liye, "
+           "\"chrome kholo\", \"chrome band karo\", \"laptop ka haal\", \"koi alert aaya\", \"account 2 se claude code kholo\", \"volume kam karo\", \"kal subah 9 baje yaad dilana doctor ko call\", \"gym gaya\" diary ke liye, "
            "\"aaj 200 kharch kiya chai pe\" hisaab ke liye, \"interview practice\", \"freelance kaam dikhao\", \"library me kya hai\". "
            "Jo setup baaki hai uske liye bolo: \"agla step\".")
 PROFILE = re.compile(r"^(?:mer[aei] )?profile (?:me|mein|par|pe) (?:ye |yeh )?(?:jodo|jod do|add karo|add kar do|daal ?do|dalo|likho|likh do)\b(?: ki\b)?")

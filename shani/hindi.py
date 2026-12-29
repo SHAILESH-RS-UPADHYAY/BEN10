@@ -582,6 +582,10 @@ undo अनडू
 select सिलेक्ट
 empty एम्प्टी
 kill किल
+alert अलर्ट
+alerts अलर्ट्स
+notification नोटिफिकेशन
+notifications नोटिफिकेशंस नोटिफिकेशन्स
 """
 
 NUMBERS = {"aadhe": .5, "ek": 1, "do": 2, "teen": 3, "char": 4, "chaar": 4, "paanch": 5, "panch": 5, "chhe": 6, "saat": 7, "aath": 8,

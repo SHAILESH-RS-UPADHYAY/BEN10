@@ -67,7 +67,7 @@ def pre(ev: dict) -> int:
 
 def post(ev: dict) -> int:
     session, tool = ev.get("session_id", ""), ev.get("tool_name", "")
-    if rules.reads_outside(tool):
+    if rules.reads_outside(tool, ev.get("tool_input")):
         text = json.dumps(ev.get("tool_response", ""), ensure_ascii=False, default=str)
         found = injection.scan(text)
         st = state.mark_tainted(state.load(DATA, session), tool, found)

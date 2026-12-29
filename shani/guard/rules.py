@@ -180,9 +180,14 @@ def _classify(tool: str, ti: dict, workdir: str) -> Verdict:
     return Verdict(GREEN, "built-in tool")
 
 
-def reads_outside(tool: str) -> bool:
-    """True when this tool's result is outside text (web, mail, a page) that could carry prompt injection."""
+SCREEN = re.compile(r"shani[\\/]+data[\\/]+screen\.jpe?g$", re.I)  # the picture of his screen that server.py takes for "meri screen pe kya hai"
+
+
+def reads_outside(tool: str, tool_input: dict | None = None) -> bool:
+    """True when this tool's result is outside text (web, mail, a page, his screen) that could carry prompt injection."""
     if tool in OUTSIDE_TOOLS:
+        return True
+    if tool == "Read" and SCREEN.search(str((tool_input or {}).get("file_path") or "")):  # whatever stands on the screen: a web page, a mail
         return True
     if tool.startswith("mcp__"):
         return bool(OUTSIDE_MCP.search(tool.split("__")[-1].lower()) or "gmail" in tool.lower())

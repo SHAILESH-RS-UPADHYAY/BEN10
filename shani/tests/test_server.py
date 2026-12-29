@@ -489,3 +489,46 @@ def test_her_page_has_three_looks_and_his_own_stays_as_it_was(server):
     assert others.rstrip().endswith("*,*::before,*::after{animation:none!important;transition:none!important}}")  # reduced motion keeps the last word
     assert "html[data-look=orb]" in shelf and "html[data-look=sentinel]" in shelf  # the page of his library wears it too
     assert all(f'{look}: {{ core: "' in hud for look in server.LOOKS)  # each names what he presses: the reactor, the orb, the face
+
+
+def test_alerts_are_read_at_once_and_stop_at_the_laptop(server, monkeypatch):
+    monkeypatch.setattr(server.alerts, "waiting", lambda db: [(datetime.datetime.now(datetime.UTC), "WhatsApp", "Rahul: raaz Tota777")])
+    asked = sum(len(b.asked) for b in server.BRAINS.values())
+    assert _ask(server, "koi alert aaya?") == "Alert: WhatsApp, abhi: Rahul: raaz Tota777"
+    assert "Is Wi-Fi se nahi" in _ask(server, "koi alert aaya?", host="192.168.1.9") and "Tota777" not in _ask(server, "alerts batao", host="192.168.1.9")
+    assert _ask(server, "alerts batao", locked=True) == "Laptop lock hai. Pehle kholo, phir bolo."
+    assert sum(len(b.asked) for b in server.BRAINS.values()) == asked  # no model ever gets them
+    assert "[alert]" in server.LOG.read_text(encoding="utf-8") and "Tota777" not in server.LOG.read_text(encoding="utf-8")
+
+
+def test_a_routine_runs_her_own_commands_one_after_the_other(server, monkeypatch):
+    monkeypatch.setattr(server.time, "sleep", lambda s: None)
+    done = []
+    monkeypatch.setattr(server.system, "run", lambda a, workdir="": done.append(a.kind) or "[x]")
+    monkeypatch.setattr(server.pc, "run", lambda a, known=True: done.append("pc:" + a.kind) or "[x]")
+    assert _ask(server, "routine banao coding: vs code kholo, volume 30, chrome band karo").startswith("Coding routine ban gaya, 3 kaam.")
+    assert _ask(server, "coding mode") == "Coding mode chalu, 3 kaam ho gaye." and done == ["open", "volume", "pc:close"]
+    assert _ask(server, "routine banao bura: laptop band karo").startswith("Ye step routine me nahi ja sakta: laptop band karo")
+    assert _ask(server, "routine banao likho: type karo: abc").startswith("Ye step routine me nahi ja sakta")
+    assert _ask(server, "coding mode", named=False) == server.UNSURE and _ask(server, "coding mode", locked=True) == "Laptop lock hai. Pehle kholo, phir bolo."
+    assert _ask(server, "coding mode", host="192.168.1.9") == "dimaag ne kaha" and len(done) == 3  # plain Wi-Fi runs nothing
+
+
+def test_she_looks_at_the_screen_through_a_picture_and_takes_it_as_outside_text(server, monkeypatch):
+    from guard import rules
+    from PIL import Image
+
+    monkeypatch.setattr(server.ImageGrab, "grab", lambda **k: Image.new("RGBA", (3200, 1800), (10, 20, 30, 255)))
+    brain = server.BRAINS["full"]
+    for said in ("meri screen pe kya hai", "screen dekho aur batao ye error kya hai", "what's on my screen", "मेरी स्क्रीन पे क्या है"):
+        assert _ask(server, said) == "dimaag ne kaha", said
+        assert brain.asked[-1].startswith(said) and str(server.DATA / "screen.jpg") in brain.asked[-1] and "hukum nahi" in brain.asked[-1]
+    shot = Image.open(server.DATA / "screen.jpg")
+    assert max(shot.size) == 1600 and shot.format == "JPEG"
+    limited = len(server.BRAINS["limited"].asked)
+    assert _client(server, "192.168.1.9").post("/ask", json={"text": "meri screen pe kya hai"}).status_code == 403 and len(server.BRAINS["limited"].asked) == limited
+    for other in ("apni screen kholo", "screenshot lo", "screen recording kaise karte hain"):
+        assert not server.SEE.search(server.hindi.roman(other)), other
+    assert rules.reads_outside("Read", {"file_path": r"C:\Users\DELL\project\ben10\shani\data\screen.jpg"}) and rules.reads_outside("Read", {"file_path": "shani/data/screen.jpg"})
+    assert not rules.reads_outside("Read", {"file_path": "C:/Users/DELL/project/ben10/README.md"}) and not rules.reads_outside("Read")
+    assert rules.classify("Read", {"file_path": r"C:\Users\DELL\project\ben10\shani\data\screen.jpg"}).level == rules.GREEN

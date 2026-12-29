@@ -23,6 +23,9 @@ Isse chalu nahi karna padta. Login pe server chalta hai, aur server hi sunne wal
 | "sunna band karo" | laptop sunna band kar deta hai, restart ke baad bhi band rehta hai |
 | "sunna chalu karo" (HUD me likho) | phir se sunti hai |
 | "apni screen kholo" | uski window khulti hai, login ke saath |
+| "meri screen pe kya hai", "screen dekho, ye error kya hai" | screen ki tasveer leke Claude se padhwati hai aur do vaakya me batati hai |
+| "koi alert aaya?", "notifications padho" | Windows ke notification centre me jo ruka hai wo padhti hai, laptop ki apni awaaz me |
+| "routine banao coding: vs code kholo, github kholo, volume 30", phir "coding mode" | ek naam pe kai kaam. "routines batao", "coding routine hatao" |
 | "tum kya kya kar sakti ho" | wo vaakya batati hai jo abhi, bina kisi setup ke chalte hain |
 | "mausam kaisa hai", "aaj ki khabar" | aaj ka mausam ya teen headlines, lagbhag ek second me |
 | "library me kya hai", "gym list do", "interview hacks list do" | saved reels, posts aur bookmarks: kis shelf pe kitna hai, ya ek shelf ki paanch sabse nayi cheezein ([EXTRAS.md](EXTRAS.md)) |

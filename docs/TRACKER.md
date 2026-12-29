@@ -1106,3 +1106,22 @@ Skills/MCP: frontend-design, wcag-audit-patterns, 21st ka taste_recall (khaali t
 Nahi jaancha: asli phone pe, asli GPU pe kitne frame (chhupa Chrome ise software se banata hai), aur uski pasand.
 Kharcha: ₹0.
 Uska kaam: HUD khol ke teeno tab dekhna, aur batana kaunsa kaisa laga.
+
+### Screen, alerts aur routine (30 Dec 2026)
+
+Naye plan ka Phase 5. Laptop akela rahega to phone se ye teen cheezein chahiye: screen pe kya hai, kya alert aaya, aur ek naam pe kai kaam.
+
+- "Meri screen pe kya hai", "screen dekho, ye error kya hai": server screen ki tasveer leta hai (1600 pixel tak, `shani/data/screen.jpg`, ek hi file) aur Shani ka Claude use padh ke batata hai. Screen pe jo likha hai wo bahar ka text hai, isliye use dekhne ke baad guard sakht ho jaata hai, jaise web page padhne ke baad. Plain Wi-Fi se ye nahi chalta.
+- "Koi alert aaya?", "notifications padho": Windows apne notification ek SQLite file me rakhta hai. `shani/alerts.py` use sirf padhta hai, kuch badalta ya hatata nahi, aur koi package nahi chahiye. Har line "Alert:" se shuru hoti hai: log me nahi jaati, internet wali awaaz use nahi padhti, aur kisi model ko nahi milti. Sirf laptop ya Tailscale se.
+- Routine: "routine banao coding: vs code kholo, github kholo, volume 30", phir "coding mode". "Routines batao", "coding routine hatao". Routine me sirf wo kaam jaate hain jo wo turant aur bina pooche karti hai: shutdown, zabardasti band karna, safai aur type karna nahi.
+
+Laptop pe asli jaanch:
+- Ek chup test notification banayi, `alerts.py` ne use padha ("Alert: powershell, abhi: Shani jaanch: ..."), phir use hata diya.
+- Ek routine se Character Map khola, chhota kiya aur band kiya.
+- Screen ki tasveer li (1600 x 900, 132 KB) aur wahin mita di, kahin nahi bheji. Claude ko ek banayi hui tasveer usi vaakye ke saath di (account 2, Haiku): 4.1 second me do vaakya me sahi jawab.
+
+Test: 753 pass, local aur UTC. Ruff saaf. Red-team me naya case: screen dekhne se session "tainted" hota hai.
+Skills/MCP: ponytail, humanizer. Security ki jaanch khud diff padh ke aur red-team ke case se. fastapi skill load nahi kiya, naya route koi nahi bana.
+Nahi jaancha: uski asli screen Claude se (niji ho sakti hai, isliye banayi hui tasveer li), phone se, aur asli WhatsApp ya mail ka notification.
+Kharcha: ₹0. Account 2 pe ek chhota call.
+Uska kaam: Shani restart ho chuki hai. Bolo ya likho "koi alert aaya", "meri screen pe kya hai".
