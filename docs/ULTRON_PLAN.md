@@ -88,43 +88,73 @@ Naya kuch install nahi hua. Jo laga hai wahi kaafi hai.
 
 Chhoda: `threejs` MCP aur WebGL ke skill packs (orb seedha WebGL2 me likha jayega, page ek hi file rehna chahiye kyunki phone ka app usi ko leta hai), Stitch aur 21st ke bane banaye component (look uske apne honge), Windows ke liye koi naya Python package.
 
+## Naya lakshya (30 Dec 2026)
+
+Laptop kamre me akela rahega, shayad doosre sheher me, aur sab kuch phone se chalega, bolke ya likhke. Jo Shailesh laptop pe baith ke kar sakta hai wo Shani kar sake: app kholna aur band karna, Chrome, alerts padhna, Claude Code ko prompt dena, Claude se poochna, Claude Duet (claude.ai/messages) ko kaam dena.
+
+Phase 1, 2, 3 ho chuke (`de78974`, `d284120`, `f416344`). Awaaz ke do bug `f02a025` aur `5efff10` me hain, uski apni awaaz pe abhi band nahi maane gaye.
+
+## GitHub pe kya mila (30 Dec 2026)
+
+| Repo | Licence | Kya hai | Faisla |
+|---|---|---|---|
+| [CursorTouch/Windows-MCP](https://github.com/CursorTouch/Windows-MCP) (13K stars) | MIT | click, type, snapshot, app, notification. User mouse hilaye to AI ka control ruk jaata hai. Telemetry default me chalu hai | Phase 6. `ANONYMIZED_TELEMETRY=false` ke saath. Padhne ke liye `github_skills/external_repos/Windows-MCP` me clone |
+| [codeWithNitish01/OpenUltron](https://github.com/codeWithNitish01/OpenUltron) | Apache-2.0 | Pilot, orb, phone ka QR | idea aur tareeke liye, credit ke saath |
+| [AbuZar-Ansarii/Ultron](https://github.com/AbuZar-Ansarii/Ultron) | LICENSE file nahi | 54 actions, crimson HUD | sirf idea, code nahi |
+| [open-jarvis/OpenJarvis](https://github.com/open-jarvis/OpenJarvis) | Apache-2.0 | framework | 19 Dec ko le chuke |
+| [microsoft/UFO](https://github.com/microsoft/UFO), [simular-ai/Agent-S](https://github.com/simular-ai/Agent-S), [NVIDIA/NOCA](https://github.com/NVIDIA/NOCA) | MIT, Apache-2.0 | poore computer-use framework | nahi. Bahut bade hain, Windows-MCP aur Shani ka guard kaafi hai |
+| [microsoft/OmniParser](https://github.com/microsoft/OmniParser) | CC-BY-4.0 | screen ko tukdon me todne wala model | nahi. Screenshot Claude khud padh leta hai |
+| [pipecat-ai/smart-turn](https://github.com/pipecat-ai/smart-turn) | BSD-2 | baat khatam hui ya nahi | baad me, 8 MB ka download poochke |
+| [tailscale/tailscale-skill](https://github.com/tailscale/tailscale-skill) | BSD-3 | Tailscale ka skill | laga hua hai, Phase 6 aur 8 me |
+
+Windows ke notification padhne ke liye koi achha tool nahi mila. Windows unhe ek SQLite file me rakhta hai, wahi bina kuch install kiye padhi jayegi.
+
+## Tools, phase ke hisaab se
+
+| Phase | Skills aur MCP |
+|---|---|
+| har phase | Context7, ponytail, code-review aur verification-before-completion (commit se pehle), humanizer (commit aur tracker) |
+| 4 | frontend-design, impeccable, better-colors, better-motion, threejs-shaders, phir ui-visual-validator aur wcag-audit-patterns, chhupe Chrome me 1366, 390 aur 320 pixel pe |
+| 5 | security-review (screen aur notification bahar ka text hain), fastapi |
+| 6 aur 8 | Windows-MCP, tailscale, security-auditor, systematic-debugging |
+| 7 | Claude Code ke docs, Claude in Chrome, security-review |
+
 ## Phases
 
-Har phase ke baad: `ruff check .`, `pytest` (local aur `TZ=UTC0`), ek commit, push, tracker me entry.
-
-### 1. Shani jawab kyon nahi deti
-
-- Kya: "Hey Shani" ka listener 25 Dec se band tha, uske packages ka ek hissa delete ho gaya tha. Wo wapas daalna. Aage aisa ho to Shani screen pe khud bataye, "chalu ho rahi hai" na dikhaye.
-- Tools: systematic-debugging.
-- Jaanch: `voice.log` me "sun rahi hai", doctor me "Hey Shani" OK, Claude account ka ek chhota sawaal.
-
-### 2. Poora laptop, bina Claude ke
-
-- Kya: nayi file `shani/pc.py`. Upar ki table ke Phase 2 wale saare kaam, Roman aur Hindi lipi dono me. Risky kaam se pehle ek sawaal, jawab sirf haan ya nahi.
-- Tools: ponytail, fastapi.
-- Jaanch: har vaakye ka test, lock laptop aur plain Wi-Fi ke test, red-team ke case. Asli laptop pe sirf wo app jo test ne khud khola.
-
-### 3. Claude Code, jis account se bolo
-
-- Kya: "account 5 se claude code kholo radar me aur bolo: login ka bug theek karo". Uska apna launcher (`claude-pick.ps1`) chalta hai, to company accounts ke uske niyam wahi rehte hain. Prompt Shani ke Claude tak nahi jaata aur log me nahi likha jaata.
-- Tools: Context7 (Claude Code CLI), security-review.
-- Jaanch: prompt me quotes, `&`, `%` aur nayi line ho tab bhi wahi pahunche. Guard me rule: Shani ka apna Claude ye launcher kabhi na chala sake.
+Har phase ke baad: `ruff check .`, `pytest` (local aur `TZ=UTC0`), laptop pe ek asli jaanch, ek signed commit, push, tracker me entry.
 
 ### 4. Tab aur do naye look
 
-- Kya: HUD ke upar teen chhote tab: REACTOR (abhi wala, bilkul nahi chheda jayega), ORB, SENTINEL. Chuna hua look yaad rehta hai, phone pe bhi. Settings, approval aur library ka page bhi usi look me.
-- Tools: frontend-design, impeccable, better-colors, better-motion, threejs-shaders, phir ui-visual-validator, wcag-audit-patterns, 21st check.
-- Jaanch: chhupe Chrome me teeno look 1366, 390 aur 320 pe, har haal me (idle, listening, thinking, speaking). Console saaf, page side me na khiske, button 44 pixel, reduced motion, English wala test.
+- Kya: HUD ke upar chhota switcher: REACTOR (aaj wala, chheda nahi jayega), ORB, SENTINEL. Dono Ultron UI ka ehsaas, par tasveer apni. Marvel ka chehra nahi.
+- Jaanch: teeno look 1366, 390 aur 320 pe, har haal me. Console saaf, page side me na khiske, reduced motion, English wala test.
 
-### 5. Screen aur routine
+### 5. Screen, alerts aur routine
 
-- Kya: "meri screen pe kya hai" Shani ka Claude screenshot padh ke batata hai. Routine: "routine banao coding: vs code kholo, github kholo, volume 30", phir sirf "coding".
-- Tools: ponytail, security-review (screen bahar ka text hai).
-- Jaanch: test, aur ek asli sawaal account 2 pe.
+- Kya: "meri screen pe kya hai" (Shani ka Claude screenshot padhta hai). Windows ke notification phone pe padh ke sunana ("koi alert aaya?"). Routine: "routine banao coding: vs code kholo, github kholo, volume 30", phir sirf "coding mode".
+- Hifazat: screen aur notification bahar ka text hain. Unhe padhne ke baad guard sakht ho jaata hai, aur ye sirf Tailscale ya laptop se milte hain.
 
-### 6. Phone aur Pilot
+### 6. Phone jodna aur Pilot
 
-- Kya: "phone jodo" pe 6 ank ka code, do minute ke liye. Pilot ke liye Windows-MCP, aur guard me "pilot mode" jo 5 minute chup rehne pe khud band ho.
-- Tools: tailscale, Context7 (Windows-MCP), security-review.
-- Jaanch: code galat, purana, dobara. Pilot sirf Calculator pe.
-- Shailesh ka kaam: `tailscale up` (browser me sign-in), aur guard ka PIN.
+- Kya: "phone jodo" pe 6 ank ka code, do minute ke liye. Pilot: Windows-MCP se click aur type, 5 minute chup rehne pe khud band.
+- Shailesh ki haan chahiye: Windows-MCP chalu karna (`setx SHANI_WINDOWS_MCP 1`, pehli baar `uvx` ek package utaarta hai).
+- Uska kaam: `tailscale up` (browser me sign-in), guard ka PIN.
+
+### 7. Claude se poochna, aur Claude Duet
+
+- Kya: "Claude se poocho ..." ka jawab phone pe. "Ye Claude Duet ko do: ..." pe signed-in Chrome me claude.ai/messages khulta hai, uske shabd jaise ke taise likhe jaate hain, uske haan pe bheja jaata hai, aur jawab wapas padha jaata hai.
+- Hifazat: bhejne se pehle haan. Password, captcha aur consent wale box uske hi hain.
+
+### 8. Laptop kamre me akela
+
+- Kya: charger pe laptop soye nahi (power setting badalne se pehle poochna hai). Restart ke baad Shani, Tailscale aur `claude remote-control` khud wapas aayen. Shani, internet ya charger gaya to phone pe khabar. Doctor me "chhodne ke liye taiyaar?" wali jaanch.
+- Saaf batana hai ki kis kaam ke liye phir bhi koi laptop ke paas chahiye (bijli jaane ke baad login, Windows update ka restart, sign-in jo khatam ho jaye).
+- Windows ka password band nahi hoga.
+
+## Ek baar me poochne wali list
+
+Program install ya setting badalne se pehle ye sab ek saath poocha jayega:
+
+1. Windows-MCP chalu karna (Phase 6).
+2. Charger pe sleep band karna (Phase 8).
+3. Login pe `claude remote-control` chalana (Phase 8).
+4. `tailscale up` aur guard ka PIN, jo sirf wo kar sakta hai.
