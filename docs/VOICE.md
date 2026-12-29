@@ -18,7 +18,7 @@ Isse chalu nahi karna padta. Login pe server chalta hai, aur server hi sunne wal
 | "stop", "ruko", "chup" ya "bas", jab wo bol rahi ho | aadhe second me chup. Naam lene ki zaroorat nahi |
 | Ctrl+Alt+X, ya box ke paas wala "Stop" button, ya HUD ka STOP | turant chup, aur jo kaam chal raha tha wo bhi rukta hai |
 | "Hey Shani, ruko" | jo bol rahi hai ya kar rahi hai, wahin ruk jaati hai |
-| "Hey Shani" jab wo bol rahi ho | chup hokar ting bajati hai, phir naya kaam bolo. Is laptop ka mic speaker ki awaaz khud kaat deta hai, isliye ek saans me bola hua kaam bhi chal jaata hai |
+| "Hey Shani" jab wo bol rahi ho | chup hokar ting bajati hai, phir naya kaam bolo. Ek saans me bol diya to ek aur ting aur "Haan, bolo.": kaam dobara bolo. Uske bolte waqt suni hui baat kabhi hukum nahi banti, kyunki wo uski apni awaaz ho sakti hai |
 | "interview practice" | sawaal puchti hai aur tumhara lamba jawab sunti hai ([PRACTICE.md](PRACTICE.md)) |
 | "sunna band karo" | laptop sunna band kar deta hai, restart ke baad bhi band rehta hai |
 | "sunna chalu karo" (HUD me likho) | phir se sunti hai |

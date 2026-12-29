@@ -161,11 +161,6 @@ def stops(text: str, hers: str = "") -> bool:
     return any(STOPWORD.fullmatch(w) for w in words) or len(words) <= 2 and any(NEAR.fullmatch(w) for w in words)
 
 
-def echoes(text: str, hers: str) -> bool:
-    """Are these mostly her own words? Then her voice reaches the microphone."""
-    own, words = set(hindi.roman(hers).split()), hindi.roman(text).split()
-    return len(words) > 1 and sum(w in own for w in words) >= .6 * len(words)
-
 
 def few(lines: Iterable[str], end: dict, more: list[str], most: int = 2) -> Iterator[str]:
     """The first two sentences are for his ears, the rest goes into more, for the screen. A question of an interview practice
@@ -271,10 +266,7 @@ class Listener:
                  log=lambda line: None, quick=None):
         self.score, self.hear, self.spans, self.answer, self.ting, self.quiet, self.away = score, hear, spans, answer, ting, quiet, away
         self.talking, self.tell, self.log, self.quick = talking, tell, log, quick or hear  # quick: a faster read, for one word of his
-        self.spoke, self.read, self.reading = 0, 0.0, False  # for his stop word while she talks: frames she has talked, up to where it is read
-        # Does her own voice reach the microphone? On his laptop it does not: the microphone takes the speaker's sound out by itself
-        # (measured 30 Dec 2026). As long as that isn't seen, what is heard while she talks may be hers and counts for less.
-        self.hears_her = True
+        self.read, self.reading = 0.0, False  # for his stop word while she talks: up to where it is read, and whether a read is on its way
         self.start = start or (lambda job, *a: threading.Thread(target=job, args=a, daemon=True).start())
         self.lock, self.clock = threading.Lock(), 0.0
         self.before: collections.deque = collections.deque(maxlen=25)  # the last two seconds
@@ -310,20 +302,13 @@ class Listener:
     def _watch(self) -> None:
         """While she talks: is somebody saying stop? Whenever there is new speech in the last two seconds, it is read (quick: 0.08 s
         on his card), so "stop" cuts her well within a second, and needs no name."""
-        if not (hers := self.talking()):
-            self.spoke = 0
-            return
-        self.spoke += 1
-        if self.reading:
+        if self.reading or not (hers := self.talking()):
             return
         import numpy as np
 
         sound = np.concatenate(self.before).astype(np.float32) / 32768
         found = self.spans(sound)
         if not found:
-            if self.spoke > 20 and self.hears_her:  # she has talked for 1.6 s and the microphone has no speech in it
-                self.hears_her = False
-                self.log("mic me uski apni awaaz nahi aati")
             return
         end = self.clock - (len(sound) / RATE - found[-1][1])  # where the last speech in it ends, on her clock
         if end > self.read + .1:
@@ -331,15 +316,12 @@ class Listener:
             self.start(self._stopword, sound, hers)
 
     def _stopword(self, sound, hers: str) -> None:
+        """The only thing his words do while she talks without her name: they make her quiet. Nothing heard then is ever a command."""
         try:
-            text = self.quick(sound)
-            if stops(text, hers):
+            if stops(self.quick(sound), hers):
                 self.quiet(True)
                 self.ting(False)
                 self.log("ruki: stop suna")
-            elif echoes(text, hers) and not self.hears_her:
-                self.hears_her = True
-                self.log("mic me uski apni awaaz aati hai")
         finally:
             self.reading = False
 
@@ -458,7 +440,7 @@ class Listener:
         """Do it, unless it may have been her own voice."""
         again, hers = turn.asked and said == "", False  # he only called her
         named = turn.asked or has_name(turn.text)
-        if self.hears_her and (not said or not STOP.match(hindi.roman(said))):
+        if not said or not STOP.match(hindi.roman(said)):
             if turn.her > turn.woke + .3:
                 return
             if not turn.asked and turn.her > turn.woke - NEAR_S:

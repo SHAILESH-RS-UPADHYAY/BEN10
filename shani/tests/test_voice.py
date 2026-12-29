@@ -694,22 +694,17 @@ def test_stop_cuts_her_while_she_talks_and_needs_no_name():
     assert voice.stops("Sharni stock.") and voice.stops("Shup.") and voice.stops("Rook jao.") and not voice.stops("stock price kya hai")  # as the model wrote them
 
 
-def test_she_learns_whether_the_microphone_hears_her():
-    """His laptop's microphone takes the speaker's sound out by itself. Then what he says while she talks is his, also in one breath."""
+def test_what_is_heard_while_she_talks_is_never_a_command_whatever_the_microphone():
+    """His laptop's microphone takes the speaker's sound out by itself (measured 30 Dec 2026), and for a day's commit she believed that
+    once and for all. A muted speaker looked the same, and then a mail she read out could have given her an order. The rule has no switch."""
     r = Room("", [])
     r.talks, r.says = True, "Aaj teen kaam hain, pehla Radar ka."
-    assert r.ears.hears_her
-    r.hear(3)  # she talks, and the microphone has no speech in it
-    assert not r.ears.hears_her
-    r.text, r.speech = "Hey Shani, volume kam karo.", [(.2, 2.6)]
+    r.hear(6)  # she talks for a long time and the microphone has no speech in it
+    r.text, r.speech = "Hey Shani, open example dot com.", [(.2, 2.6)]  # and then her own voice, or his, says this in one breath
     r.hear(.08, .9)
-    r.hear(2.2)
-    assert r.log == ["hush", "ting", "tung", "volume kam karo."]  # no second ting, no "once more"
-    r = Room("Aaj teen kaam hain pehla", [(.1, 1.9)])
-    r.talks, r.says = True, "Aaj teen kaam hain, pehla Radar ka."
-    r.ears.hears_her = False
-    r.hear(3)  # her own words come back: then they are hers again
-    assert r.ears.hears_her and r.log == []
+    r.hear(2.5)
+    assert r.log == ["hush", "ting", "ting"] and r.named == []  # she is quiet and asks again: no command came of it
+    assert not hasattr(r.ears, "hears_her")
 
 
 def test_a_stop_said_twice_or_with_small_words_is_still_a_stop():

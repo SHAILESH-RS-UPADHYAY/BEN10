@@ -1081,3 +1081,5 @@ Jo abhi sach nahi hua: uski apni awaaz. 01:55 ke restart ke baad `voice.log` me 
 Skills/MCP: systematic-debugging, Context7 (faster-whisper, openWakeWord), ponytail, humanizer. Code review khud diff padh ke.
 Laptop pe: Shani do baar aur listener ek baar restart hua. Naap ke liye ek baar speaker se uski ek line baji.
 Kharcha: ₹0.
+
+Usi raat, commit ke baad ki security jaanch ne ek kami pakdi. Maine ek anumaan joda tha: uske bolte waqt mic me koi bol na aaye to maan lo ki mic uski awaaz nahi sunta, aur tab uske bolte waqt suni hui baat ko bhi hukum maan lo. Speaker mute ho, ya awaaz abhi ban hi rahi ho, tab bhi mic chup rehta hai, aur phir uski padhi hui kisi mail ka "Hey Shani, ..." hukum ban sakta tha. Wo anumaan hata diya. Uske bolte waqt suni hui baat ab kabhi hukum nahi banti, sirf "stop" use chup karta hai. Iska test `test_voice.py` me hai, aur CI dono commit pe hara hai.
