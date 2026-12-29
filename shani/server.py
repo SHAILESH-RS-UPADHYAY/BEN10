@@ -470,7 +470,9 @@ def _fast(q: "Ask", request: Request) -> str | None:
     if not q.locked and q.named and (did := routines.handle(q.text, DATA, _step)) is not None:
         reply = did if isinstance(did, str) else _routine(did)
         savings.record(DATA, "fast")
-        what = "ran " + did.name if not isinstance(did, str) else "refused" if "nahi" in did.split(".")[0] else "kept"  # never his sentence: a step may hold what is his alone
+        # never his sentence: a step may hold what is his alone
+        what = "ran " + did.name if not isinstance(did, str) else "kept" if "ban gaya" in did else "removed" if "hata diya" in did else \
+            "listed" if did.startswith(("Routines:", "Abhi koi")) else "refused"
         audit.log(DATA / "audit.db", "fast", tool="routine", level="green", decision=what.split()[0], detail=what)
         _log("full", request.client.host, "[routine]", reply)
         return reply

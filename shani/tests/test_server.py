@@ -508,12 +508,13 @@ def test_a_routine_runs_her_own_commands_one_after_the_other(server, monkeypatch
     monkeypatch.setattr(server.pc, "run", lambda a, known=True: done.append("pc:" + a.kind) or "[x]")
     assert _ask(server, "routine banao coding: vs code kholo, volume 30, chrome band karo").startswith("Coding routine ban gaya, 3 kaam.")
     assert _ask(server, "coding mode") == "Coding mode chalu, 3 kaam ho gaye." and done == ["open", "volume", "pc:close"]
-    assert _ask(server, "routine banao bura: laptop band karo").startswith("Ye step routine me nahi ja sakta: laptop band karo")
+    assert _ask(server, "routine banao bura: vs code kholo, laptop band karo").startswith("Step 2 routine me nahi ja sakta.")
     said = _ask(server, "routine banao likho: type karo: mera raaz Tota555")
-    assert said.startswith("Ye step routine me nahi ja sakta: likhne ya copy karne wala step.") and "Tota555" not in said
-    assert _ask(server, "routine banao chipkao: paste karo, enter dabao").startswith("Ye step routine me nahi ja sakta")  # what the clipboard holds is not always his
+    assert said.startswith("Step 1 routine me nahi ja sakta.") and "Tota555" not in said
+    assert "Tota556" not in _ask(server, "routine banao likho2: vs code kholo, laptop pe copy karo: raaz Tota556")  # whatever the step is, its words are not said back
+    assert _ask(server, "routine banao chipkao: paste karo, enter dabao").startswith("Step 1 routine me nahi ja sakta.")  # what the clipboard holds is not always his
     kept = server.LOG.read_text(encoding="utf-8") + json.dumps(server.audit.recent(server.DATA / "audit.db", 30), ensure_ascii=False)
-    assert "[routine]" in kept and "ran coding" in kept and "refused" in kept and "Tota555" not in kept and "vs code kholo, volume 30" not in kept
+    assert "[routine]" in kept and "ran coding" in kept and "refused" in kept and "Tota555" not in kept and "Tota556" not in kept and "vs code kholo, volume 30" not in kept
     assert _ask(server, "coding mode", named=False) == server.UNSURE and _ask(server, "coding mode", locked=True) == "Laptop lock hai. Pehle kholo, phir bolo."
     assert _ask(server, "coding mode", host="192.168.1.9") == "dimaag ne kaha" and len(done) == 3  # plain Wi-Fi runs nothing
 

@@ -92,7 +92,8 @@ def test_a_routine_takes_only_what_she_does_at_once_and_without_a_question(tmp_p
     fine = lambda said: said in ("vs code kholo", "dark mode")  # noqa: E731
     for steps in ("laptop band karo", "vs code kholo, temp files saaf karo", "type karo: mera password", "vs code kholo, mujhe RAG samjhao"):
         said = routines.handle(f"routine banao bura: {steps}", tmp_path, fine)
-        assert said.startswith("Ye step routine me nahi ja sakta:"), steps
+        assert said.startswith("Step ") and "routine me nahi ja sakta." in said and "password" not in said and "RAG" not in said, steps
+    assert routines.handle("routine banao bura: vs code kholo, laptop pe copy karo: raaz Tota999", tmp_path, fine).startswith("Step 2 routine me nahi ja sakta.")
     assert routines.handle("routine banao dark: vs code kholo", tmp_path, fine) == "dark naam nahi chalega, koi aur naam do."  # "dark mode" is a command already
     assert routines.handle("routine banao lamba: " + ", ".join(["vs code kholo"] * 11), tmp_path, fine) == "Ek routine me 1 se 10 kaam ho sakte hain."
     assert not (tmp_path / "routines.json").exists()

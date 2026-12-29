@@ -51,10 +51,9 @@ def handle(text: str, data: pathlib.Path, step_ok) -> str | Run | None:
         head, rest = text[:cut.start()], text[cut.end():]
     if rest.strip() and (m := MAKE.match(hindi.roman(head))):
         name, steps = m["name"], [s.strip(" .") for s in STEPS.split(rest.strip()) if s.strip(" .")]
-        bad = [s for s in steps if not step_ok(s)]
-        if bad:  # what he wanted typed or copied is not said back: it may be a password
-            shown = "likhne ya copy karne wala step" if re.match(r"(?:ye |yeh )?(?:type|copy)\b", hindi.roman(bad[0])) else bad[0][:60]
-            return f"Ye step routine me nahi ja sakta: {shown}. Routine me sirf wo kaam jaate hain jo main turant aur bina pooche karti hoon."
+        bad = [n for n, s in enumerate(steps, 1) if not step_ok(s)]
+        if bad:  # by its number, never by its words: a step he wanted typed or copied may hold a password, and what she says is logged
+            return f"Step {bad[0]} routine me nahi ja sakta. Routine me sirf wo kaam jaate hain jo main turant aur bina pooche karti hoon."
         if not steps or len(steps) > LONGEST:
             return f"Ek routine me 1 se {LONGEST} kaam ho sakte hain."
         if step_ok(f"{name} mode") or name not in routines and len(routines) >= MOST:
