@@ -21,6 +21,15 @@ Files planned for later phases (scheduler, memory extractor, Gmail sync, hybrid 
 Unless the license requires otherwise, OpenJarvis is distributed on an "AS IS" basis, without warranties or
 conditions of any kind.
 
+## Open Ultron and Ultron (ideas)
+
+Shailesh asked for the features and the feel of two projects (29 Dec 2026). No file of either is in this repo.
+
+| Project | Licence | What Shani took |
+|---|---|---|
+| [Open Ultron](https://github.com/codeWithNitish01/OpenUltron) | Apache-2.0 | Ideas: a yes or no before what can't be undone, a word that stops her while she talks, two sentences spoken and the rest on the screen, the look ORB (a cloud of grains that moves with her state, in seven colours). All of it written anew in `shani/pc.py`, `shani/voice.py` and `shani/web/hud.html` |
+| [Ultron](https://github.com/AbuZar-Ansarii/Ultron) | none stated in a LICENSE file | Ideas only: a crimson HUD with a face in the middle and telemetry beside it (the look SENTINEL), a Stop button. No code and no picture: its face is art from a film, Shani's is drawn from a few curves |
+
 ## "Hey Shani" wake word model
 
 `shani/models/hey_shani.onnx` was trained for this project. Part of its training data allows non-commercial use only, so the

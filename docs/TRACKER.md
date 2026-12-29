@@ -1083,3 +1083,26 @@ Laptop pe: Shani do baar aur listener ek baar restart hua. Naap ke liye ek baar 
 Kharcha: ₹0.
 
 Usi raat, commit ke baad ki security jaanch ne ek kami pakdi. Maine ek anumaan joda tha: uske bolte waqt mic me koi bol na aaye to maan lo ki mic uski awaaz nahi sunta, aur tab uske bolte waqt suni hui baat ko bhi hukum maan lo. Speaker mute ho, ya awaaz abhi ban hi rahi ho, tab bhi mic chup rehta hai, aur phir uski padhi hui kisi mail ka "Hey Shani, ..." hukum ban sakta tha. Wo anumaan hata diya. Uske bolte waqt suni hui baat ab kabhi hukum nahi banti, sirf "stop" use chup karta hai. Iska test `test_voice.py` me hai, aur CI dono commit pe hara hai.
+
+### Tab aur do naye look (30 Dec 2026)
+
+Shailesh: "ek doosra look iske basis pr bane", "ek look iske liye bhi", "upar tab rhe change krne ko chhota sa".
+
+- HUD ke upar teen tab: REACTOR (uska apna, waisa ka waisa), ORB, SENTINEL. Chuna hua look laptop yaad rakhta hai (`POST /look`, `/stats` me `look`), to phone aur doosri khuli window bhi 4 second me wahi pehen leti hai. Bolke bhi badalta hai: "orb look lagao", "sentinel look", "look badlo", "purana look".
+- ORB, OpenUltron ke orb ke idea pe: 36,000 kano ka baadal (phone pe 16,000), WebGL2 me. Sunte waqt usme lehren uthti hain, sochte waqt wo tez ghoomta hai aur amber hota hai, bolte waqt awaaz ke saath dhadakta hai. ⚙ me saat rang hain. WebGL2 na ho to challe aur chamak reh jaate hain.
+- SENTINEL, Ultron ke HUD ke idea pe: chehra 58 samtal rekhaon se bana hai. Uske liye kuch load nahi hota, shakal chaar curve aur kuch ubhaar se nikalti hai. Aankhein cyan hain, bolte waqt jabda khulta hai, sochte waqt sir ghoomta hai aur ek roshni upar se neeche jaati hai. Telemetry ke chaar rang alag hain (laal, amber, hara, cyan), taaki sab laal na lage. Marvel ka chehra nahi liya.
+- REACTOR ka koi rule nahi chheda. Naye look ke saare rule `body[data-look=...]` ke andar hain, aur ek test ye dekhta hai. Unke font tabhi aate hain jab naya look pehna ho.
+- Library ka page bhi chune hue look ke rang leta hai.
+- Beech ki cheez ka naam look ke saath badalta hai: "press the reactor", "press the orb", "press the face".
+
+Jaancha, chhupe Chrome me: teeno look 1366, 390 aur 320 pixel pe, chaaron haal me (idle, listening, thinking, speaking). Console me koi error nahi. Tab keyboard se chalta hai, doosra khula page follow karta hai, reduced motion me ek thahri tasveer. ORB phone pe 68 pixel side me khisak raha tha (ghoomte challe ki wajah se), theek kiya. Screenshot khud dekhe aur do baar sudhaare: ORB feeka tha, aur chehra bulb jaisa.
+
+Accessibility (WCAG 2.2, page ke bane hue rang naap ke): ORB aur SENTINEL me text ka contrast kahin 4.5 se kam nahi (sabse kam 5.04). Har button 24 pixel se bada hai (phone pe tab 44), sabka naam hai, focus ka ghera dikhta hai. REACTOR me ek purani kami mili: panel ke number ("01") ka contrast 4.31 hai. Wo uska apna look hai, isliye nahi chheda.
+
+Asli server pe: restart ke baad `/` me teeno tab hain, `/look` token maangta hai, aur `/shelf` me dono look ke rang hain.
+
+Test: 744 pass, local aur UTC. Ruff saaf.
+Skills/MCP: frontend-design, wcag-audit-patterns, 21st ka taste_recall (khaali tha), ponytail, humanizer, Playwright script se (MCP se nahi). impeccable, better-colors, better-motion, threejs-shaders aur ui-visual-validator plan me the par load nahi kiye: shader seedha likha, contrast aur layout naap ke dekhe. 21st ka check nahi chalaya, wo poora page bahar bhejta.
+Nahi jaancha: asli phone pe, asli GPU pe kitne frame (chhupa Chrome ise software se banata hai), aur uski pasand.
+Kharcha: ₹0.
+Uska kaam: HUD khol ke teeno tab dekhna, aur batana kaunsa kaisa laga.

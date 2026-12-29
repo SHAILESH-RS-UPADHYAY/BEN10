@@ -315,6 +315,20 @@ def _shiori(text: str) -> str | None:
     return "Likho: shiori login, aur apna Shiori wala email."
 
 
+LOOKS = ("reactor", "orb", "sentinel")  # how her page is dressed (web/hud.html): his own look first, then the two after OpenUltron and Ultron
+LOOK = re.compile(r"^(?:(?P<name>reactor|orb|sentinel|classic|purana) (?:look|theme)|look (?:badlo|badal do|change karo)|(?:agla|next|doosra|naya) look|change (?:the )?look)"
+                  r"(?: lagao| karo| kar do| chalu karo| dikhao)?$")
+
+
+def _look(name: str = "") -> str:
+    """The look every open page of hers wears, kept over a restart. A page asks for it with its numbers (/stats)."""
+    f = DATA / "look"
+    if name:
+        f.write_text(name)
+    kept = f.read_text().strip() if f.exists() else ""
+    return kept if kept in LOOKS else LOOKS[0]
+
+
 HARMLESS = ("volume", "media", "brightness", "tell")  # with an alarm, a reminder: all that a locked laptop does by voice
 ASKED: dict = {}  # the one question she waits on: {"act": what his yes does, "until": when she stops waiting}
 NEW = re.compile(r"\b(naya|nayi|new|ek aur|another|doosra)\b")  # "naya chrome kholo": a second window is what he wants
@@ -405,6 +419,9 @@ def _fast(q: "Ask", request: Request) -> str | None:
         for b in BRAINS.values():
             b.close()  # the next question starts it on that account, in the same conversation
         return f"Theek hai, ab main account {n} pe hoon."
+    if not q.locked and (m := LOOK.match(hindi.roman(q.text))):  # "orb look lagao", "look badlo": the next one
+        name = {"classic": "reactor", "purana": "reactor"}.get(m["name"], m["name"]) or LOOKS[(LOOKS.index(_look()) + 1) % len(LOOKS)]
+        return f"Look badal diya: {_look(name).upper()}."
     if not q.locked and SCREEN.match(hindi.roman(q.text)):
         start.window(_code())
         return "Khol di."
@@ -789,7 +806,20 @@ def stats(request: Request, x_token: str = Header(None), mic: int | None = None)
             "battery": b and round(b.percent), "plugged": b and b.power_plugged,
             "disk_free_gb": round(d.free / 1e9), "disk_total_gb": round(d.total / 1e9),
             "uptime_h": round((time.time() - psutil.boot_time()) / 3600, 1),
-            "nifty": NIFTY["data"], "mode": "full" if trusted(request) else "limited"}
+            "nifty": NIFTY["data"], "mode": "full" if trusted(request) else "limited", "look": _look()}
+
+
+class Look(BaseModel):
+    look: str
+
+
+@app.post("/look")
+def look_set(to: Look, x_token: str = Header(None)):
+    """He picked a look on one page: her other pages, on the laptop and the phone, follow with their next /stats."""
+    auth(x_token)
+    if to.look not in LOOKS:
+        raise HTTPException(400, "look: " + " | ".join(LOOKS))
+    return {"look": _look(to.look)}
 
 
 @app.get("/screen")

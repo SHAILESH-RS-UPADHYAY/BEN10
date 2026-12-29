@@ -10,6 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Michroma&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<script>try{const look=localStorage.getItem("shaniLook");if(look)document.documentElement.dataset.look=look}catch(e){}</script>
 <style>
 /* the HUD's own colours and type (hud.html), copied so that this page never changes that one */
 :root{
@@ -18,6 +19,13 @@
   --display:"Michroma","Eurostile","Segoe UI",sans-serif; --mono:"Share Tech Mono",ui-monospace,Consolas,monospace;
   --glow:0 0 12px rgba(95,246,255,.55);
 }
+/* the two other looks of her page (hud.html), as far as colours go */
+html[data-look=orb]{--bg:#070203;--c:#ff2a1f;--c-mid:rgba(255,42,31,.55);--c-dim:rgba(255,42,31,.3);--c-faint:rgba(255,42,31,.13);--amber:#ffb13d;--red:#ff6b5e;--green:#5fe08a;
+  --text:#ffe8e4;--muted:#c49a95;--glow:0 0 16px rgba(255,42,31,.55)}
+html[data-look=sentinel]{--bg:#07080c;--c:#ff1f43;--c-mid:rgba(255,31,67,.6);--c-dim:rgba(255,31,67,.34);--c-faint:rgba(255,31,67,.16);--amber:#ffaa22;--red:#ff5533;--green:#00ff88;
+  --text:#f0f4fc;--muted:#8a97ad;--glow:0 0 10px rgba(255,31,67,.5)}
+html[data-look] body::before{background:radial-gradient(ellipse 60% 45% at 50% 0%,var(--c-faint),transparent 70%)}
+html[data-look] .panel{background:rgba(13,15,21,.7)}
 *{box-sizing:border-box;margin:0}
 [hidden]{display:none!important}
 html{color-scheme:dark}

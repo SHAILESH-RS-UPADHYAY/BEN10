@@ -37,3 +37,5 @@ The full plan is `docs/SHANI_PLAN.md`. Older research is in `docs/ROADMAP.md`.
 ## Don't touch
 
 - Shailesh's own designs and templates: `shani/web/templates.html`, the looks in it and the HUD's look. Never delete or restyle them unless he asks.
+  His HUD look is REACTOR. The two he asked for on 29 Dec 2026, ORB and SENTINEL, live in the same `hud.html` under `body[data-look=...]`: no rule
+  for them may change REACTOR (`test_server.py::test_her_page_has_three_looks_and_his_own_stays_as_it_was`).

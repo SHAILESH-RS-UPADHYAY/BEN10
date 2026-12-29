@@ -2,6 +2,7 @@
 import datetime
 import json
 import pathlib
+import re
 import shutil
 import sys
 
@@ -459,3 +460,32 @@ def test_what_he_said_out_loud_gets_a_short_answer_and_stop_reaches_her_voice(se
     assert _client(server).post("/stop").json() == {"stopped": True} and (server.DATA / "voice.hush").exists()  # her voice on the laptop looks at this file
     hud = (pathlib.Path(server.HERE) / "web" / "hud.html").read_text(encoding="utf-8")
     assert 'e.key === "Escape"' in hud and "2 - used" in hud  # the page: Esc stops her, and two sentences are said
+
+
+def test_the_look_of_her_page_is_kept_and_changes_by_a_tab_or_a_word(server):
+    page = _client(server)
+    assert page.get("/stats").json()["look"] == "reactor"  # his own look, until he picks another
+    assert page.post("/look", json={"look": "orb"}).json() == {"look": "orb"} and page.get("/stats").json()["look"] == "orb"
+    assert page.post("/look", json={"look": "neon"}).status_code == 400 and server._look() == "orb"
+    assert _client(server).post("/look", json={"look": "orb"}, headers={"X-Token": "wrong"}).status_code == 401
+    assert _ask(server, "sentinel look lagao") == "Look badal diya: SENTINEL." and _ask(server, "look badlo") == "Look badal diya: REACTOR."
+    assert _ask(server, "लुक बदलो") == "Look badal diya: ORB." and _ask(server, "purana look") == "Look badal diya: REACTOR."
+    assert _ask(server, "agla look dikhao") == "Look badal diya: ORB." and (server.DATA / "look").read_text() == "orb"
+    (server.DATA / "look").write_text("something else")
+    assert server._look() == "reactor"
+    assert _ask(server, "look kaisa hai") == "dimaag ne kaha" and _ask(server, "orb look lagao", locked=True) == "Laptop lock hai. Pehle kholo, phir bolo."
+
+
+def test_her_page_has_three_looks_and_his_own_stays_as_it_was(server):
+    """29 Dec 2026: two new looks and a small switch on top. His own look, REACTOR, may not change by a rule for the others."""
+    web = pathlib.Path(server.HERE) / "web"
+    hud, shelf = (web / "hud.html").read_text(encoding="utf-8"), (web / "shelf.html").read_text(encoding="utf-8")
+    assert tuple(re.findall(r'<button type="button" data-look="(\w+)"', hud)) == server.LOOKS == ("reactor", "orb", "sentinel")
+    style = hud[hud.index("<style>"):hud.index("</style>")]
+    his, others = style.split("/* ── the tab that picks a look", 1)
+    assert "data-look" not in his and "@media (prefers-reduced-motion:reduce)" not in his  # his rules come first and know no look
+    rules = [r for r in re.findall(r"^(?:body|html|@media|\.|#)[^{]*\{", others.split("/* ── look ORB", 1)[1], re.M) if not r.startswith("@")]
+    assert rules and all(r.startswith(("body[data-look=orb]", "body[data-look=sentinel]")) for r in rules), [r for r in rules if "data-look" not in r][:3]
+    assert others.rstrip().endswith("*,*::before,*::after{animation:none!important;transition:none!important}}")  # reduced motion keeps the last word
+    assert "html[data-look=orb]" in shelf and "html[data-look=sentinel]" in shelf  # the page of his library wears it too
+    assert all(f'{look}: {{ core: "' in hud for look in server.LOOKS)  # each names what he presses: the reactor, the orb, the face

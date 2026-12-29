@@ -189,15 +189,171 @@ select option{background:var(--bg)}
   .cmd input{flex-basis:calc(100% - 32px)}
   .cmd .btn{flex:1;padding:0 8px}
 }
+/* ── the tab that picks a look, and what every look needs ── */
+.looks{display:flex;border:1px solid var(--c-dim)}
+.looks button{background:none;border:0;color:var(--muted);font:10px var(--mono);letter-spacing:.2em;padding:0 12px;min-height:34px;cursor:pointer}
+.looks button+button{border-left:1px solid var(--c-dim)}
+.looks button:hover{color:var(--c)}
+.looks button[aria-pressed=true]{color:var(--bg);background:var(--c)}
+.looks button:focus-visible{outline:2px solid var(--c);outline-offset:3px}
+.reactor canvas{position:absolute;inset:0;width:100%;height:100%;display:none}
+.swatches{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.swatches button{width:44px;height:44px;border-radius:50%;border:3px solid var(--bg);background:var(--s);box-shadow:0 0 0 1px var(--c-dim);cursor:pointer}
+.swatches button[aria-pressed=true]{box-shadow:0 0 0 2px #fff}
+@media (max-width:760px){
+  .top{flex-wrap:wrap}
+  .looks{order:3;flex:1 0 100%}
+  .looks button{flex:1;min-height:44px}
+}
+
+/* ── look ORB: a cloud of embers on warm black. The idea is OpenUltron's neural orb (Apache-2.0); this one is drawn anew ── */
+body[data-look=orb]{--acc:#ff2a1f;--bg:#070203;--c:var(--acc);--c-mid:color-mix(in srgb,var(--acc) 55%,transparent);--c-dim:color-mix(in srgb,var(--acc) 30%,transparent);
+  --c-faint:color-mix(in srgb,var(--acc) 13%,transparent);--amber:#ffb13d;--red:#ff6b5e;--green:#5fe08a;--text:#ffe8e4;--muted:#c49a95;
+  --display:"Rajdhani","Segoe UI Variable Display","Segoe UI",sans-serif;--mono:"JetBrains Mono","Cascadia Mono",Consolas,monospace;
+  --glow:0 0 16px color-mix(in srgb,var(--acc) 55%,transparent);font:500 15px/1.5 var(--display)}
+body[data-look=orb]::before{background:radial-gradient(ellipse 46% 44% at 50% 44%,color-mix(in srgb,var(--acc) 18%,transparent),transparent 72%),
+  linear-gradient(color-mix(in srgb,var(--acc) 7%,transparent) 1px,transparent 1px) 0 0/56px 56px,
+  linear-gradient(90deg,color-mix(in srgb,var(--acc) 7%,transparent) 1px,transparent 1px) 0 0/56px 56px;
+  -webkit-mask-image:radial-gradient(ellipse 62% 62% at 50% 46%,#000 25%,transparent 78%);mask-image:radial-gradient(ellipse 62% 62% at 50% 46%,#000 25%,transparent 78%)}
+body[data-look=orb]::after,body[data-look=orb] .scan,body[data-look=orb] .stream{display:none}
+body[data-look=orb] .top{border-bottom-color:transparent}
+body[data-look=orb] .logo{font:600 20px var(--display);letter-spacing:.46em;color:var(--text);text-shadow:var(--glow)}
+body[data-look=orb] .sub{font:10px var(--mono);letter-spacing:.22em}
+body[data-look=orb] .chip,body[data-look=orb] .icon,body[data-look=orb] .looks{border-radius:999px}
+body[data-look=orb] .looks{overflow:hidden}
+body[data-look=orb] .looks button{font:500 10px var(--mono)}
+body[data-look=orb] .panel{border-radius:14px;background:rgba(18,4,6,.42);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+body[data-look=orb] .panel::before,body[data-look=orb] .panel::after{content:"";position:absolute;inset:auto;width:22px;height:22px;background:none;pointer-events:none}
+body[data-look=orb] .panel::before{top:-1px;left:-1px;border-top:2px solid var(--acc);border-left:2px solid var(--acc);border-top-left-radius:14px}
+body[data-look=orb] .panel::after{bottom:-1px;right:-1px;border-bottom:2px solid var(--acc);border-right:2px solid var(--acc);border-bottom-right-radius:14px}
+body[data-look=orb] .panel h2{font:500 10px var(--mono);letter-spacing:.24em;text-transform:uppercase}
+body[data-look=orb] .panel h2 i{display:none}
+body[data-look=orb] .metric span,body[data-look=orb] .ticker span,body[data-look=orb] dt{font:10px var(--mono);letter-spacing:.18em}
+body[data-look=orb] .metric b,body[data-look=orb] .ticker b{font:600 22px var(--display);color:var(--text);text-shadow:none}
+body[data-look=orb] .bar{height:3px;border-radius:3px;background:var(--c-faint)}
+body[data-look=orb] .bar i{border-radius:3px;background:var(--acc);filter:drop-shadow(0 0 5px var(--acc))}
+body[data-look=orb] .bar i.warn{background:var(--amber);filter:drop-shadow(0 0 5px var(--amber))}
+body[data-look=orb] .clock{font:600 30px var(--display);color:var(--text);text-shadow:none;letter-spacing:.04em}
+body[data-look=orb] .reactor{width:min(100%,560px,56vh)}
+body[data-look=orb] .reactor svg{display:none}
+body[data-look=orb] #orb{display:block}
+body[data-look=orb] .reactor::before,body[data-look=orb] .reactor::after{content:"";position:absolute;border-radius:50%;border:1px dashed var(--c-dim);opacity:.55;animation:turn 90s linear infinite}
+body[data-look=orb] .reactor::before{inset:5%}
+body[data-look=orb] .reactor::after{inset:-2%;border-style:solid;border-color:transparent var(--c-dim);animation-duration:44s;animation-direction:reverse}
+@keyframes turn{to{transform:rotate(360deg)}}
+body[data-look=orb] .readout{margin-top:8px}
+body[data-look=orb] .readout b{display:none}
+body[data-look=orb] .readout span{font:600 16px var(--display);letter-spacing:.3em;text-transform:uppercase;color:var(--text)}
+body[data-look=orb][data-state=thinking] .readout span{color:var(--amber)}
+body[data-look=orb] .hint{font:11px var(--mono);letter-spacing:.08em;padding:6px 14px;border:1px solid var(--c-faint);border-radius:999px}
+body[data-look=orb] .msg{border-bottom:0;padding:7px 0}
+body[data-look=orb] .msg b{display:block;font:10px var(--mono);letter-spacing:.2em;margin-bottom:1px}
+body[data-look=orb] .msg.you b{color:var(--muted)}
+body[data-look=orb] .msg.you span{color:var(--text)}
+body[data-look=orb] .msg.shani b{color:var(--acc)}
+body[data-look=orb] input,body[data-look=orb] select{border-radius:12px;background:rgba(255,255,255,.04);font:500 16px var(--display)}
+body[data-look=orb] input:focus{box-shadow:0 0 0 1px var(--acc),0 0 22px color-mix(in srgb,var(--acc) 30%,transparent)}
+body[data-look=orb] .btn{clip-path:none;border-radius:12px;font:500 11px var(--mono);letter-spacing:.16em;color:#160403}
+body[data-look=orb] .btn.ghost{background:var(--c-faint);color:var(--text)}
+body[data-look=orb] .btn.danger{background:rgba(255,107,94,.14);color:var(--red)}
+body[data-look=orb] .prompt{display:none}
+body[data-look=orb] .ok,body[data-look=sentinel] .ok{color:var(--green)}
+@media (min-width:761px){
+  body[data-look=orb] .hud{perspective:none;height:100dvh;grid-template-columns:minmax(240px,340px) minmax(320px,1fr) minmax(220px,300px);
+    grid-template-rows:auto auto 1fr auto;grid-template-areas:"top top top" "log core sys" "log core link" "cmd cmd cmd"}
+  body[data-look=orb] .side.left,body[data-look=orb] .side.right{transform:none;justify-content:flex-start}
+  body[data-look=orb] .log{display:flex;flex-direction:column;min-height:0}
+  body[data-look=orb] .lines{max-height:none;flex:1;min-height:0}
+  body[data-look=orb] .cmd{width:min(100%,980px);justify-self:center}
+}
+
+/* ── look SENTINEL: a face of level lines, crimson and cyan on blue-black. After the HUD of AbuZar-Ansarii/Ultron: its idea, none of its code or pictures ── */
+body[data-look=sentinel]{--bg:#07080c;--c:#ff1f43;--c-mid:rgba(255,31,67,.6);--c-dim:rgba(255,31,67,.34);--c-faint:rgba(255,31,67,.16);--cy:#00f0ff;
+  --amber:#ffaa22;--red:#ff5533;--green:#00ff88;--text:#f0f4fc;--muted:#8a97ad;--line:#251218;--card:#12151f;
+  --display:"Chakra Petch","Segoe UI",sans-serif;--mono:"IBM Plex Mono",Consolas,"Courier New",monospace;--glow:0 0 10px rgba(255,31,67,.5);font:13px/1.5 var(--mono)}
+body[data-look=sentinel]::before{background:radial-gradient(ellipse 70% 34% at 50% 0%,rgba(255,31,67,.16),transparent 70%),radial-gradient(ellipse 70% 30% at 50% 100%,rgba(0,240,255,.1),transparent 70%)}
+body[data-look=sentinel]::after,body[data-look=sentinel] .scan,body[data-look=sentinel] .stream{display:none}
+body[data-look=sentinel] .top{border-bottom-color:var(--line);padding-bottom:12px}
+body[data-look=sentinel] .logo{display:inline-block;font:700 22px var(--display);letter-spacing:.34em;color:var(--text);text-shadow:none}
+body[data-look=sentinel] .logo::first-letter{color:var(--c)}
+body[data-look=sentinel] .sub{font:10px var(--mono);letter-spacing:.2em}
+body[data-look=sentinel] .looks{border-color:var(--c-dim)}
+body[data-look=sentinel] .looks button{font:500 10px var(--mono)}
+body[data-look=sentinel] .panel{background:#0d0f15;border:1px solid var(--line);border-left:2px solid var(--c);backdrop-filter:none;-webkit-backdrop-filter:none;padding:12px 14px}
+body[data-look=sentinel] .panel::before{display:none}
+body[data-look=sentinel] .panel h2{font:600 11px var(--display);letter-spacing:.2em;color:var(--c);margin-bottom:12px;justify-content:flex-start;gap:6px}
+body[data-look=sentinel] .panel h2::before{content:"▸"}
+body[data-look=sentinel] .panel h2 i{color:var(--muted);margin-left:auto}
+body[data-look=sentinel] .metric{background:var(--card);border:1px solid #1b1f2b;padding:8px 10px;margin-bottom:8px;gap:2px 10px}
+body[data-look=sentinel] .metric span,body[data-look=sentinel] .ticker span{font:10px var(--mono);letter-spacing:.16em}
+body[data-look=sentinel] .metric b{font:500 15px var(--mono);color:var(--text);text-shadow:none}
+body[data-look=sentinel] .bar{height:4px;background:#131620}
+body[data-look=sentinel] .bar i{background:var(--m,var(--c));filter:none}
+body[data-look=sentinel] .metric:nth-of-type(2){--m:var(--amber)}
+body[data-look=sentinel] .metric:nth-of-type(3){--m:var(--green)}
+body[data-look=sentinel] .metric:nth-of-type(4){--m:var(--cy)}
+body[data-look=sentinel] .bar i.warn{background:var(--red)}
+body[data-look=sentinel] .clock{font:500 22px var(--mono);color:var(--text);text-shadow:none}
+body[data-look=sentinel] .ticker b{font:500 20px var(--mono);color:var(--text);text-shadow:none}
+body[data-look=sentinel] .core{position:relative;border:1px solid #1b1014;background:radial-gradient(circle,rgba(255,31,67,.2) 1px,transparent 1.6px) 0 0/48px 48px}
+body[data-look=sentinel] .core::before,body[data-look=sentinel] .core::after{content:"";position:absolute;width:26px;height:26px;pointer-events:none}
+body[data-look=sentinel] .core::before{top:8px;left:8px;border-top:2px solid var(--c);border-left:2px solid var(--c)}
+body[data-look=sentinel] .core::after{bottom:8px;right:8px;border-bottom:2px solid var(--cy);border-right:2px solid var(--cy)}
+body[data-look=sentinel] .reactor{width:min(100%,620px,60vh)}
+body[data-look=sentinel] .reactor svg{display:none}
+body[data-look=sentinel] #head{display:block}
+body[data-look=sentinel] .readout{margin-top:2px}
+body[data-look=sentinel] .readout b{display:none}
+body[data-look=sentinel] .readout span{font:600 12px var(--mono);letter-spacing:.3em;color:var(--c)}
+body[data-look=sentinel][data-state=listening] .readout span{color:var(--green)}
+body[data-look=sentinel][data-state=thinking] .readout span{color:var(--amber)}
+body[data-look=sentinel][data-state=speaking] .readout span{color:var(--red)}
+body[data-look=sentinel] .hint{font:10px var(--mono);letter-spacing:.14em;text-transform:uppercase;padding-bottom:10px}
+body[data-look=sentinel] .msg{border-bottom:1px solid #151822;padding:5px 0}
+body[data-look=sentinel] .msg.you b,body[data-look=sentinel] .msg.you span{color:var(--text)}
+body[data-look=sentinel] .msg.shani b,body[data-look=sentinel] .msg.shani span{color:#ff6f86}
+body[data-look=sentinel] input,body[data-look=sentinel] select{background:var(--card);border-color:var(--line);font:14px var(--mono)}
+body[data-look=sentinel] input:focus{border-color:var(--c);box-shadow:0 0 0 1px var(--c)}
+body[data-look=sentinel] .btn{clip-path:none;font:600 11px var(--display);letter-spacing:.2em}
+body[data-look=sentinel] .btn.ghost{background:var(--card);color:var(--text);box-shadow:inset 0 0 0 1px var(--line)}
+body[data-look=sentinel] .btn.danger{background:none;color:var(--amber);box-shadow:inset 0 0 0 1px var(--amber)}
+body[data-look=sentinel] .prompt{text-shadow:none}
+body[data-look=orb] .core{overflow:clip}   /* the turning rings are squares to the browser: their corners must not widen the page */
+@media (max-width:760px){
+  body[data-look=orb] .reactor{width:min(78vw,320px)}
+  body[data-look=sentinel] .reactor{width:min(88vw,360px)}
+  body[data-look=sentinel] .metric{margin:0;padding:8px}
+  body[data-look=sentinel] .metric b{font-size:13px;white-space:nowrap}
+  body[data-look=sentinel] .date{font-size:10px;letter-spacing:.1em;white-space:nowrap}
+  body[data-look=sentinel] .ticker b{font-size:16px}
+  body[data-look=orb] .metric b,body[data-look=orb] .ticker b{font-size:18px}
+  body[data-look=orb] .clock{font-size:22px}
+}
+@media (min-width:761px){
+  body[data-look=sentinel] .top{display:grid;grid-template-columns:1fr auto 1fr}
+  body[data-look=sentinel] .top>div:first-child{text-align:center}
+  body[data-look=sentinel] .looks{order:-1;justify-self:start}
+  body[data-look=sentinel] .chips{justify-self:end}
+  body[data-look=sentinel] .hud{perspective:none;height:100dvh;grid-template-columns:210px minmax(320px,1fr) minmax(280px,360px);
+    grid-template-rows:auto auto 1fr auto;grid-template-areas:"top top top" "sys core log" "link core log" "link core cmd"}
+  body[data-look=sentinel] .side.left,body[data-look=sentinel] .side.right{transform:none;justify-content:flex-start}
+  body[data-look=sentinel] .log{display:flex;flex-direction:column;min-height:0}
+  body[data-look=sentinel] .lines{max-height:none;flex:1;min-height:0}
+  body[data-look=sentinel] .cmd{flex-wrap:wrap}
+  body[data-look=sentinel] .cmd input{flex-basis:calc(100% - 32px)}
+  body[data-look=sentinel] .cmd .btn{flex:1;padding:0 8px}
+}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
+<script>try{document.body.dataset.look=localStorage.getItem("shaniLook")||"reactor"}catch(e){}</script>
 <div class="scan" aria-hidden="true"></div>
 <div class="stream l" aria-hidden="true"><div></div></div><div class="stream r" aria-hidden="true"><div></div></div>
 <div class="hud">
   <header class="top">
     <div><span class="logo">S·H·A·N·I</span><span class="sub">PERSONAL INTELLIGENCE // BEN10</span></div>
+    <nav id="looks" class="looks" aria-label="Look"><button type="button" data-look="reactor" aria-pressed="true">REACTOR</button><button type="button" data-look="orb" aria-pressed="false">ORB</button><button type="button" data-look="sentinel" aria-pressed="false">SENTINEL</button></nav>
     <div class="chips"><span id="link" class="chip">LINK —</span><button id="cfg" class="icon" aria-label="Link settings">⚙</button></div>
   </header>
 
@@ -243,6 +399,7 @@ select option{background:var(--bg)}
           <polygon class="tri" points="200,158 236.4,221 163.6,221"/>
         </g>
       </svg>
+      <canvas id="orb" aria-hidden="true"></canvas><canvas id="head" aria-hidden="true"></canvas>
     </button>
     <div class="readout"><b>SHANI</b><span id="state">STANDBY</span></div>
     <p id="hint" class="hint">press the reactor, then say "Shani …"</p>
@@ -284,6 +441,7 @@ select option{background:var(--bg)}
     <label>TOKEN<input id="tok" type="password" autocomplete="off" placeholder="SHANI_TOKEN"></label>
     <label for="voice">VOICE</label>
     <div class="vrow"><select id="voice"></select><button type="button" class="btn ghost" id="voiceTest">TEST</button></div>
+    <div id="accRow" hidden><label id="accLabel">ORB COLOUR</label><div id="acc" class="swatches" role="group" aria-labelledby="accLabel"></div></div>
     <div class="row"><button class="btn">CONNECT</button><button type="button" class="btn ghost" id="setupClose">LATER</button></div>
   </form>
 </div>
@@ -332,7 +490,8 @@ const STOP = new RegExp(`^\\s*(?:${NAME}[\\s,]*)?(?:stop|ruk ja|ruko|chup|bas|�
 const LABEL = { idle: "STANDBY", armed: "AWAITING ‘SHANI’", listening: "LISTENING", thinking: "PROCESSING", speaking: "RESPONDING" };
 let state = "idle", wake = false, kick = 0;
 function setState(s){
-  state = s; document.body.dataset.state = s; $("#state").textContent = LABEL[s];
+  state = s; document.body.dataset.state = s; $("#state").textContent = (LOOKS[look].labels || LABEL)[s];
+  orb.run(); head.run();
   $("#reactor").setAttribute("aria-label", native ? "Speak a command" : wake ? "Stop listening" : "Start listening");
 }
 const rest = () => wake ? "armed" : "idle";
@@ -553,7 +712,7 @@ $("#reactor").onclick = () => {
   try { wake ? rec.start() : rec.stop() } catch {}
   wake ? poll() : micOff();
   if (state === "idle" || state === "armed") setState(rest());
-  $("#hint").textContent = wake ? "listening: say \"Shani …\"" : "press the reactor, then say \"Shani …\"";
+  showHint();
 };
 $("#cmd").onsubmit = e => {
   e.preventDefault();
@@ -593,6 +752,7 @@ function renderStats(s){
   if (s.nifty) $("#cNifty").textContent = Math.round(s.nifty.price);
   $("#cpuArc").style.strokeDasharray = `${(s.cpu / 100 * 1257).toFixed(0)} 1257`;
   showMode(s.mode);
+  if (s.look) followLook(s.look);
 }
 // data streams: random hex columns, doubled so the loop is seamless
 for (const el of document.querySelectorAll(".stream div")){
@@ -692,6 +852,7 @@ let speed = 0, last = performance.now();
 function frame(now){
   const dt = Math.min(.05, (now - last) / 1000), t = now / 1000;
   last = now;
+  if (look !== "reactor"){ kick *= Math.pow(.03, dt); return requestAnimationFrame(frame) }
   speed += ((reduce ? 0 : SPEED[state]) - speed) * Math.min(1, dt * 2.5);
   for (const r of rings){ r.a = (r.a + r.w * speed * dt) % 360; r.g.setAttribute("transform", `rotate(${r.a.toFixed(2)} 200 200)`) }
   kick *= Math.pow(.03, dt);
@@ -714,9 +875,209 @@ function frame(now){
 }
 requestAnimationFrame(frame);
 
+// ── looks: the same page in three dresses. The tab on top picks one; she keeps it, and "orb look lagao" changes it by voice ──
+const LOOKS = {
+  reactor: { core: "reactor", sub: "PERSONAL INTELLIGENCE // BEN10", titles: ["SYSTEM", "LINK", "MARKET", "COMMS"] },
+  orb: { core: "orb", sub: "NEURAL INTERFACE · ONLINE", titles: ["System", "Link", "Market", "Transcript"],
+    labels: { idle: "Standby", armed: "Waiting for ‘Shani’", listening: "Listening", thinking: "Processing", speaking: "Speaking" } },
+  sentinel: { core: "face", sub: "AUTONOMOUS ASSISTANT // BEN10", titles: ["SYS TELEMETRY", "UPLINK", "MARKET", "ACTIVITY LOG"],
+    labels: { idle: "● ONLINE", armed: "○ AWAITING ‘SHANI’", listening: "● LISTENING", thinking: "◈ THINKING", speaking: "● SPEAKING" } },
+};
+const ACCENTS = { "Ember red": "#ff2a1f", "Neon blue": "#2f9bff", "Arc cyan": "#3ee6ff", "Crimson": "#ff4d5e", "Gold": "#ffc247", "Emerald": "#3dffa8", "Violet": "#b388ff" };
+let look = "reactor", lookAt = 0;
+
+// ORB: some thirty thousand grains on a sphere, moved in the vertex shader (WebGL2). Without WebGL2 the rings and the glow stay.
+const orb = (() => {
+  const idle = { run(){}, tint(){} }, cv = $("#orb"), gl = cv.getContext("webgl2", { alpha: true, premultipliedAlpha: true, antialias: false });
+  if (!gl) return idle;
+  const VS = `#version 300 es
+in vec4 a;                       // xyz: a place on the sphere, w: a number of its own, 0 to 1
+uniform float uT, uRot, uAmp, uFold, uRipple, uPulse, uSize;
+out float vGlow; out float vSeed;
+void main(){
+  vec3 d = a.xyz; float s = a.w;
+  float shell = mix(.5, 1., pow(s, .3));                              // most grains near the skin, some dust inside
+  float knead = sin(d.x*3.1 + uT*.7) * sin(d.y*2.7 - uT*.5) + .5*sin(d.z*5.3 + uT*1.1 + d.x*2.);
+  float r = shell * (1. + uAmp*knead + .11*uFold*sin(d.y*9. + uT*2.2) + .05*uRipple*sin(d.y*16. - uT*7.) + .14*uPulse*(.5 + .5*sin(s*40.)));
+  vec3 p = d * r * .78;
+  float c = cos(uRot), n = sin(uRot);
+  p = vec3(p.x*c + p.z*n, p.y, p.z*c - p.x*n);
+  p = vec3(p.x, p.y*.94 - p.z*.34, p.y*.34 + p.z*.94);                // tilted a little towards him
+  float k = 1. / (1.9 - p.z);
+  gl_Position = vec4(p.xy * k * 1.75, 0., 1.);
+  float spark = step(.72, fract(s*3.7));                              // a few bright grains among much soft dust
+  gl_PointSize = uSize * k * mix(2.6, .9, spark) * (.7 + .6*fract(s*7.3));
+  vGlow = (.3 + .7*smoothstep(-.8, .9, p.z)) * mix(.3, 1.5, spark) * (1. + (1. - shell)*1.4);
+  vSeed = s;
+}`, FS = `#version 300 es
+precision mediump float;
+in float vGlow; in float vSeed;
+uniform vec3 uCol, uHot; uniform float uHeat, uBright;
+out vec4 o;
+void main(){
+  float d = length(gl_PointCoord - .5);
+  if (d > .5) discard;
+  vec3 c = mix(uCol, uHot, uHeat * step(.7, fract(vSeed*13.)));        // while she thinks, some grains glow amber
+  c = mix(c, vec3(1., .94, .9), smoothstep(.9, 1.6, vGlow) * .55);
+  o = vec4(c * smoothstep(.5, 0., d) * vGlow * uBright * .42, 0.);     // light is added to what is behind, the page shows through
+}`;
+  const part = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s };
+  const p = gl.createProgram();
+  gl.attachShader(p, part(gl.VERTEX_SHADER, VS)); gl.attachShader(p, part(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) return idle;
+  gl.useProgram(p);
+  const N = innerWidth < 760 ? 16000 : 36000, grains = new Float32Array(N * 4);
+  for (let i = 0; i < N; i++){ const y = 1 - 2 * (i + .5) / N, r = Math.sqrt(1 - y * y), th = i * 2.399963; grains.set([Math.cos(th) * r, y, Math.sin(th) * r, Math.random()], i * 4) }
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, grains, gl.STATIC_DRAW);
+  const at = gl.getAttribLocation(p, "a"); gl.enableVertexAttribArray(at); gl.vertexAttribPointer(at, 4, gl.FLOAT, false, 0, 0);
+  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.clearColor(0, 0, 0, 0);
+  const U = Object.fromEntries(["uT", "uRot", "uAmp", "uFold", "uRipple", "uPulse", "uSize", "uCol", "uHot", "uHeat", "uBright"].map(n => [n, gl.getUniformLocation(p, n)]));
+  gl.uniform3f(U.uHot, 1, .69, .24);
+  const WANT = { idle: { amp: .07, spin: .22, fold: 0, ripple: 0, heat: 0, bright: .8 }, armed: { amp: .09, spin: .3, fold: 0, ripple: .3, heat: 0, bright: .9 },
+    listening: { amp: .14, spin: .35, fold: 0, ripple: 1, heat: 0, bright: 1.05 }, thinking: { amp: .2, spin: 1.5, fold: 1, ripple: 0, heat: 1, bright: 1.1 },
+    speaking: { amp: .16, spin: .5, fold: .3, ripple: 0, heat: .2, bright: 1.1 } };
+  const now = { ...WANT.idle, pulse: 0 };
+  let on = false, then = 0, rot = 0;
+  function tint(){
+    const m = getComputedStyle(document.body).getPropertyValue("--acc").trim().match(/^#(..)(..)(..)$/);
+    if (m) gl.uniform3f(U.uCol, ...m.slice(1).map(h => parseInt(h, 16) / 255));
+  }
+  function draw(t){
+    if (look !== "orb" || document.hidden){ on = false; return }
+    const dt = Math.min(.05, (t - then) / 1000 || 0), want = WANT[state];
+    then = t;
+    for (const k in want) now[k] += (want[k] - now[k]) * (reduce ? 1 : Math.min(1, dt * 3));
+    now.pulse += ((state === "speaking" ? .35 + kick * .65 : 0) - now.pulse) * Math.min(1, dt * 10);
+    rot += now.spin * dt;
+    const s = Math.min(devicePixelRatio || 1, 2), w = Math.round(cv.clientWidth * s), h = Math.round(cv.clientHeight * s);
+    if (cv.width !== w || cv.height !== h){ cv.width = w; cv.height = h; gl.viewport(0, 0, w, h) }
+    gl.uniform1f(U.uT, t / 1000); gl.uniform1f(U.uRot, rot); gl.uniform1f(U.uAmp, now.amp); gl.uniform1f(U.uFold, now.fold); gl.uniform1f(U.uRipple, now.ripple);
+    gl.uniform1f(U.uPulse, now.pulse); gl.uniform1f(U.uSize, h / 150); gl.uniform1f(U.uHeat, now.heat); gl.uniform1f(U.uBright, now.bright);
+    gl.clear(gl.COLOR_BUFFER_BIT); gl.drawArrays(gl.POINTS, 0, N);
+    if (reduce) on = false; else requestAnimationFrame(draw);   // reduced motion: one still picture for each state
+  }
+  function run(){ if (!on && look === "orb"){ on = true; tint(); requestAnimationFrame(draw) } }
+  document.addEventListener("visibilitychange", run);
+  return { run, tint(){ tint(); run() } };
+})();
+
+// SENTINEL: a head out of level lines, like the map of a hill. Nothing is loaded for it: the shape is three curves and a few bumps.
+const head = (() => {
+  const cv = $("#head"), g = cv.getContext("2d"), RINGS = 58, SEG = 80, TAU = Math.PI * 2, wave = new Float32Array(36);
+  const LEVELS = [-1.018, -1.008, -.99, ...Array.from({ length: RINGS - 3 }, (_, i) => -.96 + i * 2.2 / (RINGS - 4))];   // the heights of the lines; three small ones close the crown
+  const TONE = { idle: [255, 31, 67], armed: [255, 31, 67], listening: [0, 255, 136], thinking: [255, 170, 34], speaking: [255, 85, 51] };
+  const bump = (x, c, w) => Math.exp(-(((x - c) / w) ** 2)), ease = k => k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k);
+  function skin(y, th){   // how far the skin is from the neck's axis at height y (-1 the crown, .8 the chin, 1.3 the shoulders) and angle th (0 the nose)
+    const r = y < .1 ? .7 * Math.sqrt(Math.max(0, 1 - ((y + .28) / .74) ** 2)) : y < .8 ? .6 - .37 * ease((y - .1) / .7) ** 1.25 : y < 1.0 ? .23 + .05 * (y - .8) / .2 : .28 + .8 * ease((y - 1) / .3);
+    if (y > .95) return r;
+    const a = Math.abs(th);
+    return r + .23 * bump(a, 0, .15) * bump(y, .16, .15) + .07 * bump(a, 0, .7) * bump(y, -.2, .06) - .1 * bump(a, .42, .17) * bump(y, -.07, .08)   // nose, brow, eye sockets
+      + .05 * bump(a, .8, .28) * bump(y, .14, .1) + .035 * bump(a, 0, .3) * bump(y, .4, .035) - .03 * bump(a, 0, .34) * bump(y, .47, .03)             // cheekbones, lips
+      + .07 * bump(a, 0, .28) * bump(y, .68, .08) + .04 * bump(a, 1.05, .25) * bump(y, .5, .1) + .06 * bump(a, 1.57, .16) * bump(y, .05, .16);        // chin, jaw, ears
+  }
+  let on = false, then = 0, t = 0, yaw = 0, nod = 0, jaw = 0, lvl = 0, lid = .9, blink = 0, blinkAt = 3;
+  function draw(clock){
+    if (look !== "sentinel" || document.hidden){ on = false; return }
+    const dt = Math.min(.05, (clock - then) / 1000 || 0), speak = state === "speaking", think = state === "thinking";
+    then = clock; t += dt;
+    const s = Math.min(devicePixelRatio || 1, 2), W = Math.round(cv.clientWidth * s), H = Math.round(cv.clientHeight * s);
+    if (cv.width !== W || cv.height !== H){ cv.width = W; cv.height = H }
+    const turn = reduce ? .3 : state === "listening" ? 0 : think ? .6 + .05 * Math.sin(t * 2) : speak ? .14 * Math.sin(t * .9) : .3 * Math.sin(t * .4);
+    yaw += (turn - yaw) * (reduce ? 1 : Math.min(1, dt * 2.5));
+    nod += ((speak ? .05 * Math.sin(t * 3.1) : 0) + .26 - nod) * Math.min(1, dt * 6 || 1);   // .26: she is seen a little from above, so every line shows its curve
+    lvl += ((speak ? .3 + kick * .7 : 0) - lvl) * Math.min(1, dt * 12);
+    jaw += ((speak ? lvl * (.55 + .45 * Math.sin(t * 17)) : 0) - jaw) * Math.min(1, dt * 18);
+    if (t > blinkAt){ blink = .14; blinkAt = t + 3 + Math.random() * 3 }
+    blink = Math.max(0, blink - dt);
+    lid += ((state === "listening" ? 1.25 : think ? .55 : 1) * (blink ? .12 : 1) - lid) * Math.min(1, dt * 25);
+    g.clearRect(0, 0, W, H);
+    const [r0, g0, b0] = TONE[state], cx = W / 2, cy = H * .41, S = H * .39, cyw = Math.cos(yaw), syw = Math.sin(yaw), cn = Math.cos(nod), sn = Math.sin(nod);
+    const scan = think && !reduce ? -1 + (t * .8 % 1) * 2.3 : 9;
+    const put = (x, y, z) => { const X = x * cyw + z * syw, z0 = z * cyw - x * syw, Y = y * cn + z0 * sn, Z = z0 * cn - y * sn, k = 1 / (1 - Z * .22); return [cx + X * S * k, cy + (Y - .12) * S * k, Z, z0] };
+    g.lineWidth = s; g.lineJoin = "round";
+    for (let i = 0; i < RINGS; i++){
+      const y = LEVELS[i], drop = jaw * .1 * ease((y - .4) / .22) * (1 - ease((y - .8) / .2));
+      const sh = ease((y - .95) / .15), wx = .86 + .14 * sh, wz = 1 - .58 * sh, wob = speak && y > -.3 && y < .9 ? 1 + lvl * .018 * Math.sin(i * 1.7 + t * 16) : 1;
+      const pts = [], hot = Math.max(0, 1 - Math.abs(y - scan) / .14);
+      for (let j = 0; j <= SEG; j++){ const th = j / SEG * TAU - Math.PI, r = skin(y, th) * wob; pts.push(put(Math.sin(th) * r * wx, y + drop, Math.cos(th) * r * wz)) }
+      for (const front of [false, true]){
+        let pen = false;
+        g.beginPath();
+        for (const [x, yy, , z] of pts){ if ((z >= 0) === front){ pen ? g.lineTo(x, yy) : g.moveTo(x, yy); pen = true } else pen = false }
+        const fade = y > 1 ? 1 - (y - 1) / .28 : 1;   // the shoulders go out into the dark
+        g.strokeStyle = `rgba(${r0 + (255 - r0) * hot * .6 | 0},${g0 + (255 - g0) * hot * .6 | 0},${b0 + (255 - b0) * hot * .5 | 0},${(front ? .66 + .34 * hot : .09) * fade})`;
+        g.stroke();
+      }
+    }
+    if (jaw > .02){   // the glow in the open mouth
+      const [x, yy] = put(0, .46 + jaw * .05, skin(.46, 0) * .9), rad = S * .13, fire = g.createRadialGradient(x, yy, 0, x, yy, rad);
+      fire.addColorStop(0, `rgba(255,120,60,${.5 * jaw})`); fire.addColorStop(1, "rgba(255,60,40,0)");
+      g.fillStyle = fire; g.beginPath(); g.ellipse(x, yy, rad, rad * .45, 0, 0, TAU); g.fill();
+    }
+    for (const side of [-1, 1]){   // the eyes
+      const th = side * .42, r = skin(-.07, th) + .012, [x, yy, , z] = put(Math.sin(th) * r * .86, -.07, Math.cos(th) * r);
+      if (z < .12) continue;
+      const rad = S * .075, glow = g.createRadialGradient(x, yy, 0, x, yy, rad);
+      glow.addColorStop(0, "rgba(220,255,255,.95)"); glow.addColorStop(.25, "rgba(0,240,255,.75)"); glow.addColorStop(1, "rgba(0,240,255,0)");
+      g.save(); g.translate(x, yy); g.scale(1, Math.max(.08, lid * .42)); g.translate(-x, -yy);
+      g.fillStyle = glow; g.beginPath(); g.arc(x, yy, rad, 0, TAU); g.fill(); g.restore();
+    }
+    const pitch = 8 * s, base = H - 10 * s;   // her voice as bars under the head
+    for (let i = 0; i < 36; i++){
+      const v = reduce ? .08 : speak ? lvl * (.3 + .7 * Math.random()) : state === "listening" ? .3 + .7 * Math.random() : think ? .25 + .3 * Math.max(0, Math.sin(t * 5 - i * .35)) : state === "armed" ? .12 + .06 * Math.sin(t * 3 + i) : .06;
+      wave[i] += (v * Math.sin(Math.PI * (i + .5) / 36) ** 1.5 - wave[i]) * Math.min(1, dt * 14 || 1);
+      const h = Math.max(1.5 * s, wave[i] * 24 * s);
+      g.fillStyle = `rgba(${r0},${g0},${b0},.9)`; g.fillRect(cx + (i - 18) * pitch, base - h, pitch * .5, h);
+    }
+    if (reduce) on = false; else requestAnimationFrame(draw);
+  }
+  function run(){ if (!on && look === "sentinel"){ on = true; requestAnimationFrame(draw) } }
+  document.addEventListener("visibilitychange", run);
+  return { run };
+})();
+
+function setAccent(hex){
+  hex = Object.values(ACCENTS).includes(hex) ? hex : ACCENTS["Ember red"];
+  document.body.style.setProperty("--acc", hex); store.set("shaniAccent", hex === ACCENTS["Ember red"] ? "" : hex);
+  for (const b of document.querySelectorAll("#acc button")) b.setAttribute("aria-pressed", b.dataset.c === hex);
+  orb.tint();
+}
+function setLook(name, mine){   // mine: he picked it on this page, so the laptop is told and other open pages follow
+  look = LOOKS[name] ? name : "reactor";
+  document.body.dataset.look = look; store.set("shaniLook", look === "reactor" ? "" : look);
+  for (const b of document.querySelectorAll("#looks button")) b.setAttribute("aria-pressed", b.dataset.look === look);
+  $(".sub").textContent = LOOKS[look].sub;
+  document.querySelectorAll(".hud .panel > h2").forEach((h, i) => { h.firstChild.textContent = LOOKS[look].titles[i] + " " });
+  $("#accRow").hidden = look !== "orb";
+  showHint();
+  if (look !== "reactor" && !$("#lookFonts")){   // their type is fetched only when one of them is worn
+    const l = document.createElement("link");
+    l.id = "lookFonts"; l.rel = "stylesheet";
+    l.href = "https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Rajdhani:wght@500;600;700&display=swap";
+    document.head.append(l);
+  }
+  document.querySelector("meta[name=theme-color]").content = getComputedStyle(document.body).getPropertyValue("--bg").trim();
+  setState(state);
+  if (mine){ lookAt = Date.now(); if (token) call("/look", { method: "POST", body: JSON.stringify({ look }) }).catch(() => {}) }
+}
+function showHint(){   // the reactor, the orb or the face: what he presses is named as it looks
+  const core = LOOKS[look].core;
+  $("#hint").textContent = native ? `press the ${core} and speak` : wake ? "listening: say \"Shani …\"" : `press the ${core}, then say "Shani …"`;
+  $("#t").placeholder = `type a command… or press the ${core}`;
+}
+function followLook(name){ if (name !== look && Date.now() - lookAt > 6000) setLook(name) }   // "sentinel look lagao", or a tab on his phone
+$("#acc").append(...Object.entries(ACCENTS).map(([name, c]) => {
+  const b = document.createElement("button");
+  b.type = "button"; b.dataset.c = c; b.title = name; b.setAttribute("aria-label", name); b.style.setProperty("--s", c); b.onclick = () => setAccent(c);
+  return b;
+}));
+$("#looks").onclick = e => { const b = e.target.closest("button"); if (b) setLook(b.dataset.look, true) };
+setAccent(store.get("shaniAccent"));
+setLook(store.get("shaniLook") || "reactor");
+
 // ── boot ──
 setState("idle");
-if (native) $("#hint").textContent = "press the reactor and speak";
+showHint();
 $("#host").textContent = hostOf();
 log("sys", "SHANI CORE ONLINE · links: Radar · Shiori · Vettly · Market", true);
 const boot = () => !token || (native && !API) ? setup() : poll();
